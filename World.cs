@@ -53,7 +53,7 @@ static class Desktop
             foreach (var s in screens)
             {
                 int l = Math.Max(s.Left, r.L), right = Math.Min(s.Right, r.R);
-                if (right > l && r.T >= s.Top + 72 && r.T < s.Bottom)
+                if (right > l && r.T >= s.Top + 88 && r.T < s.Bottom)
                     edges.AddRange(Clip(new(h, l, right, r.T), covers).Where(e => e.Right - e.Left >= 26));
             }
             covers.Add(Rectangle.FromLTRB(r.L, r.T, r.R, r.B));
@@ -101,3 +101,4 @@ class Body
         }
     }
 }
+

@@ -85,7 +85,40 @@ static class Checks
             finally { p.WaitForExit(4000); }
             using var pet = new Pet(0);
             pet.Spawn(Desktop.Scan()); pet.Show(); pet.Refresh();
-            Check(pet.Visible && pet.Width == 72 && pet.Height == 72, "sprite window");
+            Check(pet.Visible && pet.Width == 72 && pet.Height == 88, "sprite window");
+            Check(pet.ContextMenuStrip == null, "no pet menu");
+            var pulse = new PixelClock();
+            int changes = 0;
+            for (int i = 0; i < 1000; i++)
+            {
+                var prev = pet.Bounds;
+                bool render = pulse.Advance(.01);
+                pet.UpdatePet([floor], i * .01, .01, false, render, null);
+                if (!render && pet.Bounds != prev) throw new Exception("position outside beat");
+                if (render) changes++;
+            }
+            Check(changes is >= 99 and <= 101, "10 fps hold " + changes);
+            foreach (var pose in Enum.GetValues<Pose>()) for (int k = 0; k < 2; k++) for (int i = 0; i < 6; i++)
+                if (Sprites.Frame(k, pose, i, false).Size != new Size(72, 88)) throw new Exception("cel size");
+            Check(true, "192 cels");
+            var world = new Colony();
+            try
+            {
+                Check(world.Execute("speed 8").Contains("8") && world.Execute("speed 99").Contains("4"), "speed");
+                Check(world.Execute("pose shock").Contains("Shock") && world.Execute("status").Contains("Shock"), "pose command");
+                world.Execute("pose auto");
+                world.Execute("hide"); world.Execute("show");
+                world.Execute("rest"); world.Execute("fly");
+                Check(world.Execute("status").Contains("Launch"), "fly command");
+                log.Add(world.KeyAvailable ? "PASS hotkey registered" : "INFO hotkey already in use");
+                world.Panel.Toggle(); Application.DoEvents();
+                Check(world.Panel.Visible, "console opens");
+                using var snapshot = new Bitmap(world.Panel.Width, world.Panel.Height);
+                world.Panel.DrawToBitmap(snapshot, world.Panel.ClientRectangle);
+                snapshot.Save(Path.Combine(AppContext.BaseDirectory, "panel-test.png"), System.Drawing.Imaging.ImageFormat.Png);
+                world.Panel.Toggle(); Check(!world.Panel.Visible, "console hides");
+            }
+            finally { world.ExitThread(); }
             return 0;
         }
         catch (Exception e) { log.Add(e.ToString()); return 1; }
@@ -102,5 +135,7 @@ static class Checks
         Application.Run(f);
     }
 }
+
+
 
 

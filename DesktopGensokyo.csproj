@@ -6,10 +6,11 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <None Update="Sprites/*.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
+
 
