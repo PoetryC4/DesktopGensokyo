@@ -17,8 +17,8 @@ sealed class PixelClock
     }
 }
 
-// Stable sprite row order. Append new states at the end.
-enum Pose { Cruise, Hover, Special, Wave, Approach, Land, Rest, Nap, Launch, Grab, Swing, Look, Shock, Fall, Toss, Recover }
+// Pose names map directly to per-character asset folders.
+enum Pose { Cruise, Hover, Special, Wave, Approach, Land, Rest, Nap, Launch, Grab, Swing, Look, Shock, Fall, Toss, Recover, Trick, Dash, Treasure }
 
 sealed class Flight(int kind, int? seed = null)
 {
@@ -28,39 +28,59 @@ sealed class Flight(int kind, int? seed = null)
     public double Age { get; private set; }
     double duration, air, hello, fromX, fromY, toX, toY;
     Edge? destination;
-    // Exposure sheets. Repeated numbers hold the same drawing for multiple beats.
-    static readonly int[] Idle = [0, 0, 0, 1, 2, 2, 3, 3, 4, 5];
-    static readonly int[] Drift = [0, 0, 1, 2, 2, 3, 4, 5, 5, 0];
     static readonly int[] Bob = [0, 0, -2, -4, -6, -6, -6, -4, -2, 0, 0, 2, 4, 4, 4, 2];
-    static readonly int[] DashX = [0, -4, -8, -8, 4, 28, 62, 96, 116, 124, 124, 120, 120];
-    static readonly int[] DashY = [0, 2, 4, 4, 0, -12, -28, -36, -36, -30, -16, -6, 0];
     static readonly int[] Rise = [0, 0, -8, -30, -58, -82, -78];
-    static readonly int[] Shrine = [0, 4, 13, 27, 45, 62, 77, 88, 95, 100, 100];
-    static readonly int[] Broom = [0, 0, 6, 21, 43, 67, 84, 94, 100, 100, 100];
-    int Beat => (int)(Age * 10);
-    // Piecewise spacing applies only to world coordinates. Artwork always uses intact cels.
-    static double Spacing(int[] marks, double fraction)
+    static readonly Pose[] Acts = [Pose.Special, Pose.Trick, Pose.Dash, Pose.Treasure];
+    int clickIndex;
+    Rectangle screen;
+    double dashRemaining;
+    int brakeBeat;
+    public int Frame => Animations.Frame(State, Age);
+
+    public void Perform(Pose pose, Rectangle area)
     {
-        double index = fraction * (marks.Length - 1);
-        int i = Math.Min((int)index, marks.Length - 2);
-        return marks[i] + (marks[i + 1] - marks[i]) * (index - i);
+        screen = area;
+        if (pose is Pose.Trick or Pose.Special or Pose.Treasure)
+        {
+            Enter(pose, Animations.Duration(pose));
+        }
+        else if (pose == Pose.Dash)
+        {
+            Enter(Pose.Dash);
+            double right = area.Right - 36 - B.X, left = B.X - area.Left - 36;
+            double range = kind == 0 ? 192 : 276;
+            if ((B.Direction > 0 ? right : left) < range)
+                B.Direction = right >= left ? 1 : -1;
+            dashRemaining = Math.Min(range, Math.Max(0, B.Direction > 0 ? right : left));
+            brakeBeat = 0;
+        }
+        else throw new ArgumentOutOfRangeException(nameof(pose));
+        air = Math.Max(air, 5);
     }
-    double Travel(double t)
+
+    void Dash(double dt)
     {
-        // Long crossings alternate little surges and held glides instead of one long tween.
-        int sections = Math.Max(1, (int)Math.Round(duration / (kind == 0 ? 1.65 : 1.2)));
-        double segment = t * sections;
-        int i = Math.Min((int)segment, sections - 1);
-        return (i + Spacing(kind == 0 ? Shrine : Broom, segment - i) / 100) / sections;
+        // Each normal step travels at the same speed. Split only the final
+        // remaining stride across two display beats, with no windup or rebound.
+        double stride = (kind == 0 ? 320 : 460) * dt;
+        if (brakeBeat == 0 && dashRemaining > stride + 1e-7)
+        {
+            B.X += B.Direction * stride;
+            dashRemaining -= stride;
+            return;
+        }
+        if (brakeBeat++ == 0)
+        {
+            double dashStride = dashRemaining * .7;
+            B.X += B.Direction * dashStride;
+            dashRemaining -= dashStride;
+        }
+        else
+        {
+            B.X += B.Direction * dashRemaining;
+            Enter(Pose.Hover, 1);
+        }
     }
-    public int Frame => State switch
-    {
-        Pose.Land or Pose.Launch or Pose.Recover or Pose.Look or Pose.Shock => Math.Min(5, (int)(Age / duration * 6)),
-        Pose.Nap or Pose.Rest => (int)(Age * 4) % 6,
-        Pose.Hover or Pose.Grab => Idle[Beat % Idle.Length],
-        Pose.Cruise or Pose.Approach => Drift[Beat % Drift.Length],
-        _ => Beat % 6
-    };
     void Enter(Pose state, double seconds = 1)
     {
         State = state; Age = 0; duration = seconds;
@@ -74,7 +94,7 @@ sealed class Flight(int kind, int? seed = null)
         B.Y = area.Top + area.Height * (kind == 0 ? .36 : .56);
         B.Direction = kind == 0 ? 1 : -1;
         air = kind == 0 ? 34 : 46; hello = 0;
-        Enter(Pose.Special, 1.4);
+        clickIndex = 0; Perform(Pose.Special, area);
     }
     public void Hold(bool moving)
     {
@@ -83,7 +103,7 @@ sealed class Flight(int kind, int? seed = null)
     }
     public void Release(bool tap)
     {
-        if (tap) { air = Math.Max(air, 5); Enter(Pose.Special, 1.3); }
+        if (tap) { Perform(Acts[clickIndex], screen); clickIndex = (clickIndex + 1) % Acts.Length; }
         else if (Math.Abs(B.Vx) + Math.Abs(B.Vy) > 120) Enter(Pose.Toss);
         else Enter(Pose.Look, .30);
     }
@@ -98,20 +118,20 @@ sealed class Flight(int kind, int? seed = null)
         toX = edge.Left + (edge.Right - edge.Left) * (kind == 0 ? .34 : .66);
         toY = edge.Y;
         B.Direction = toX > B.X ? 1 : -1;
-        Enter(Pose.Approach, Math.Clamp(double.Hypot(toX - B.X, toY - B.Y) / 420, .7, 2.8));
+        Enter(Pose.Approach, Math.Max(.001, double.Hypot(toX - B.X, toY - B.Y) / 420));
     }
     void Fly(Rectangle area)
     {
         toX = area.Left + 48 + rng.Next(Math.Max(1, area.Width - 96));
         toY = area.Top + 114 + rng.Next(Math.Max(1, area.Height - 184));
         B.Direction = toX > B.X ? 1 : -1;
-        Enter(Pose.Cruise, Math.Max(1.5, double.Hypot(toX - B.X, toY - B.Y) / (kind == 0 ? 135 : 245)));
+        Enter(Pose.Cruise, Math.Max(.001, double.Hypot(toX - B.X, toY - B.Y) / (kind == 0 ? 140 : 240)));
     }
     public void Tick(List<Edge> lines, Rectangle area, double dt, bool friend)
     {
-        Age += dt; hello -= dt;
+        screen = area; Age += dt; hello -= dt;
         double t = Math.Min(Age / duration, 1);
-        if (State is Pose.Cruise or Pose.Hover or Pose.Special or Pose.Wave)
+        if (State is Pose.Cruise or Pose.Hover or Pose.Wave)
         {
             air -= dt;
             if (air <= 0) { RestOn(lines, area); return; }
@@ -124,25 +144,26 @@ sealed class Flight(int kind, int? seed = null)
             case Pose.Approach:
                 bool landing = State == Pose.Approach;
                 if (landing && !lines.Contains(destination!.Value)) { Enter(Pose.Hover, 1); break; }
-                double s = landing ? Spacing(Shrine, t) / 100 : Travel(t);
-                B.X = fromX + (toX - fromX) * s;
-                B.Y = fromY + (toY - fromY) * s - 4 * s * (1 - s) * (landing ? 36 : kind == 0 ? 22 : 60);
+                B.X = fromX + (toX - fromX) * t;
+                B.Y = fromY + (toY - fromY) * t;
                 if (t >= 1)
                 {
                     if (landing) { B.Ground = destination; Enter(Pose.Land, .34); }
-                    else if (rng.Next(3) == 0) Enter(Pose.Special, 1.65);
+                    else if (rng.Next(2) == 0) Perform(Acts[rng.Next(Acts.Length)], area);
                     else Enter(Pose.Hover, rng.Next(2, 5));
                 }
                 break;
+            case Pose.Dash:
+                Dash(dt);
+                break;
             case Pose.Hover:
-            case Pose.Special:
             case Pose.Wave:
-                B.Y = fromY + Bob[Beat % Bob.Length];
-                if (State == Pose.Special && kind == 1)
-                {
-                    B.X = fromX + B.Direction * Spacing(DashX, t);
-                    B.Y = fromY + Spacing(DashY, t);
-                }
+                B.Y = fromY + Bob[(int)(Age * 10) % Bob.Length];
+                if (t >= 1) Fly(area);
+                break;
+            case Pose.Special:
+            case Pose.Treasure:
+            case Pose.Trick:
                 if (t >= 1) Fly(area);
                 break;
             case Pose.Land:
@@ -160,7 +181,7 @@ sealed class Flight(int kind, int? seed = null)
                 break;
             case Pose.Launch:
             case Pose.Recover:
-                B.Y = fromY + Spacing(Rise, t);
+                B.Y = fromY + Rise[(int)(t * (Rise.Length - 1))];
                 if (t >= 1) Fly(area);
                 break;
             case Pose.Look: if (t >= 1) Enter(Pose.Shock, .52); break;

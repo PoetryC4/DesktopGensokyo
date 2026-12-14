@@ -1,38 +1,90 @@
+using System.Text.Json;
+
+// Each digit is a cel to hold for one 100 ms beat, independent of the paint rate.
+static class Animations
+{
+    internal record Clip(string Name, string Beats, string Reimu = "", string Marisa = "");
+    static readonly Dictionary<Pose, Clip> clips = new()
+    {
+        [Pose.Cruise] = new("巡航", "00112211"),
+        [Pose.Hover] = new("悬停", "00001111000011110002"),
+        [Pose.Special] = new("专属", "000001112222200011222", "御币祓除", "八卦炉试运转"),
+        [Pose.Trick] = new("小把戏", "000011112222111122220000", "颠阴阳玉", "帽子飞了"),
+        [Pose.Treasure] = new("宝物", "000000111122222222", "赛钱入箱", "偷读魔导书"),
+        [Pose.Dash] = new("冲刺", "0001122"),
+        [Pose.Wave] = new("招手", "001122112210"),
+        [Pose.Approach] = new("降落", "00112211"),
+        [Pose.Land] = new("落座", "0122"),
+        [Pose.Rest] = new("小憩", "00000111112222211111", "喝茶", "擦扫帚"),
+        [Pose.Nap] = new("打盹", "00000111112222211111"),
+        [Pose.Launch] = new("起飞", "001122"),
+        [Pose.Grab] = new("拎起", "00011221"),
+        [Pose.Swing] = new("挣扎", "0121"),
+        [Pose.Look] = new("低头", "012"),
+        [Pose.Shock] = new("惊讶", "01122"),
+        [Pose.Fall] = new("下坠", "0121"),
+        [Pose.Toss] = new("抛出", "0121"),
+        [Pose.Recover] = new("恢复", "001122")
+    };
+    public static IEnumerable<Pose> Poses => clips.Keys;
+    public static Clip Info(Pose p) => clips[p];
+    public static double Duration(Pose p) => Info(p).Beats.Length * .1;
+    public static int Frame(Pose p, double age)
+    {
+        var beats = Info(p).Beats;
+        int index = (int)(age * 10 + 1e-7);
+        if (p is Pose.Land or Pose.Look or Pose.Shock or Pose.Launch or Pose.Recover or Pose.Dash)
+            index = Math.Min(index, beats.Length - 1);
+        return beats[index % beats.Length] - '0';
+    }
+}
+
 static class Sprites
 {
-    static readonly Bitmap[,,,] frames = new Bitmap[2, Enum.GetValues<Pose>().Length, 6, 2];
-    static string Name(int k) => k == 0 ? "Reimu.png" : "Marisa.png";
-    public static Bitmap Frame(int k, Pose state, int f, bool flip) => frames[k, (int)state, f, flip ? 1 : 0];
+    public const int Count = 3;
+    static readonly Dictionary<(int, Pose, int, bool), Bitmap> frames = new();
+    static string PathOf(int kind, Pose pose, int frame) =>
+        Path.Combine("Sprites", kind == 0 ? "Reimu" : "Marisa", pose.ToString(), $"{frame:00}.png");
+    public static Bitmap Frame(int k, Pose state, int f, bool flip) => frames[(k, state, f, flip)];
     public static void Load()
     {
-        for (int k = 0; k < 2; k++)
+        for (int k = 0; k < 2; k++) foreach (var pose in Animations.Poses) for (int f = 0; f < Count; f++)
         {
-            using var sheet = new Bitmap(Path.Combine(AppContext.BaseDirectory, "Sprites", Name(k)));
-            foreach (var state in Enum.GetValues<Pose>())
-                for (int f = 0; f < 6; f++)
-                    for (int flip = 0; flip < 2; flip++)
-                    {
-                        var b = sheet.Clone(new Rectangle(f * 72, (int)state * 88, 72, 88), System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                        if (flip == 1) b.RotateFlip(RotateFlipType.RotateNoneFlipX);
-                        frames[k, (int)state, f, flip] = b;
-                    }
+            string name = Path.Combine(AppContext.BaseDirectory, PathOf(k, pose, f));
+            using var png = new Bitmap(name);
+            if (png.Width != 72 || png.Height != 88) throw new InvalidDataException(name + " expected 72 × 88");
+            var normal = new Bitmap(png);
+            var mirror = (Bitmap)normal.Clone();
+            mirror.RotateFlip(RotateFlipType.RotateNoneFlipX);
+            frames.Add((k, pose, f, false), normal);
+            frames.Add((k, pose, f, true), mirror);
         }
     }
     public static void Export()
     {
-        Directory.CreateDirectory("Sprites");
-        for (int k = 0; k < 2; k++)
+        for (int k = 0; k < 2; k++) foreach (var pose in Animations.Poses) for (int f = 0; f < Count; f++)
         {
-            using var sheet = new Bitmap(432, 88 * frames.GetLength(1));
-            using (var g = Graphics.FromImage(sheet))
-                foreach (var state in Enum.GetValues<Pose>())
-                    for (int f = 0; f < 6; f++)
-                    {
-                        using var b = PixelArt.Paint(k == 1, state, f);
-                        g.DrawImageUnscaled(b, f * 72, (int)state * 88);
-                    }
-            sheet.Save(Path.Combine("Sprites", Name(k)), System.Drawing.Imaging.ImageFormat.Png);
+            var file = PathOf(k, pose, f);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            using var cel = PixelArt.Paint(k == 1, pose, f);
+            cel.Save(file, System.Drawing.Imaging.ImageFormat.Png);
         }
     }
+    public static void Preview()
+    {
+        var clips = Animations.Poses.Select(p =>
+        {
+            var info = Animations.Info(p);
+            return new
+            {
+                key = p.ToString(),
+                label = info.Name,
+                names = new[] { info.Reimu == "" ? info.Name : info.Reimu, info.Marisa == "" ? info.Name : info.Marisa },
+                frames = Enumerable.Range(0, 2).Select(k => Enumerable.Range(0, Count).Select(f =>
+                    "data:image/png;base64," + Convert.ToBase64String(File.ReadAllBytes(PathOf(k, p, f))))),
+                sequence = info.Beats.Select(c => c - '0')
+            };
+        });
+        File.WriteAllText("Preview.html", File.ReadAllText("Preview.template.html").Replace("__CLIPS__", JsonSerializer.Serialize(clips)));
+    }
 }
-

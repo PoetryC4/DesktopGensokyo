@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>桌上幻想乡 · 动作绘卷</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#f5ce8e;--paper:#fff1d9;--rose:#ff9999;--line:#49405c;--stage:#1f1b32;--size:3}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 45% 0,#382740,transparent 70%),#141322;color:var(--paper);font:15px/1.5 "Microsoft YaHei UI",sans-serif}
+main{width:min(1140px,94vw);margin:auto;padding:clamp(18px,4vh,48px) 0}
+header,.brand,.tools,.bar,.transport,.sidehead,.topline,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:20px}.brand{gap:18px}
+.crest{width:52px;height:52px;flex:none}h1,h2,p{margin:0}
+h1,h2,.role{font-family:"STSong","Songti SC","SimSun",serif;letter-spacing:.1em}
+h1{font-size:clamp(23px,3.5vw,34px);line-height:1.2}
+h2{font-size:20px;font-weight:600}
+.sub{margin-top:5px;font-size:12px;color:var(--gold);letter-spacing:.22em}
+.status{font-size:13px;letter-spacing:.06em;color:#ccc1cf}
+.status:before{content:'';display:inline-block;width:7px;height:7px;margin-right:9px;transform:rotate(45deg);background:var(--rose)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 278px;gap:16px}
+.viewer,aside{border:1px solid var(--line);border-radius:14px;background:var(--stage);overflow:hidden;box-shadow:0 14px 45px #0d081632}
+.viewer{display:flex;flex-direction:column}
+.topline{padding:13px 20px;background:#2b233c;border-bottom:1px solid var(--line)}
+.clip-title{display:flex;gap:11px;align-items:baseline}.clip-title small{color:var(--rose);font:13px Consolas,monospace}
+button{font:inherit;cursor:pointer;color:inherit;border:1px solid transparent;border-radius:6px;background:transparent;transition:background .12s,color .12s}
+button:hover{color:#fff;background:#44334e}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tools{background:#181525;gap:2px;border-radius:8px;padding:3px}.tools button{padding:3px 10px;font:14px Consolas,monospace;color:#d3c5d4}
+.tools [aria-pressed=true]{background:#57415c;color:#ffe3b1}
+.stage{overflow:hidden;flex:1;min-height:375px;position:relative;isolation:isolate;background:linear-gradient(#201f43 0%,#494371 52%,#b36a83 90%);display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:16px 4% 12px;gap:4%}
+.scene{z-index:-1;position:absolute;inset:0;width:100%;height:100%}
+.actor{text-align:center;min-width:0;display:grid;justify-items:center;gap:14px}
+.cel{display:grid;place-items:center;width:100%;height:264px;position:relative}
+.cel img{width:calc(72px * var(--size));max-width:100%;height:auto;image-rendering:pixelated;display:block}
+.caption{padding:6px 22px;border-radius:5px;color:#fdf0db;background:#19162ac9;border-top:2px solid var(--rose);min-width:145px}
+.actor+.actor .caption{border-color:var(--gold)}.role{font-size:19px;font-weight:600}
+.action{color:#f1c8cb;font-size:13px;letter-spacing:.08em}.actor+.actor .action{color:var(--gold)}
+.deck{padding:18px 22px 15px}
+.bar{margin-bottom:15px;flex-wrap:wrap}.transport{gap:6px}.transport button{padding:0 11px;background:#332d47;height:36px;display:grid;place-items:center}
+.transport button:hover{background:#564162}
+.transport svg{fill:currentColor;width:15px;height:16px}
+button#play{display:flex;gap:7px;align-items:center;padding:0 17px;background:#f5bc87;color:#31192d;font-weight:600}
+button#play:hover{background:#ffe0a4}
+#counter{font:14px/1.5 Consolas,monospace;letter-spacing:.04em;color:var(--gold)}
+#timeline{display:flex;gap:4px;height:42px}
+#timeline button{flex:1;min-width:0;background:#3c334f;color:#c9bbd3;font:13px Consolas,monospace;padding:0;border-radius:4px;border-bottom:3px solid #6b5574}
+#timeline button:nth-child(even){background:#352e48}
+#timeline button:hover{border-color:var(--gold)}
+#timeline button[aria-current=true]{color:#351d34;background:#ffa6a2;border-color:#ffe2c3;font-weight:bold}
+.scale{margin-top:8px;display:flex;justify-content:space-between;color:#b9adc0;font-size:12px}
+aside{display:flex;flex-direction:column;padding:20px 16px;gap:16px}
+.sidehead{padding:0 4px}.sidehead small{color:var(--gold);font-size:13px}
+#actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;align-content:start}
+#actions button{display:flex;align-items:center;gap:10px;font-size:14px;padding:10px 8px;text-align:left;background:#2c263e;min-height:44px}
+#actions button:hover{background:#49334e}
+#actions small{font:11px Consolas,monospace;color:#aa98b4}
+#actions [aria-pressed=true]{background:#663445;color:#ffe5cb;border-color:#de797f}
+#actions [aria-pressed=true] small{color:#ffaaa7}
+.note{margin-top:auto;padding:12px 5px 0;color:#c5b9ce;font-size:13px;line-height:1.85;border-top:1px solid var(--line)}
+footer{color:#b7a9c0;font-size:12px;padding:18px 2px;flex-wrap:wrap}
+kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 6px;border-radius:4px;border:1px solid var(--line)}
+@media(max-width:860px){.layout{grid-template-columns:1fr}#actions{grid-template-columns:repeat(4,1fr)}.status{display:none}.note{margin-top:0}}
+@media(max-width:530px){.topline{padding:11px}.stage{padding:10px 1%;min-height:275px;gap:0}.cel{height:215px}.caption{min-width:0;width:92%;padding:6px 0}.role{font-size:16px}.deck{padding:12px}.transport button{padding:0 9px}#actions{grid-template-columns:repeat(3,1fr)}#actions button{gap:5px;padding:8px 5px}.tools button{padding:4px 7px}.clip-title small{display:none}.scale{font-size:11px}.crest{width:43px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand">
+<svg class="crest" viewBox="0 0 48 48" shape-rendering="crispEdges" aria-hidden="true">
+<path fill="#f4cb8b" d="M1 5h46v4H1zM21 13h6v8h-6zM7 39h10v4H7zM31 39h10v4H31z"/>
+<path fill="#f57e80" d="M4 9h40v4H4zM9 13h6v26H9zM33 13h6v26h-6zM4 20h40v4H4z"/>
+<path fill="#ffdab3" d="M12 27h4v4h-4zM16 29h4v4h-4zM20 31h8v4h-8zM28 29h4v4h-4zM32 27h4v4h-4z"/>
+</svg><div><h1>桌上幻想乡</h1><p class="sub">动作绘卷　/　灵梦与魔理沙</p></div>
+</div><div class="status">离线预览　·　72 × 88 px</div>
+</header>
+<div class="layout">
+<section class="viewer" aria-label="动作播放器">
+<div class="topline"><div class="clip-title"><h2 id="title"></h2><small id="key"></small></div>
+<div class="tools" aria-label="显示倍率"><button data-size="1">1×</button><button data-size="2">2×</button><button data-size="3" aria-pressed="true">3×</button></div></div>
+<div class="stage">
+<svg class="scene" viewBox="0 0 800 380" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">
+<defs>
+<path id="star" d="M-2 -6h4v4h4v4h-4v4h-4v-4h-4v-4h4z" fill="#f6ca94"/>
+<path id="pine" d="M-3 0h6v-10h19v-6h-6v-6h-5v-6h6v-5h-6v-7H6v-5h5v-5H6v-7H3v-8h-6v8h-3v7h-5v5h5v5h-5v7h-6v5h6v6h-5v6h-6v6h19z"/>
+<path id="cloud" d="M0 0h32v-6h22v-6h29v6h16v6h48v6H0z"/>
+</defs>
+<g fill="#ffe4c9" opacity=".75">
+<path d="M45 72h3v3h-3zM90 142h3v3h-3zM253 51h3v3h-3zM307 113h3v3h-3zM456 41h3v3h-3zM665 70h3v3h-3zM754 115h3v3h-3zM524 110h3v3h-3zM602 31h3v3h-3z"/>
+<use href="#star" x="102" y="49"/><use href="#star" x="325" y="67"/><use href="#star" x="482" y="144"/><use href="#star" x="712" y="48"/>
+</g>
+<path fill="#ffe1a7" d="M382 54h36v6h12v6h6v12h6v36h-6v12h-6v6h-12v6h-36v-6h-12v-6h-6v-12h-6V78h6V66h6v-6h12z"/>
+<g fill="#a080a6" opacity=".82"><use href="#cloud" x="302" y="130"/><use href="#cloud" x="408" y="151"/><use href="#cloud" x="-25" y="177"/><use href="#cloud" x="695" y="183"/></g>
+<path fill="#4f426b" d="M0 221h64v-12h55v-13h70v16h44v12h63v-13h34v-10h28v-9h42v9h23v8h37v9h67v-10h50v-10h64v12h68v10h91v160H0z"/>
+<path fill="#352d52" d="M0 245h57v13h52v14h82v9h71v-14h60v-12h54v13h75v-15h23v-12h62v10h77v14h98v-18h49v-16h40v149H0z"/>
+<g fill="#211e38">
+<path d="M0 270h64v12h102v14h93v12h103v15h112v-14h132v-20h85v-11h109v102H0z"/>
+<use href="#pine" x="18" y="278"/><use href="#pine" x="50" y="286"/><use href="#pine" x="107" y="302"/><use href="#pine" x="759" y="285"/><use href="#pine" x="786" y="260"/><use href="#pine" x="704" y="293"/>
+<path d="M352 231h96v7h-96zM358 238h84v5h-84zM367 243h10v90h-10zM423 243h10v90h-10zM357 257h86v6h-86zM396 243h8v14h-8z"/>
+<path fill="#dd926e" d="M398 245h4v9h-4zM355 266h6v10h-6zM439 266h6v10h-6z"/>
+</g>
+</svg>
+<article class="actor"><div class="cel"><img alt="博丽灵梦" draggable="false"></div><div class="caption"><div class="role">博丽灵梦</div><div class="action"></div></div></article>
+<article class="actor"><div class="cel"><img alt="雾雨魔理沙" draggable="false"></div><div class="caption"><div class="role">雾雨魔理沙</div><div class="action"></div></div></article>
+</div>
+<div class="deck">
+<div class="bar"><div class="transport">
+<button id="prev" title="上一拍 (←)" aria-label="上一拍"><svg viewBox="0 0 16 16"><path d="M2 2h2v12H2zM14 2L5 8l9 6z"/></svg></button>
+<button id="play"><svg viewBox="0 0 16 16"><path id="symbol" d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><span>暂停</span></button>
+<button id="next" title="下一拍 (→)" aria-label="下一拍"><svg viewBox="0 0 16 16"><path d="M12 2h2v12h-2zM2 2l9 6-9 6z"/></svg></button>
+</div><div id="counter"></div></div>
+<nav id="timeline" aria-label="按拍定位"></nav>
+<div class="scale"><span>0 ms</span><span>每格 100 ms · 格内数字为帧号</span><span id="length"></span></div>
+</div></section>
+<aside><div class="sidehead"><h2>动作目录</h2><small id="count"></small></div>
+<nav id="actions" aria-label="选择动作"></nav>
+<p class="note">巡航与冲刺按比例演示位移。巡航每拍等距，冲刺只在最后两拍刹车。其余动作原地播放，连续相同的帧号表示停帧。</p>
+</aside>
+</div>
+<footer><span><kbd>空格</kbd> 播放 / 暂停　　 <kbd>←</kbd> <kbd>→</kbd> 逐拍查看</span><span>点击时间轴可停在指定的一拍</span></footer>
+</main>
+<script>
+const clips = __CLIPS__;
+const $=id=>document.getElementById(id);
+const actors=[...document.querySelectorAll('.actor img')],names=[...document.querySelectorAll('.action')];
+const pad=n=>String(n).padStart(2,'0');
+let clip,beat=0,timer=0;
+function draw(){
+  const frame=clip.sequence[beat];
+  actors.forEach((a,i)=>{
+    const url=clip.frames[i][frame];if(a.getAttribute('src')!==url)a.src=url;
+    const extent=Math.max(0,a.parentElement.clientWidth-a.clientWidth);
+    const distance=clip.key==='Dash'?[0,1,2,3,4,5,5.7,6][beat+1]-3:clip.key==='Cruise'?beat-3.5:0;
+    const step=Math.min(18,extent/7)*(i?1:clip.key==='Dash'?32/46:14/24);
+    a.style.transform='translateX('+Math.round(step*distance)+'px)';
+  });
+  $('counter').textContent=pad(beat+1)+' / '+pad(clip.sequence.length)+' 拍　'+(beat*100)+' ms';
+  [...$('timeline').children].forEach((b,i)=>b.setAttribute('aria-current',String(i===beat)));
+}
+function play(run){
+  clearInterval(timer);
+  timer=run?setInterval(()=>{beat=(beat+1)%clip.sequence.length;draw()},100):0;
+  $('symbol').setAttribute('d',run?'M3 2h4v12H3zM9 2h4v12H9z':'M3 1l11 7-11 7z');
+  $('play').querySelector('span').textContent=run?'暂停':'播放';
+}
+function seek(pos){play(false);beat=(pos+clip.sequence.length)%clip.sequence.length;draw()}
+function select(c){
+  clip=c;beat=0;
+  $('title').textContent=c.label;$('key').textContent=c.key;
+  $('length').textContent=(c.sequence.length*100)+' ms';
+  names.forEach((el,i)=>el.textContent=c.names[i]);
+  [...$('actions').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(clips[i]===c)));
+  $('timeline').replaceChildren(...c.sequence.map((n,i)=>{
+    const b=document.createElement('button');b.textContent=n+1;
+    b.title='第 '+(i+1)+' 拍 · '+(i*100)+' ms · 第 '+(n+1)+' 帧';
+    b.setAttribute('aria-label',b.title);b.onclick=()=>seek(i);return b;
+  }));
+  draw();play(true);
+}
+clips.forEach((c,i)=>{
+  const b=document.createElement('button'),n=document.createElement('small');
+  n.textContent=pad(i+1);b.append(n,c.label);b.onclick=()=>select(c);$('actions').append(b);
+});
+$('count').textContent=clips.length+' 组';
+document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{
+  document.documentElement.style.setProperty('--size',b.dataset.size);
+  document.querySelectorAll('[data-size]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();
+});
+$('play').onclick=()=>play(!timer);$('prev').onclick=()=>seek(beat-1);$('next').onclick=()=>seek(beat+1);
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)play(!timer)}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(beat+(e.key==='ArrowLeft'?-1:1))}
+});
+select(clips.find(c=>c.key==='Special')||clips[0]);
+</script>
+</body>
+</html>

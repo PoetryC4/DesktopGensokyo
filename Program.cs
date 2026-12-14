@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 
 
 static class Program
@@ -7,8 +7,15 @@ static class Program
     static int Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
+        if (args.Contains("--preview")) { Sprites.Preview(); return 0; }
         if (args.Contains("--export")) { Sprites.Export(); return 0; }
-        Sprites.Load();
+        try { Sprites.Load(); }
+        catch (Exception e) when (e is IOException or ArgumentException or InvalidDataException)
+        {
+            if (args.Contains("--test")) throw;
+            MessageBox.Show("无法加载角色帧图，请检查 Sprites 文件夹。\n" + e.Message, "桌上幻想乡", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return 1;
+        }
         if (args.Contains("--fixture")) { Checks.Fixture(); return 0; }
         if (args.Contains("--test")) return Checks.Run();
         using var mutex = new Mutex(true, "DesktopGensokyo_01", out bool first);
@@ -55,7 +62,8 @@ class Pet : Glass
     public readonly Flight F;
     public Body B => F.B;
     readonly int kind;
-    Point offset, last;
+    public void Perform(Pose pose) => F.Perform(pose, Area);
+    Point offset, last, origin;
     long stamp;
     bool held, dragged;
     double vx, vy;
@@ -72,7 +80,7 @@ class Pet : Glass
         base.OnMouseDown(e);
         if (e.Button != MouseButtons.Left) return;
         Capture = held = true; dragged = false;
-        last = Cursor.Position; offset = e.Location;
+        origin = last = Cursor.Position; offset = e.Location;
         stamp = Environment.TickCount64; vx = vy = 0;
         F.Hold(false);
     }
@@ -86,7 +94,7 @@ class Pet : Glass
             vx = Math.Clamp((p.X - last.X) * k, -820, 820);
             vy = Math.Clamp((p.Y - last.Y) * k, -600, 800);
             if (Math.Abs(vx) > 50) B.Direction = Math.Sign(vx);
-            last = p; stamp = now; dragged = true;
+            last = p; stamp = now; dragged |= Math.Abs(p.X - origin.X) > 3 || Math.Abs(p.Y - origin.Y) > 3;
         }
         if (now - stamp > 100) vx = vy = 0;
         F.Hold(Math.Abs(vx) + Math.Abs(vy) > 110);
@@ -102,13 +110,18 @@ class Pet : Glass
         base.OnMouseUp(e);
         if (held && e.Button == MouseButtons.Left) Drop();
     }
-    public void UpdatePet(List<Edge> lines, double now, double elapsed, bool friend, bool render, Pose? preview)
+    public void UpdatePet(List<Edge> lines, double now, double elapsed, bool friend, bool render, Pose? preview, int fps = 10)
     {
         if (held && (MouseButtons & MouseButtons.Left) == 0) Drop();
         if (held) Track();
-        if (preview == null || held) F.Tick(lines, Area, elapsed, friend);
+        // Integrate straight travel exactly once per display beat. Keep contact physics live.
+        if (preview == null || held)
+        {
+            bool travel = F.State is Pose.Approach or Pose.Cruise or Pose.Dash;
+            if (!travel || render) F.Tick(lines, Area, travel ? 1.0 / fps : elapsed, friend);
+        }
         if (!render) return;
-        Draw(held ? null : preview, (int)(now * 8) % 6);
+        Draw(held ? null : preview, preview.HasValue ? Animations.Frame(preview.Value, now % Animations.Duration(preview.Value)) : 0);
     }
     void Draw(Pose? preview = null, int index = 0)
     {
@@ -123,5 +136,3 @@ class Pet : Glass
         if (frame != null) e.Graphics.DrawImageUnscaled(frame, 0, 0);
     }
 }
-
-

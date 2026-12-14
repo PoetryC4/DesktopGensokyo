@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 
 static class Checks
 {
@@ -43,6 +43,47 @@ static class Checks
                 {
                     for (int i = 0; i < n; i++) actor.Tick([.. edges], area, .01, false);
                 }
+                actor.Perform(Pose.Dash, area);
+                double stride = k == 0 ? 32 : 46;
+                var steps = new List<double>();
+                for (int i = 0; i < 7; i++)
+                {
+                    double old = actor.B.X, y = actor.B.Y;
+                    actor.Tick([floor], area, .1, false);
+                    steps.Add(Math.Abs(actor.B.X - old));
+                    if (actor.B.Y != y) throw new Exception("dash height");
+                }
+                Check(steps.Take(5).All(d => Math.Abs(d - stride) < 1e-6) && Math.Abs(steps[5] - .7 * stride) < 1e-6 && Math.Abs(steps[6] - .3 * stride) < 1e-6 && actor.State == Pose.Hover, "dash brake " + k);
+                actor.Spawn(area);
+                for (int i = 0; i < 40 && actor.State != Pose.Cruise; i++) actor.Tick([floor], area, .1, false);
+                int measured = 0;
+                double? heading = null;
+                while (actor.State == Pose.Cruise && measured < 100)
+                {
+                    double x = actor.B.X, y = actor.B.Y;
+                    actor.Tick([floor], area, .1, false);
+                    if (actor.State != Pose.Cruise) break;
+                    var dx = actor.B.X - x; var dy = actor.B.Y - y;
+                    heading ??= Math.Atan2(dy, dx);
+                    if (Math.Abs(Math.Atan2(dy, dx) - heading.Value) > 1e-6 || Math.Abs(double.Hypot(dx, dy) - (k == 0 ? 14 : 24)) > 1e-6) throw new Exception("cruise spacing");
+                    measured++;
+                }
+                Check(measured >= 2, "linear cruise " + k + " frames=" + measured);
+                actor.Spawn(area);
+                foreach (var expected in new[] { Pose.Special, Pose.Trick, Pose.Dash, Pose.Treasure, Pose.Special })
+                {
+                    actor.Hold(false); actor.Release(true);
+                    Check(actor.State == expected, "tap " + k + " " + expected);
+                }
+                actor.RestOn([floor], area);
+                for (int i = 0; i < 5; i++)
+                {
+                    double x = actor.B.X, y = actor.B.Y;
+                    actor.Tick([floor], area, .1, false);
+                    if (Math.Abs(double.Hypot(actor.B.X - x, actor.B.Y - y) - 42) > 1e-6) throw new Exception("approach spacing");
+                }
+                Check(true, "linear approach " + k);
+                actor.Spawn(area);
                 actor.RestOn([mid, floor], area);
                 RunTicks(330, mid, floor);
                 Check(actor.State == Pose.Rest && actor.B.Ground == mid, "rest " + k);
@@ -62,7 +103,7 @@ static class Checks
                 {
                     RunTicks(1, mid, floor);
                     if (actor.B.Ground == null) flying++;
-                    if (actor.Frame < 0 || actor.Frame >= 6) throw new Exception("frame");
+                    if (actor.Frame < 0 || actor.Frame >= Sprites.Count) throw new Exception("frame");
                 }
                 Check(flying > 14400 && flying < 18000, "airtime " + k + " = " + flying / 180.0 + "%");
             }
@@ -98,15 +139,25 @@ static class Checks
                 if (render) changes++;
             }
             Check(changes is >= 99 and <= 101, "10 fps hold " + changes);
-            foreach (var pose in Enum.GetValues<Pose>()) for (int k = 0; k < 2; k++) for (int i = 0; i < 6; i++)
+            foreach (var pose in Enum.GetValues<Pose>()) for (int k = 0; k < 2; k++) for (int i = 0; i < Sprites.Count; i++)
                 if (Sprites.Frame(k, pose, i, false).Size != new Size(72, 88)) throw new Exception("cel size");
-            Check(true, "192 cels");
+            Check(Animations.Poses.Count() == 19, "114 cels");
+            foreach (var key in Animations.Poses)
+            {
+                var clip = Animations.Info(key);
+                Check(clip.Beats.All(b => b is >= '0' and <= '2') && clip.Beats.Distinct().Count() == 3, "exposure " + key);
+            }
             var world = new Colony();
             try
             {
                 Check(world.Execute("speed 8").Contains("8") && world.Execute("speed 99").Contains("4"), "speed");
                 Check(world.Execute("pose shock").Contains("Shock") && world.Execute("status").Contains("Shock"), "pose command");
                 world.Execute("pose auto");
+                foreach (string action in new[] { "special", "trick", "dash", "treasure" })
+                {
+                    world.Execute("act " + action);
+                    Check(world.Execute("status").Contains(action, StringComparison.OrdinalIgnoreCase), "console act " + action);
+                }
                 world.Execute("hide"); world.Execute("show");
                 world.Execute("rest"); world.Execute("fly");
                 Check(world.Execute("status").Contains("Launch"), "fly command");
@@ -135,7 +186,3 @@ static class Checks
         Application.Run(f);
     }
 }
-
-
-
-

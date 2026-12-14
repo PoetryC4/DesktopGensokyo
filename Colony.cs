@@ -31,7 +31,7 @@ sealed class Colony : ApplicationContext
     readonly PixelClock clock = new();
     readonly System.Windows.Forms.Timer timer = new() { Interval = 15 };
     readonly Stopwatch watch = Stopwatch.StartNew();
-    double last, arrival, scanTime;
+    double last, arrival, scanTime, previewStart;
     List<Edge> cache = [];
     int target = 2;
     Pose? preview;
@@ -55,7 +55,7 @@ sealed class Colony : ApplicationContext
         string arg = tokens.ElementAtOrDefault(1) ?? "";
         switch (tokens.FirstOrDefault())
         {
-            case "help": case "帮助": return "status  状态    rest  小憩    fly  起飞    recall  召回\nsolo / duo  单人或双人    lines  碰撞线    hide / show  隐藏或恢复\nspeed 4–16  显示帧率    pose  动作列表    pose auto  恢复自主行为\nexit  退出桌宠    Esc  收起调试台";
+            case "help": case "帮助": return "status  状态    rest  小憩    fly  起飞    recall  召回\nsolo / duo  单人或双人    lines  碰撞线    hide / show  隐藏或恢复\nact special / trick / dash / treasure  表演一次\nspeed 4–16  显示帧率    pose  动作列表    pose auto  恢复自主行为\nexit  退出桌宠    Esc  收起调试台";
             case "status": case "状态": return $"{clock.Fps} fps · {(timer.Enabled ? "运行" : "隐藏")} · {(shortcut.Registered ? "Ctrl+Alt+G" : "双击托盘图标")}\n" + string.Join("\n", pets.Select((p, i) => $"{(i == 0 ? "灵梦" : "魔理沙")}  {preview ?? p.F.State}  ({p.B.X:0}, {p.B.Y:0})"));
             case "rest":
             case "小憩":
@@ -80,10 +80,15 @@ sealed class Colony : ApplicationContext
             case "speed":
                 if (!int.TryParse(arg, out int fps) || fps < 4 || fps > 16) return "用法 speed 4–16，默认 10";
                 clock.Fps = fps; return $"显示节拍 {fps} fps";
+            case "act":
+                if (!Enum.TryParse<Pose>(arg, true, out var action) || action is not (Pose.Special or Pose.Trick or Pose.Dash or Pose.Treasure)) return "act special / trick / dash / treasure";
+                preview = null;
+                foreach (var p in pets) p.Perform(action);
+                return "表演 " + action;
             case "pose":
                 if (arg == "auto") { preview = null; return "恢复自主行为"; }
                 if (!Enum.TryParse<Pose>(arg, true, out var pose) || !Enum.IsDefined(pose)) return "pose " + string.Join(" / ", Enum.GetNames<Pose>()) + " / auto";
-                preview = pose; return $"循环预览 {pose}，输入 pose auto 恢复";
+                previewStart = watch.Elapsed.TotalSeconds; preview = pose; return $"循环预览 {pose}，输入 pose auto 恢复";
             case "exit": case "退出": console.BeginInvoke((Action)ExitThread); return "再会";
             default: return "未知指令，输入 help 查看命令";
         }
@@ -106,7 +111,7 @@ sealed class Colony : ApplicationContext
         }
         bool render = clock.Advance(elapsed);
         foreach (var p in pets)
-            p.UpdatePet(cache, now, elapsed, pets.Any(q => p != q && Math.Abs(p.B.X - q.B.X) < 84 && Math.Abs(p.B.Y - q.B.Y) < 20), render, preview);
+            p.UpdatePet(cache, now - previewStart, elapsed, pets.Any(q => p != q && Math.Abs(p.B.X - q.B.X) < 84 && Math.Abs(p.B.Y - q.B.Y) < 20), render, preview, clock.Fps);
         if (guide.Visible && !guide.Lines.SequenceEqual(cache)) { guide.Lines = cache; guide.Invalidate(); }
         last = now;
     }
