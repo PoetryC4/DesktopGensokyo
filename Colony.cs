@@ -55,8 +55,10 @@ sealed class Colony : ApplicationContext
         string arg = tokens.ElementAtOrDefault(1) ?? "";
         switch (tokens.FirstOrDefault())
         {
-            case "help": case "帮助": return "status  状态    rest  小憩    fly  起飞    recall  召回\nsolo / duo  单人或双人    lines  碰撞线    hide / show  隐藏或恢复\nact special / trick / dash / treasure  表演一次\nspeed 4–16  显示帧率    pose  动作列表    pose auto  恢复自主行为\nexit  退出桌宠    Esc  收起调试台";
+            case "help": case "帮助": return "status  状态    move  短飞    walk  散步\nrest  小憩    fly  起飞    recall  召回\nsolo / duo  单人或双人    lines  碰撞线    hide / show  隐藏或恢复\nact special / trick / dash / treasure  表演一次\nspeed 4–16  显示帧率    pose  动作列表    pose auto  恢复自主行为\nexit  退出桌宠    Esc  收起调试台";
             case "status": case "状态": return $"{clock.Fps} fps · {(timer.Enabled ? "运行" : "隐藏")} · {(shortcut.Registered ? "Ctrl+Alt+G" : "双击托盘图标")}\n" + string.Join("\n", pets.Select((p, i) => $"{(i == 0 ? "灵梦" : "魔理沙")}  {preview ?? p.F.State}  ({p.B.X:0}, {p.B.Y:0})"));
+            case "move": preview = null; foreach (var p in pets) p.Cruise(); return "短距离侧飞";
+            case "walk": preview = null; cache = Desktop.Scan(); scanTime = 0; foreach (var p in pets) p.Rest(cache, true); return "寻找落脚点并散步";
             case "rest":
             case "小憩":
                 preview = null; cache = Desktop.Scan(); scanTime = 0;
@@ -111,7 +113,7 @@ sealed class Colony : ApplicationContext
         }
         bool render = clock.Advance(elapsed);
         foreach (var p in pets)
-            p.UpdatePet(cache, now - previewStart, elapsed, pets.Any(q => p != q && Math.Abs(p.B.X - q.B.X) < 84 && Math.Abs(p.B.Y - q.B.Y) < 20), render, preview, clock.Fps);
+            p.UpdatePet(cache, now - previewStart, elapsed, pets.Any(q => p != q && Math.Abs(p.B.X - q.B.X) < 84 && Math.Abs(p.B.Y - q.B.Y) < 20), render, preview, clock.Fps, pets.Any(q => q != p && q.F.Busy));
         if (guide.Visible && !guide.Lines.SequenceEqual(cache)) { guide.Lines = cache; guide.Invalidate(); }
         last = now;
     }

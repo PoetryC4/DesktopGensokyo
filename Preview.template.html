@@ -43,7 +43,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 button#play{display:flex;gap:7px;align-items:center;padding:0 17px;background:#f5bc87;color:#31192d;font-weight:600}
 button#play:hover{background:#ffe0a4}
 #counter{font:14px/1.5 Consolas,monospace;letter-spacing:.04em;color:var(--gold)}
-#timeline{display:flex;gap:4px;height:42px}
+#timeline{display:flex;gap:2px;height:42px}#timeline.dense button{font-size:0}.ground .cel:after{content:"";position:absolute;bottom:calc(50% - min(44px * var(--size), 61.1cqw) - 4px);height:4px;width:96%;background:#f9d7a2;box-shadow:0 4px #854959}.cel{container-type:inline-size}
 #timeline button{flex:1;min-width:0;background:#3c334f;color:#c9bbd3;font:13px Consolas,monospace;padding:0;border-radius:4px;border-bottom:3px solid #6b5574}
 #timeline button:nth-child(even){background:#352e48}
 #timeline button:hover{border-color:var(--gold)}
@@ -52,7 +52,7 @@ button#play:hover{background:#ffe0a4}
 aside{display:flex;flex-direction:column;padding:20px 16px;gap:16px}
 .sidehead{padding:0 4px}.sidehead small{color:var(--gold);font-size:13px}
 #actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;align-content:start}
-#actions button{display:flex;align-items:center;gap:10px;font-size:14px;padding:10px 8px;text-align:left;background:#2c263e;min-height:44px}
+#actions button{display:flex;align-items:center;gap:10px;font-size:14px;padding:6px 8px;text-align:left;background:#2c263e;min-height:36px}
 #actions button:hover{background:#49334e}
 #actions small{font:11px Consolas,monospace;color:#aa98b4}
 #actions [aria-pressed=true]{background:#663445;color:#ffe5cb;border-color:#de797f}
@@ -115,7 +115,7 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 </div></section>
 <aside><div class="sidehead"><h2>动作目录</h2><small id="count"></small></div>
 <nav id="actions" aria-label="选择动作"></nav>
-<p class="note">巡航与冲刺按比例演示位移。巡航每拍等距，冲刺只在最后两拍刹车。其余动作原地播放，连续相同的帧号表示停帧。</p>
+<p class="note">侧飞、散步和冲刺按比例演示位移。发呆时角色固定在原位，只偶尔眨眼或转动视线。</p>
 </aside>
 </div>
 <footer><span><kbd>空格</kbd> 播放 / 暂停　　 <kbd>←</kbd> <kbd>→</kbd> 逐拍查看</span><span>点击时间轴可停在指定的一拍</span></footer>
@@ -131,8 +131,8 @@ function draw(){
   actors.forEach((a,i)=>{
     const url=clip.frames[i][frame];if(a.getAttribute('src')!==url)a.src=url;
     const extent=Math.max(0,a.parentElement.clientWidth-a.clientWidth);
-    const distance=clip.key==='Dash'?[0,1,2,3,4,5,5.7,6][beat+1]-3:clip.key==='Cruise'?beat-3.5:0;
-    const step=Math.min(18,extent/7)*(i?1:clip.key==='Dash'?32/46:14/24);
+    const distance=clip.key==='Dash'?[0,1,2,3,4,5,5.7,6][beat+1]-3:clip.key==='Cruise'?beat-3.5:clip.key==='Walk'?beat-7.5:0;
+    const step=clip.key==='Walk'?Math.min(5,extent/15):Math.min(18,extent/7)*(i?1:clip.key==='Dash'?32/46:10/14);
     a.style.transform='translateX('+Math.round(step*distance)+'px)';
   });
   $('counter').textContent=pad(beat+1)+' / '+pad(clip.sequence.length)+' 拍　'+(beat*100)+' ms';
@@ -147,6 +147,8 @@ function play(run){
 function seek(pos){play(false);beat=(pos+clip.sequence.length)%clip.sequence.length;draw()}
 function select(c){
   clip=c;beat=0;
+  document.querySelector(".stage").classList.toggle("ground",["Walk","Stand"].includes(c.key));
+  $("timeline").classList.toggle("dense",c.sequence.length>28);
   $('title').textContent=c.label;$('key').textContent=c.key;
   $('length').textContent=(c.sequence.length*100)+' ms';
   names.forEach((el,i)=>el.textContent=c.names[i]);
@@ -173,7 +175,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)play(!timer)}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(beat+(e.key==='ArrowLeft'?-1:1))}
 });
-select(clips.find(c=>c.key==='Hover')||clips[0]);
+select(clips.find(c=>c.key==='Cruise')||clips[0]);
 </script>
 </body>
 </html>

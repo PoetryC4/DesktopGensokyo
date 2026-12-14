@@ -74,7 +74,8 @@ class Pet : Glass
         kind = id; F = new(id); Size = new(72, 88); Cursor = Cursors.Hand;
     }
     public void Spawn(List<Edge> lines) { F.Spawn(Screen.PrimaryScreen!.WorkingArea); Draw(); }
-    public void Rest(List<Edge> lines) => F.RestOn(lines, Area);
+    public void Rest(List<Edge> lines, bool walk = false) => F.RestOn(lines, Area, walk);
+    public void Cruise() => F.Cruise(Area);
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
@@ -110,7 +111,7 @@ class Pet : Glass
         base.OnMouseUp(e);
         if (held && e.Button == MouseButtons.Left) Drop();
     }
-    public void UpdatePet(List<Edge> lines, double now, double elapsed, bool friend, bool render, Pose? preview, int fps = 10)
+    public void UpdatePet(List<Edge> lines, double now, double elapsed, bool friend, bool render, Pose? preview, int fps = 10, bool busy = false)
     {
         if (held && (MouseButtons & MouseButtons.Left) == 0) Drop();
         if (held) Track();
@@ -118,7 +119,7 @@ class Pet : Glass
         if (preview == null || held)
         {
             bool travel = F.State is Pose.Approach or Pose.Cruise or Pose.Dash;
-            if (!travel || render) F.Tick(lines, Area, travel ? 1.0 / fps : elapsed, friend);
+            if (!travel || render) F.Tick(lines, Area, travel ? 1.0 / fps : elapsed, friend, busy);
         }
         if (!render) return;
         Draw(held ? null : preview, preview.HasValue ? Animations.Frame(preview.Value, now % Animations.Duration(preview.Value)) : 0);

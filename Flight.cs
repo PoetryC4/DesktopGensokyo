@@ -18,7 +18,7 @@ sealed class PixelClock
 }
 
 // Pose names map directly to per-character asset folders.
-enum Pose { Cruise, Hover, Special, Wave, Approach, Land, Rest, Nap, Launch, Grab, Swing, Look, Shock, Fall, Toss, Recover, Trick, Dash, Treasure }
+enum Pose { Cruise, Hover, Special, Wave, Approach, Land, Rest, Nap, Launch, Grab, Swing, Look, Shock, Fall, Toss, Recover, Trick, Dash, Treasure, Idle, Think, Stand, Walk }
 
 sealed class Flight(int kind, int? seed = null)
 {
@@ -26,7 +26,10 @@ sealed class Flight(int kind, int? seed = null)
     public readonly Body B = new();
     public Pose State { get; private set; }
     public double Age { get; private set; }
-    double duration, air, hello, fromX, fromY, toX, toY;
+    double duration, untilLanding, hello, untilShow, fromX, fromY, toX, toY;
+    bool walked, walkOnArrival;
+    public bool Busy => State is Pose.Cruise or Pose.Dash or Pose.Special or Pose.Trick or Pose.Treasure or Pose.Wave
+        or Pose.Approach or Pose.Walk or Pose.Launch or Pose.Toss or Pose.Fall or Pose.Recover;
     Edge? destination;
     static readonly int[] Bob = [0, 0, -2, -4, -6, -6, -6, -4, -2, 0, 0, 2, 4, 4, 4, 2];
     static readonly int[] Rise = [0, 0, -8, -30, -58, -82, -78];
@@ -55,7 +58,7 @@ sealed class Flight(int kind, int? seed = null)
             brakeBeat = 0;
         }
         else throw new ArgumentOutOfRangeException(nameof(pose));
-        air = Math.Max(air, 5);
+        untilShow = rng.Next(70, 116);
     }
 
     void Dash(double dt)
@@ -78,14 +81,14 @@ sealed class Flight(int kind, int? seed = null)
         else
         {
             B.X += B.Direction * dashRemaining;
-            Enter(Pose.Hover, 1);
+            Idle();
         }
     }
     void Enter(Pose state, double seconds = 1)
     {
         State = state; Age = 0; duration = seconds;
         fromX = B.X; fromY = B.Y;
-        if (state is not (Pose.Land or Pose.Rest or Pose.Nap)) B.Ground = null;
+        if (state is not (Pose.Land or Pose.Rest or Pose.Nap or Pose.Stand or Pose.Walk)) B.Ground = null;
         if (state != Pose.Toss) B.Vx = B.Vy = 0;
     }
     public void Spawn(Rectangle area)
@@ -93,8 +96,8 @@ sealed class Flight(int kind, int? seed = null)
         B.X = area.Left + area.Width * (kind == 0 ? .32 : .68);
         B.Y = area.Top + area.Height * (kind == 0 ? .36 : .56);
         B.Direction = kind == 0 ? 1 : -1;
-        air = kind == 0 ? 34 : 46; hello = 0;
-        clickIndex = 0; Perform(Pose.Special, area);
+        screen = area; untilLanding = rng.Next(90, 146); hello = 45; untilShow = 40;
+        clickIndex = 0; Idle();
     }
     public void Hold(bool moving)
     {
@@ -107,82 +110,159 @@ sealed class Flight(int kind, int? seed = null)
         else if (Math.Abs(B.Vx) + Math.Abs(B.Vy) > 120) Enter(Pose.Toss);
         else Enter(Pose.Look, .30);
     }
-    public void Takeoff() { air = rng.Next(32, 56); Enter(Pose.Launch, .55); }
-    public void RestOn(List<Edge> lines, Rectangle area)
+    void Idle() => Enter(Pose.Idle, rng.Next(16, 31));
+    void Stand() => Enter(Pose.Stand, rng.Next(6, 12));
+    public void Takeoff() { untilLanding = rng.Next(110, 181); Enter(Pose.Launch, .55); }
+
+    // Manual commands can summon a pet from anywhere. Autonomous visits are local.
+    public void RestOn(List<Edge> lines, Rectangle area, bool walk = false)
     {
-        var sites = lines.Where(e => e.Y >= area.Top + 88 && e.Y <= area.Bottom && e.Right - e.Left >= 84 && e.Right > area.Left && e.Left < area.Right).ToList();
-        if (sites.Any(e => !e.Floor)) sites.RemoveAll(e => e.Floor);
-        if (sites.Count == 0) { Takeoff(); return; }
-        var edge = sites[rng.Next(sites.Count)];
-        destination = edge;
-        toX = edge.Left + (edge.Right - edge.Left) * (kind == 0 ? .34 : .66);
-        toY = edge.Y;
-        B.Direction = toX > B.X ? 1 : -1;
-        Enter(Pose.Approach, Math.Max(.001, double.Hypot(toX - B.X, toY - B.Y) / 420));
+        if (walk && B.Ground != null && StartWalk()) return;
+        if (!Approach(lines, area, false, walk)) Idle();
     }
-    void Fly(Rectangle area)
+    bool Approach(List<Edge> lines, Rectangle area, bool local, bool walk)
     {
-        toX = area.Left + 48 + rng.Next(Math.Max(1, area.Width - 96));
-        toY = area.Top + 114 + rng.Next(Math.Max(1, area.Height - 184));
-        B.Direction = toX > B.X ? 1 : -1;
-        Enter(Pose.Cruise, Math.Max(.001, double.Hypot(toX - B.X, toY - B.Y) / (kind == 0 ? 140 : 240)));
-    }
-    public void Tick(List<Edge> lines, Rectangle area, double dt, bool friend)
-    {
-        screen = area; Age += dt; hello -= dt;
-        double t = Math.Min(Age / duration, 1);
-        if (State is Pose.Cruise or Pose.Hover or Pose.Wave)
+        var sites = lines.Where(e => e.Y >= area.Top + 88 && e.Y <= area.Bottom && e.Right - e.Left >= 92 &&
+            e.Left >= area.Left && e.Right <= area.Right).Select(e =>
+            {
+                double x = local ? Math.Clamp(B.X + (kind == 0 ? -32 : 32), e.Left + 40, e.Right - 40)
+                             : Math.Clamp(e.Left + (e.Right - e.Left) * (kind == 0 ? .34 : .66), e.Left + 40, e.Right - 40);
+                return (edge: e, x, d: double.Hypot(x - B.X, e.Y - B.Y));
+            }).OrderBy(s => local && s.d > 156).ThenBy(s => s.edge.Floor).ThenBy(s => s.d).ToList();
+        if (sites.Count == 0) return false;
+        var site = sites[0];
+        destination = site.edge; toX = site.x; toY = site.edge.Y;
+        if (local && site.d > 156)
         {
-            air -= dt;
-            if (air <= 0) { RestOn(lines, area); return; }
-            if (friend && hello <= 0) { hello = 14; Enter(Pose.Wave, 1.25); return; }
+            // A distant window is only a hint for the next short trip. Always pause again.
+            double amount = rng.Next(72, 121) / site.d;
+            toX = B.X + (toX - B.X) * amount;
+            toY = B.Y + (toY - B.Y) * amount;
+            BeginCruise();
+            return true;
         }
+        B.Direction = toX > B.X ? 1 : -1;
+        walked = false; walkOnArrival = walk;
+        Enter(Pose.Approach, Math.Max(.001, site.d / (local ? 120 : 420)));
+        return true;
+    }
+
+    bool StartWalk()
+    {
+        if (B.Ground is not Edge edge) return false;
+        double left = B.X - edge.Left - 26, right = edge.Right - B.X - 26;
+        if (Math.Max(left, right) < 28) return false;
+        B.Direction = left >= 68 && right >= 68 ? rng.Next(2) * 2 - 1 : (left > right ? -1 : 1);
+        double distance = Math.Min(B.Direction == 1 ? right : left, rng.Next(10, 21) * 4);
+        walked = true; walkOnArrival = false;
+        Enter(Pose.Walk, distance / 40);
+        return true;
+    }
+
+    public void Cruise(Rectangle area)
+    {
+        // Choose a short flight relative to the current position. Reflect at screen edges.
+        double dx = rng.Next(32, 65) * 2 * (rng.Next(2) == 0 ? -1 : 1);
+        double dy = rng.Next(-18, 19) * 2;
+        if (B.X + dx < area.Left + 36 || B.X + dx > area.Right - 36) dx = -dx;
+        if (B.Y + dy < area.Top + 88 || B.Y + dy > area.Bottom) dy = -dy;
+        toX = Math.Clamp(B.X + dx, area.Left + 36, area.Right - 36);
+        toY = Math.Clamp(B.Y + dy, area.Top + 88, area.Bottom);
+        BeginCruise();
+    }
+    void BeginCruise()
+    {
+        B.Direction = toX > B.X ? 1 : -1;
+        Enter(Pose.Cruise, Math.Max(.001, double.Hypot(toX - B.X, toY - B.Y) / (kind == 0 ? 100 : 140)));
+    }
+
+    void Decide(List<Edge> lines, Rectangle area, bool friend, bool busy)
+    {
+        if (busy) { Enter(Pose.Idle, rng.Next(4, 9)); return; }
+        if (untilLanding <= 0)
+        {
+            untilLanding = rng.Next(30, 55);
+            if (Approach(lines, area, true, false)) return;
+        }
+        int roll = rng.Next(100);
+        if (roll < 50) { Cruise(area); return; }
+        if (roll < 77) { Enter(Pose.Think, rng.Next(6, 12)); return; }
+        if (roll < 90 && untilShow <= 0)
+        {
+            if (friend && hello <= 0) { hello = 100; untilShow = 70; Enter(Pose.Wave, 1.2); }
+            else Perform(roll < 82 ? Pose.Special : roll < 86 ? Pose.Trick : Pose.Treasure, area);
+            return;
+        }
+        if (roll >= 95) Enter(Pose.Hover, 4);
+        else Idle();
+    }
+    public void Tick(List<Edge> lines, Rectangle area, double dt, bool friend, bool busy = false)
+    {
+        screen = area; Age += dt; hello -= dt; untilShow -= dt;
+        if (B.Ground == null) untilLanding -= dt;
+        double t = Math.Min(Age / duration, 1);
         switch (State)
         {
             case Pose.Grab: case Pose.Swing: return;
+            case Pose.Idle:
+                if (t >= 1) Decide(lines, area, friend, busy);
+                break;
             case Pose.Cruise:
             case Pose.Approach:
                 bool landing = State == Pose.Approach;
-                if (landing && !lines.Contains(destination!.Value)) { Enter(Pose.Hover, 1); break; }
+                if (landing && !lines.Contains(destination!.Value)) { Idle(); break; }
                 B.X = fromX + (toX - fromX) * t;
                 B.Y = fromY + (toY - fromY) * t;
                 if (t >= 1)
                 {
                     if (landing) { B.Ground = destination; Enter(Pose.Land, .34); }
-                    else if (rng.Next(2) == 0) Perform(Acts[rng.Next(Acts.Length)], area);
-                    else Enter(Pose.Hover, rng.Next(2, 5));
+                    else Idle();
                 }
                 break;
-            case Pose.Dash:
-                Dash(dt);
-                break;
+            case Pose.Dash: Dash(dt); break;
             case Pose.Hover:
             case Pose.Wave:
                 B.Y = fromY + Bob[(int)(Age * 10) % Bob.Length];
-                if (t >= 1) Fly(area);
+                if (t >= 1) { B.Y = fromY; Idle(); }
                 break;
+            case Pose.Think:
             case Pose.Special:
             case Pose.Treasure:
             case Pose.Trick:
-                if (t >= 1) Fly(area);
+                if (t >= 1) Idle();
                 break;
             case Pose.Land:
             case Pose.Rest:
             case Pose.Nap:
+            case Pose.Stand:
+            case Pose.Walk:
                 double x = B.X, y = B.Y;
                 B.Step(lines, dt, 0);
-                if (B.Ground == null) { B.X = x; B.Y = y; Enter(Pose.Look, .30); break; }
-                if (t >= 1)
+                if (B.Ground is not Edge ground) { B.X = x; B.Y = y; Enter(Pose.Look, .30); break; }
+                if (State == Pose.Walk)
                 {
-                    if (State == Pose.Land) Enter(Pose.Rest, rng.Next(3, 6));
-                    else if (State == Pose.Rest && rng.Next(2) == 0) Enter(Pose.Nap, 4);
-                    else Takeoff();
+                    // Follow movement of the support first; add only this stride to it.
+                    double step = 40 * Math.Clamp(duration - Age + dt, 0, dt);
+                    double ahead = B.X + B.Direction * step;
+                    if (ahead < ground.Left + 20 || ahead > ground.Right - 20) { Stand(); break; }
+                    B.X = ahead;
                 }
+                if (t < 1) break;
+                if (State == Pose.Land)
+                {
+                    if (walkOnArrival) { walkOnArrival = false; if (!StartWalk()) Stand(); }
+                    else Enter(Pose.Rest, rng.Next(4, 7));
+                }
+                else if (State is Pose.Rest or Pose.Walk) Stand();
+                else if (busy) Enter(Pose.Stand, rng.Next(3, 7));
+                else if (State == Pose.Stand && !walked && rng.Next(4) != 0 && StartWalk()) break;
+                else if (State == Pose.Stand && rng.Next(4) == 0) Enter(Pose.Nap, 5);
+                else Takeoff();
                 break;
             case Pose.Launch:
             case Pose.Recover:
                 B.Y = fromY + Rise[(int)(t * (Rise.Length - 1))];
-                if (t >= 1) Fly(area);
+                if (t >= 1) Idle();
                 break;
             case Pose.Look: if (t >= 1) Enter(Pose.Shock, .52); break;
             case Pose.Shock: if (t >= 1) Enter(Pose.Fall); break;
@@ -190,8 +270,8 @@ sealed class Flight(int kind, int? seed = null)
             case Pose.Toss:
                 for (double left = dt; left > 0 && B.Ground == null; left -= 1.0 / 120)
                     B.Step(lines, Math.Min(left, 1.0 / 120), 0);
-                if (B.Ground != null) Enter(Pose.Land, .34);
-                else if (Age > (State == Pose.Toss ? .55 : .64)) { air = 30; Enter(Pose.Recover, .6); }
+                if (B.Ground != null) { walked = walkOnArrival = false; Enter(Pose.Land, .34); }
+                else if (Age > (State == Pose.Toss ? .55 : .64)) { untilLanding = 90; Enter(Pose.Recover, .6); }
                 break;
         }
         B.X = Math.Clamp(B.X, area.Left + 36, area.Right - 36);

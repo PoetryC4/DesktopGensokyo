@@ -83,7 +83,7 @@ class Body
                 if (!e.Holds(X + dx) || e.Y - Y > 5) continue;
                 X += dx;
                 Y = e.Y;
-                if (!e.Holds(X + Direction * (walk * dt + 9))) Direction *= -1;
+                if (walk > 0 && !e.Holds(X + Direction * (walk * dt + 9))) Direction *= -1;
                 X = Math.Clamp(X + Direction * walk * dt, e.Left, e.Right - 1);
                 Ground = e;
                 return;
@@ -101,4 +101,3 @@ class Body
         }
     }
 }
-

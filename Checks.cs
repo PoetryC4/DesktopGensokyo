@@ -53,9 +53,13 @@ static class Checks
                     steps.Add(Math.Abs(actor.B.X - old));
                     if (actor.B.Y != y) throw new Exception("dash height");
                 }
-                Check(steps.Take(5).All(d => Math.Abs(d - stride) < 1e-6) && Math.Abs(steps[5] - .7 * stride) < 1e-6 && Math.Abs(steps[6] - .3 * stride) < 1e-6 && actor.State == Pose.Hover, "dash brake " + k);
+                Check(steps.Take(5).All(d => Math.Abs(d - stride) < 1e-6) && Math.Abs(steps[5] - .7 * stride) < 1e-6 && Math.Abs(steps[6] - .3 * stride) < 1e-6 && actor.State == Pose.Idle, "dash brake " + k);
                 actor.Spawn(area);
-                for (int i = 0; i < 40 && actor.State != Pose.Cruise; i++) actor.Tick([floor], area, .1, false);
+                Check(actor.State == Pose.Idle, "quiet spawn " + k);
+                double startX = actor.B.X, startY = actor.B.Y;
+                RunTicks(1500, floor);
+                Check(actor.State == Pose.Idle && actor.B.X == startX && actor.B.Y == startY, "idle fixed " + k);
+                actor.Cruise(area);
                 int measured = 0;
                 double? heading = null;
                 while (actor.State == Pose.Cruise && measured < 100)
@@ -65,7 +69,7 @@ static class Checks
                     if (actor.State != Pose.Cruise) break;
                     var dx = actor.B.X - x; var dy = actor.B.Y - y;
                     heading ??= Math.Atan2(dy, dx);
-                    if (Math.Abs(Math.Atan2(dy, dx) - heading.Value) > 1e-6 || Math.Abs(double.Hypot(dx, dy) - (k == 0 ? 14 : 24)) > 1e-6) throw new Exception("cruise spacing");
+                    if (Math.Abs(Math.Atan2(dy, dx) - heading.Value) > 1e-6 || Math.Abs(double.Hypot(dx, dy) - (k == 0 ? 10 : 14)) > 1e-6) throw new Exception("cruise spacing");
                     measured++;
                 }
                 Check(measured >= 2, "linear cruise " + k + " frames=" + measured);
@@ -98,14 +102,56 @@ static class Checks
                 actor.B.Vx = 500; actor.Release(false);
                 Check(actor.State == Pose.Toss, "throw " + k);
                 actor.Spawn(area);
-                int flying = 0;
-                for (int i = 0; i < 18000; i++)
-                {
-                    RunTicks(1, mid, floor);
-                    if (actor.B.Ground == null) flying++;
-                    if (actor.Frame < 0 || actor.Frame >= Sprites.Count) throw new Exception("frame");
-                }
-                Check(flying > 14400 && flying < 18000, "airtime " + k + " = " + flying / 180.0 + "%");
+                Edge rail = new(91, 130, 960, 400);
+                actor.RestOn([rail, floor], area, true);
+                for (int i = 0; i < 100 && actor.State != Pose.Walk; i++) actor.Tick([rail, floor], area, .05, false);
+                Check(actor.State == Pose.Walk && actor.B.Ground == rail, "touchdown to walk " + k);
+                double oldX = actor.B.X;
+                int direction = actor.B.Direction;
+                rail = rail with { Left = 140, Right = 970 };
+                actor.Tick([rail, floor], area, .1, false);
+                Check(Math.Abs(actor.B.X - oldX - 10 - direction * 4) < .001 && actor.B.Y == 400, "walk follows window " + k);
+                actor.Tick([floor], area, .01, false);
+                Check(actor.State == Pose.Look && actor.B.Y == 400, "walk loses support " + k);
+                actor.Spawn(area);
+                actor.RestOn([rail, floor], area, true);
+                RunTicks(300, rail, floor);
+                Check(actor.State == Pose.Stand && actor.B.Ground == rail, "walk returns to stand " + k);
+                actor.RestOn([rail, floor], area, true);
+                var narrow = rail with { Left = (int)actor.B.X - 15, Right = (int)actor.B.X + 15 };
+                actor.Tick([narrow, floor], area, .01, false);
+                Check(actor.State == Pose.Stand && narrow.Holds(actor.B.X), "walk stops on shrink " + k);
+            }
+            var pair = new[] { new Flight(0, 107), new Flight(1, 221) };
+            var scene = new List<Edge> { new(77, 40, 1130, 398), new(78, 120, 1150, 580), floor };
+            foreach (var petSim in pair) petSim.Spawn(area);
+            int[] idle = [0, 0], still = [0, 0], show = [0, 0], walks = [0, 0], flights = [0, 0];
+            const int seconds = 3600;
+            const int ticks = seconds * 10;
+            double longest = 0;
+            double[] sx = new double[2], sy = new double[2];
+            for (int i = 0; i < ticks; i++) for (int k = 0; k < 2; k++)
+            {
+                var aSim = pair[k]; var other = pair[1 - k];
+                var state = aSim.State; double x = aSim.B.X, y = aSim.B.Y;
+                bool near = Math.Abs(x - other.B.X) < 84 && Math.Abs(y - other.B.Y) < 20;
+                aSim.Tick(scene, area, .1, near, other.Busy);
+                var current = aSim.State;
+                if (current == Pose.Dash) throw new Exception("automatic dash");
+                if (current is Pose.Idle or Pose.Think or Pose.Stand) idle[k]++;
+                if (current is Pose.Special or Pose.Wave or Pose.Trick or Pose.Treasure) show[k]++;
+                if (x == aSim.B.X && y == aSim.B.Y) still[k]++;
+                if (current == Pose.Walk && state != Pose.Walk) walks[k]++;
+                if (current == Pose.Cruise && state != Pose.Cruise) { sx[k] = x; sy[k] = y; flights[k]++; }
+                if (state == Pose.Cruise) longest = Math.Max(longest, double.Hypot(aSim.B.X - sx[k], aSim.B.Y - sy[k]));
+                if (aSim.Frame is < 0 or >= Sprites.Count) throw new Exception("bad frame");
+                if (other.Busy && aSim.Busy) throw new Exception("simultaneous autonomous actions");
+            }
+            Check(longest <= 133, "max cruise " + longest.ToString("F2"));
+            for (int k = 0; k < 2; k++)
+            {
+                Check(idle[k] > .80 * ticks && still[k] > .85 * ticks && show[k] < .05 * ticks && walks[k] > 0 && flights[k] > 0,
+                    $"hour {k} idle={idle[k] * 100.0 / ticks:F2}% no displacement={still[k] * 100.0 / ticks:F2}% shows={show[k] * 100.0 / ticks:F2}% walks={walks[k]} flights={flights[k]}");
             }
             using var p = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--fixture") { UseShellExecute = false })!;
             try
@@ -141,7 +187,7 @@ static class Checks
             Check(changes is >= 99 and <= 101, "10 fps hold " + changes);
             foreach (var pose in Enum.GetValues<Pose>()) for (int k = 0; k < 2; k++) for (int i = 0; i < Sprites.Count; i++)
                 if (Sprites.Frame(k, pose, i, false).Size != new Size(72, 88)) throw new Exception("cel size");
-            Check(Animations.Poses.Count() == 19, "114 cels");
+            Check(Animations.Poses.Count() == 23, "138 cels");
             foreach (var key in Animations.Poses)
             {
                 var clip = Animations.Info(key);
@@ -159,6 +205,8 @@ static class Checks
                     Check(world.Execute("status").Contains(action, StringComparison.OrdinalIgnoreCase), "console act " + action);
                 }
                 world.Execute("hide"); world.Execute("show");
+                world.Execute("move"); Check(world.Execute("status").Contains("Cruise"), "move command");
+                world.Execute("walk"); Check(world.Execute("status").Contains("Approach"), "walk command");
                 world.Execute("rest"); world.Execute("fly");
                 Check(world.Execute("status").Contains("Launch"), "fly command");
                 log.Add(world.KeyAvailable ? "PASS hotkey registered" : "INFO hotkey already in use");

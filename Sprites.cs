@@ -6,14 +6,18 @@ static class Animations
     internal record Clip(string Name, string Beats, string Reimu = "", string Marisa = "");
     static readonly Dictionary<Pose, Clip> clips = new()
     {
-        [Pose.Cruise] = new("巡航", "00112211"),
+        [Pose.Idle] = new("发呆", "000000000000000000111000000000000000000000000020"),
+        [Pose.Think] = new("托腮", "0000000000111111111000000020"),
+        [Pose.Cruise] = new("侧飞", "01210121"),
+        [Pose.Stand] = new("站立", "000000000011110000000000000000000020"),
+        [Pose.Walk] = new("散步", "0011221100112211"),
         [Pose.Hover] = new("悬停", "00001111000011110002"),
         [Pose.Special] = new("专属", "000001112222200011222", "御币祓除", "八卦炉试运转"),
         [Pose.Trick] = new("小把戏", "000011112222111122220000", "颠阴阳玉", "帽子飞了"),
         [Pose.Treasure] = new("宝物", "000000111122222222", "赛钱入箱", "偷读魔导书"),
         [Pose.Dash] = new("冲刺", "0001122"),
         [Pose.Wave] = new("招手", "001122112210"),
-        [Pose.Approach] = new("降落", "00112211"),
+        [Pose.Approach] = new("降落", "01210121"),
         [Pose.Land] = new("落座", "0122"),
         [Pose.Rest] = new("小憩", "00000111112222211111", "喝茶", "擦扫帚"),
         [Pose.Nap] = new("打盹", "00000111112222211111"),

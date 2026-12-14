@@ -97,7 +97,7 @@ static class PixelArt
             _ => 0
         };
         int HeadY => Y + (p == Pose.Look ? f : p == Pose.Nap ? 1 : m && p == Pose.Trick && f == 1 ? 2 : 0);
-        bool Blink => p == Pose.Nap || p == Pose.Wave || p == Pose.Hover && f == 2 ||
+        bool Blink => Quiet && f == 2 || p == Pose.Nap || p == Pose.Wave || p == Pose.Hover && f == 2 ||
             p == Pose.Rest && f == 2 || p == Pose.Land && f == 1 || m && p == Pose.Special && f == 2;
 
         void Dot(int x, int y, char c)
@@ -549,9 +549,196 @@ static class PixelArt
             }
         }
 
+        bool Quiet => p is Pose.Idle or Pose.Think or Pose.Stand;
+        void Still()
+        {
+            // Tiny changes to a few cells, no shifting of the body or head.
+            if (!m && p == Pose.Idle)
+            {
+                for (int i = 0; i < Reference.Length; i++) Row(0, i, Reference[i]);
+                Eyes(0, 0);
+                if (f == 1) { Row(13, 14, "hGn"); Row(20, 14, "nhG"); }
+                return;
+            }
+
+            Foot(15, 31, 15, 40); Foot(20, 31, 20, 40);
+            Skirt(); Bodice();
+            if (m)
+            {
+                if (p != Pose.Stand)
+                {
+                    // Broom and feet stay anchored while she blinks.
+                    Art(0, 26, ".qqq", "..TLTTq", "qLbbLLTq", "..TTbbLT", "qLbbLLTT", "..TTbLLq", "qLLbLLT", ".TTLTT", ".Tqq");
+                    Line(7, 30, 34, 26, 'q'); Line(7, 31, 34, 27, 't');
+                    Art(7, 28, "ff", "fmf", "fMf", "ff", "f");
+                }
+                WitchHead();
+                Arm(-1, 15, 29);
+                Arm(1, 22, 28);
+            }
+            else
+            {
+                ShrineHead();
+                Arm(-1, 13, 27);
+                Arm(1, 22, 27);
+            }
+            int eyes = m ? 16 : 14;
+            if (f == 1)
+            {
+                Row(13, eyes, m ? "jGX" : "hGn"); Row(20, eyes, m ? "XjG" : "nhG");
+            }
+            if (p == Pose.Think)
+            {
+                int dy = m ? 2 : 0;
+                Art(17, 22 + dy, ".WwwWg", "WwwwwWg", "WwwwWg", ".WwwWg", "..ggg");
+                if (!m) Row(18, 26, "gRRCg");
+                Hand(21, 20 + dy);
+                if (f == 1) Row(20, 19 + dy, "ps");
+            }
+        }
+
+        // A new right-facing silhouette. Only whole baked frames are mirrored at runtime.
+        void ProfileHead(int x, int y, bool walking)
+        {
+            if (!m)
+            {
+                Art(x + 3, y,
+                    "....gCCCC........CCCg",
+                    "...WrRRRRCCrrrrCCRRrW",
+                    "...grRRRRRRrRRrRRRRrg",
+                    "...WrRRRRCddddddddCrW",
+                    "...grRRRddhhhhhhhhddg",
+                    "...WrRddhhhhhhhhhhhhd",
+                    "....gDhlhhhdhlhhhlhhhd",
+                    ".....dhhhllhhldlldhhlhd",
+                    ".....dhhhhhdhhlllhhhdhd",
+                    "....rdhhhhhdhhhhhhhdhhd",
+                    "...rrdhhhhhdhhhhhhndhhd",
+                    "..rrRnhhhhdndhhhhnSndhd",
+                    ".rrRnhhhhdnWgnhhdnpSnhn",
+                    "rRRrnhhhdnRrnnhdnXXnSn",
+                    ".WrnhhhdnnRrnsdspXlhs",
+                    "..nhhhdnnnRrnpsssGnXs",
+                    ".nhhhdnnnnRrnpsssWRhss",
+                    "..nddnnnnnWgSpsssSwws",
+                    "...nnnBnnnBBBoopssssp",
+                    "......BnnnBBBBoSppSo",
+                    "........nnBBBggggg");
+                Row(x + 17, y + 18, "o");
+                if (!walking)
+                {
+                    Art(x, y + 11 + N, ".gWrRRrrr", "gWrRRrr.", ".Rr");
+                    Art(x + 1, y + 16 - N, "..dhhhdn", ".dhdnnn", "dnnn");
+                }
+            }
+            else
+            {
+                Art(x + 5, y + 10,
+                    "......JJJajJJJjJJ",
+                    "....JjaaaaaaaaajjJJ",
+                    "...jaAaajAaaajAaaAaj",
+                    "..JjaAajJJaaajJaaaajJ",
+                    ".JajaajJjaaaajJjaajJ",
+                    ".JajaaJjjaajJXXnjJ",
+                    "JjaaaJjJjaajpXMjs",
+                    "JajaaJjjjaJssGfXs",
+                    "jaajaJjJaJsssWjmss",
+                    "JajajaJjJpsssSwws",
+                    "JaJajJjaJopsssssp",
+                    ".JJjaJaJ.JoSppSo",
+                    "..JJaJJ...goog");
+                Art(x + 11, y + 18, ".jaJ", "JAj", "hjJ", ".r", ".aj", "jJ");
+                if (!walking) Art(x, y + 17 + N, ".....JJjaaJ", "..JjaaAAj", "JjaajJJ", "JJJ");
+                Art(x - 2, y,
+                    "...............ffffffff",
+                    "............fffMMMMMMMMff",
+                    "..........ffMMMMmmmmmMMFFff",
+                    ".........fFMmmmmmmmmmmFFfFFff",
+                    "........fFMmmmmmmmmmmFFf.fffFf",
+                    ".......fFMmmmmmmmmmmFFf.....ff",
+                    "......fFFMMMMmmmmmmFFfff",
+                    "......fFJJTTTTTLLLTTTTJff",
+                    "...ffffTJLLaaLLLLLLLLTTJffff",
+                    "..fFFFFFMffffTTTTTTfffffFFFFff",
+                    ".fFMMmMMFFFFfffffffFFFFMMmmMFFff",
+                    "fFMmmMMFGGWwwwwwwwwwwGGFFFmmmMFFf",
+                    "fFMMFFGWwWGggggggggggGWwwGFFMMMFf",
+                    ".fFFGWgghhhh........hhhggWwGFFFFf",
+                    "..fWgghh...............hhggWWff");
+                Art(x + 4, y + 6, ".JJ......", "JaaJJ....JJJ", "JjAAaJJ.JaajJ", "JjaaajTTjaajJ", "JjajjTaTjjJJ", ".JJJ.TTJjJ", "....Jjj.JJ", "...JJJ");
+            }
+        }
+        void Profile()
+        {
+            bool walk = p == Pose.Walk;
+            int bob = walk ? (f == 1 ? 0 : 1) : f == 2 ? 1 : 0;
+            int lean = walk ? 1 : p == Pose.Dash ? 4 : p == Pose.Approach ? 2 : 3;
+            if (walk)
+            {
+                // Contact, passing foot, opposite contact. Both contacts touch the platform.
+                Foot(17, 31, 17 + 4 * N, f == 1 ? 38 : 40);
+                Foot(19, 31, 19 - 4 * N, 40);
+                if (f == 1) Art(13, 38, "gWg", "hhg", "BBn"); else Row(16 + 4 * N, 42, "nnn");
+            }
+            else if (m)
+            {
+                Foot(17, 32, 12 + N, 38);
+                Foot(21, 31, 26 + N, 36);
+            }
+            else
+            {
+                Foot(16, 30, 10 + N, 36);
+                Foot(20, 31, 17 + N, 39);
+            }
+            int a = walk ? 10 : 8;
+            int b = 25 + bob;
+            if (!walk)
+            {
+                if (m) Art(4, b + 3 + N, "...fFff", "..fMMMff", ".fMFFFf", "fFFFf", ".gWg");
+                else Art(4, b + 3 + N, ".....rrr", "..rrRRrr", "DrRRRRRC", "gDCRRRRC", ".gWgCCr", "...gWg");
+            }
+            if (m)
+            {
+                Art(a, b,
+                    ".....fFMFFFFf", "....ffMFFMWgf", "...fMMMFFFWwgf", "..fMMFFFMGwwgf",
+                    "..fMFFFFFWwwwg", ".fMMFFFFgWwwwWg", "ffMFFFFgWwwwwWg", "fMFFFMgWwwwwwWg",
+                    "fFFFFFgGwwwwWWg", ".gWfffMWgWWWgf", "...gWgfffffWg", "......gWgWg");
+                Art(14, b - 5, "..gWggWWg", "..gwwwwwwg", "..fWgwRCg", ".fffMMMfg", "fMFFMffg", "fWWWWWWg");
+                if (!walk) Broom();
+            }
+            else
+            {
+                Art(a, b,
+                    "......rCCRr", ".....rRCCRRr", "....DRRRCRRRr", "...DRRRCRRRRr", "..DRRRRCRRRRr",
+                    ".DRRCRRCRRRRCD", ".DCRRRCCRRRRCD", "DRRRRRCCRRRRCD", "DRRCRRRCRRRCCD",
+                    "WDCCRRRCRRRCDW", ".gWCCRCCCRRWg", "...gWgWgWgWg");
+                Art(14, b - 7, "..nBBgogg", "..gWgospp", "..pRWWRRWR", "..pRRRRYYR",
+                    ".rRRRRRYYR", ".rRRRRRyr", "rRRRRRRRr", "rRRRRRRRr", "gWwwwwwwg");
+            }
+            ProfileHead(lean, bob, walk);
+            int hand = walk ? 19 + N * 4 : m ? 23 : 24;
+            int h = (walk ? 28 : m ? 28 + N : 25 + N) + bob;
+            if (!m)
+            {
+                Art(hand - 4, h - 4, ".gWwwW", ".WwwwWg", "gWwwwWg", "gWwwwWg", "gWwwwwg", ".gWwwwg", ".gRRCg", "..ggg");
+                Line(18, 23 + bob, hand - 1, h - 1, 'W');
+                Line(17, 23 + bob, hand - 2, h - 1, 'w');
+                if (!walk) Gohei(hand, h, 31, h - 9);
+            }
+            else
+            {
+                for (int j = -1; j <= 1; j++) Line(18 + j, 24 + bob, hand + j, h, j == -1 ? 'g' : 'W');
+                Art(16, 22 + bob, ".gWg.", "gWwwg", "gWwwW", ".WwWg");
+            }
+            Hand(hand, h);
+            if (p == Pose.Dash) { Row(0, 23, "www"); Row(1, 26, m ? "aa" : "RR"); Star(3, 36, m ? 'a' : 'R'); }
+        }
+
         public Bitmap Bake()
         {
-            if (!m && p == Pose.Hover) ShrineIdle();
+            if (Quiet) Still();
+            else if (p is Pose.Walk or Pose.Cruise or Pose.Approach or Pose.Dash) Profile();
+            else if (!m && p == Pose.Hover) ShrineIdle();
             else
             {
                 Legs(); Skirt(); Bodice(); if (m) Broom();
