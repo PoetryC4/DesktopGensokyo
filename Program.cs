@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Drawing.Drawing2D;
 
 static class Program
@@ -52,107 +52,74 @@ class Guide : Glass
 
 class Pet : Glass
 {
-    public Body B = new();
-    public int Kind;
-    double next, rest, cheer;
-    Point origin, offset, last;
+    public readonly Flight F;
+    public Body B => F.B;
+    readonly int kind;
+    Point offset, last;
     long stamp;
-    bool held;
+    bool held, dragged;
+    double vx, vy;
     Bitmap? frame;
-    public Pet(int kind)
+    Rectangle Area => Screen.FromPoint(new((int)B.X, (int)B.Y - 1)).WorkingArea;
+    public Pet(int id)
     {
-        Kind = kind;
-        Size = new Size(96, 96);
-        Cursor = Cursors.Hand;
-        B.Direction = kind == 1 ? -1 : 1;
+        kind = id; F = new(id); Size = new(72, 72); Cursor = Cursors.Hand;
     }
-    public void Spawn(List<Edge> lines)
-    {
-        var platforms = lines.Where(l => !l.Floor && l.Right - l.Left > 96 && l.Y - Screen.FromPoint(new(l.Left, l.Y)).WorkingArea.Top >= 100).ToArray();
-        var edge = platforms.Length > 0 ? platforms[Kind % platforms.Length] : lines.First(l => l.Floor && l.Left == Screen.PrimaryScreen!.WorkingArea.Left);
-        B.X = edge.Left + (edge.Right - edge.Left) * (0.28 + Kind * 0.22);
-        B.Y = Math.Max(Screen.FromPoint(new((int)B.X, edge.Y - 1)).WorkingArea.Top + 96, edge.Y - 220);
-        B.Ground = null;
-        B.Vx = B.Vy = 0;
-        Draw(2, 0);
-    }
+    public void Spawn(List<Edge> lines) { F.Spawn(Screen.PrimaryScreen!.WorkingArea); Draw(); }
+    public void Rest(List<Edge> lines) => F.RestOn(lines, Area);
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
         if (e.Button != MouseButtons.Left) return;
-        Capture = held = true;
-        last = origin = Cursor.Position;
-        offset = e.Location;
-        stamp = Environment.TickCount64;
-        B.Ground = null;
-        B.Vx = B.Vy = 0;
+        Capture = held = true; dragged = false;
+        last = Cursor.Position; offset = e.Location;
+        stamp = Environment.TickCount64; vx = vy = 0;
+        F.Hold(false);
+    }
+    void Track()
+    {
+        var p = Cursor.Position;
+        long now = Environment.TickCount64;
+        if (p != last)
+        {
+            double k = 620.0 / Math.Max(12, now - stamp);
+            vx = Math.Clamp((p.X - last.X) * k, -820, 820);
+            vy = Math.Clamp((p.Y - last.Y) * k, -600, 800);
+            if (Math.Abs(vx) > 50) B.Direction = Math.Sign(vx);
+            last = p; stamp = now; dragged = true;
+        }
+        if (now - stamp > 100) vx = vy = 0;
+        F.Hold(Math.Abs(vx) + Math.Abs(vy) > 110);
+        B.X = p.X - offset.X + 36; B.Y = p.Y - offset.Y + 72;
+    }
+    void Drop()
+    {
+        Track(); held = Capture = false;
+        B.Vx = vx; B.Vy = vy; F.Release(!dragged);
     }
     protected override void OnMouseUp(MouseEventArgs e)
     {
         base.OnMouseUp(e);
-        if (!held) return;
-        held = Capture = false;
-        if (Math.Abs(origin.X - last.X) + Math.Abs(origin.Y - last.Y) < 5)
-        {
-            B.Vy = -420; B.Vx = 0;
-        }
-        else if (Environment.TickCount64 - stamp > 90) B.Vx = B.Vy = 0;
+        if (held && e.Button == MouseButtons.Left) Drop();
     }
     public void UpdatePet(List<Edge> lines, double now, double elapsed, bool friend)
     {
-        if (held && (MouseButtons & MouseButtons.Left) == 0) held = false;
-        if (held)
-        {
-            var p = Cursor.Position;
-            long t = Environment.TickCount64;
-            if (last != p)
-            {
-                double k = 700.0 / Math.Max(10, t - stamp);
-                B.Vx = Math.Clamp((p.X - last.X) * k, -800, 800);
-                B.Vy = Math.Clamp((p.Y - last.Y) * k, -650, 900);
-                last = p; stamp = t;
-            }
-            B.X = p.X - offset.X + 48;
-            B.Y = p.Y - offset.Y + 96;
-        }
-        else
-        {
-            if (now > next && B.Ground != null)
-            {
-                next = now + Random.Shared.Next(4, 10);
-                rest = now + Random.Shared.Next(1, 4);
-                if (Random.Shared.Next(2) == 0) B.Direction *= -1;
-                if (Kind == 0) cheer = now + 1;
-                if (Kind == 2) { B.Vy = -320; B.Ground = null; }
-            }
-            if (friend && now > cheer + 5) cheer = now + 1;
-            while (elapsed > 0)
-            {
-                double dt = Math.Min(elapsed, 1.0 / 120);
-                B.Step(lines, dt, now < rest ? 0 : Kind == 1 ? 84 : 52);
-                elapsed -= dt;
-            }
-            var area = Screen.FromPoint(new((int)B.X, (int)B.Y - 1)).WorkingArea;
-            B.X = Math.Clamp(B.X, area.Left + 24, area.Right - 24);
-            if (B.Y < area.Top + 72) { B.Y = area.Top + 72; B.Vy = 0; }
-            if (B.Y > area.Bottom) { B.Y = area.Bottom; B.Vy = 0; }
-        }
-        Draw(held ? 3 : B.Ground == null ? 2 : now < cheer ? 4 : now < rest ? 0 : 1, (int)(now * 9) % 4);
+        if (held && (MouseButtons & MouseButtons.Left) == 0) Drop();
+        if (held) Track();
+        F.Tick(lines, Area, elapsed, friend);
+        Draw();
     }
-    void Draw(int pose, int phase)
+    void Draw()
     {
-        var nextFrame = Sprites.Frame(Kind, pose, phase, B.Direction < 0);
-        if (frame != nextFrame) { frame = nextFrame; Invalidate(); }
-        Bounds = new Rectangle((int)Math.Round(B.X) - 48, (int)Math.Round(B.Y) - 96, 96, 96);
+        var next = Sprites.Frame(kind, F.State, F.Frame, B.Direction < 0);
+        if (frame != next) { frame = next; Invalidate(); }
+        Bounds = new((int)Math.Round(B.X) - 36, (int)Math.Round(B.Y) - 72, 72, 72);
     }
     protected override void OnPaint(PaintEventArgs e)
     {
-        e.Graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
-        e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
-        if (frame != null) e.Graphics.DrawImage(frame, ClientRectangle);
+        if (frame != null) e.Graphics.DrawImageUnscaled(frame, 0, 0);
     }
 }
-
 class Colony : ApplicationContext
 {
     readonly List<Pet> pets = [];
@@ -160,16 +127,18 @@ class Colony : ApplicationContext
     readonly NotifyIcon tray;
     readonly System.Windows.Forms.Timer timer = new() { Interval = 15 };
     readonly Stopwatch watch = Stopwatch.StartNew();
-    double last, arrival = 7;
-    int target = 3;
+    double last, arrival, scanTime; List<Edge> cache = [];
+    int target = 2;
     readonly ContextMenuStrip menu = new();
     public Colony()
     {
-        menu.Items.Add("召回到窗口上方", null, (_, _) => { var lines = Desktop.Scan(); foreach (var p in pets) p.Spawn(lines); });
+        menu.Items.Add("召回空中", null, (_, _) => { var lines = Desktop.Scan(); foreach (var p in pets) p.Spawn(lines); });
+        menu.Items.Add("去窗口小憩", null, (_, _) => { var lines = Desktop.Scan(); foreach (var p in pets) p.Rest(lines); });
+        menu.Items.Add("一起起飞", null, (_, _) => { foreach (var p in pets) p.F.Takeoff(); });
         menu.Items.Add("显示 / 隐藏碰撞线", null, (_, _) => { guide.Bounds = SystemInformation.VirtualScreen; guide.Visible = !guide.Visible; });
-        menu.Items.Add("单人 / 三人", null, (_, _) =>
+        menu.Items.Add("单人 / 双人", null, (_, _) =>
         {
-            target = target == 3 ? 1 : 3;
+            target = target == 2 ? 1 : 2;
             while (pets.Count > target) { pets[^1].Dispose(); pets.RemoveAt(pets.Count - 1); }
             arrival = 0;
         });
@@ -180,7 +149,7 @@ class Colony : ApplicationContext
             foreach (var p in pets) p.Visible = timer.Enabled;
         });
         menu.Items.Add("退出", null, (_, _) => ExitThread());
-        tray = new NotifyIcon { Text = "桌上幻想乡 · 物理实验场", Icon = SystemIcons.Information, ContextMenuStrip = menu, Visible = true };
+        tray = new NotifyIcon { Text = "桌上幻想乡 · 灵梦与魔理沙", Icon = SystemIcons.Information, ContextMenuStrip = menu, Visible = true };
         timer.Tick += (_, _) => Tick();
         Tick();
         timer.Start();
@@ -188,12 +157,13 @@ class Colony : ApplicationContext
     void Tick()
     {
         double now = watch.Elapsed.TotalSeconds;
-        var lines = Desktop.Scan();
+        if (now >= scanTime) { cache = Desktop.Scan(); scanTime = now + (guide.Visible || pets.Any(p => p.B.Ground != null || p.F.State is Pose.Approach or Pose.Fall or Pose.Toss) ? .016 : .35); }
+        var lines = cache;
         if (pets.Count == 0 || (pets.Count < target && now > arrival))
         {
             var p = new Pet(pets.Count) { ContextMenuStrip = menu };
             pets.Add(p); p.Spawn(lines); p.Show();
-            arrival = now + Random.Shared.Next(5, 13);
+            arrival = now + Random.Shared.Next(2, 5);
         }
         foreach (var p in pets)
             p.UpdatePet(lines, now, Math.Min(.08, now - last), pets.Any(q => p != q && Math.Abs(p.B.X - q.B.X) < 84 && Math.Abs(p.B.Y - q.B.Y) < 20));
@@ -207,3 +177,4 @@ class Colony : ApplicationContext
         menu.Dispose(); base.ExitThreadCore();
     }
 }
+

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 
 static class Checks
 {
@@ -33,6 +33,39 @@ static class Checks
             Check(b.Ground == mid, "intercept");
             Advance([a], 90);
             Check(b.Ground == a, "removed support");
+            var area = new Rectangle(0, 0, 1200, 900);
+            Edge floor = new(0, 0, 1200, 900, true);
+            for (int k = 0; k < 2; k++)
+            {
+                var actor = new Flight(k, 47);
+                actor.Spawn(area);
+                void RunTicks(int n, params Edge[] edges)
+                {
+                    for (int i = 0; i < n; i++) actor.Tick([.. edges], area, .01, false);
+                }
+                actor.RestOn([mid, floor], area);
+                RunTicks(330, mid, floor);
+                Check(actor.State == Pose.Rest && actor.B.Ground == mid, "rest " + k);
+                RunTicks(20, floor);
+                Check(actor.State == Pose.Look && actor.B.Y == 360, "look down " + k);
+                RunTicks(50, floor);
+                Check(actor.State == Pose.Shock && actor.B.Y == 360, "freeze " + k);
+                RunTicks(25, floor);
+                Check(actor.State == Pose.Fall && actor.B.Y > 360, "delayed fall " + k);
+                actor.Hold(false); RunTicks(5, floor); actor.Hold(true);
+                Check(actor.State == Pose.Swing, "drag " + k);
+                actor.B.Vx = 500; actor.Release(false);
+                Check(actor.State == Pose.Toss, "throw " + k);
+                actor.Spawn(area);
+                int flying = 0;
+                for (int i = 0; i < 18000; i++)
+                {
+                    RunTicks(1, mid, floor);
+                    if (actor.B.Ground == null) flying++;
+                    if (actor.Frame < 0 || actor.Frame >= 6) throw new Exception("frame");
+                }
+                Check(flying > 14400 && flying < 18000, "airtime " + k + " = " + flying / 180.0 + "%");
+            }
             using var p = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--fixture") { UseShellExecute = false })!;
             try
             {
@@ -52,7 +85,7 @@ static class Checks
             finally { p.WaitForExit(4000); }
             using var pet = new Pet(0);
             pet.Spawn(Desktop.Scan()); pet.Show(); pet.Refresh();
-            Check(pet.Visible && pet.Width == 96, "sprite window");
+            Check(pet.Visible && pet.Width == 72 && pet.Height == 72, "sprite window");
             return 0;
         }
         catch (Exception e) { log.Add(e.ToString()); return 1; }
@@ -69,3 +102,5 @@ static class Checks
         Application.Run(f);
     }
 }
+
+
