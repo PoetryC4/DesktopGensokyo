@@ -41,14 +41,15 @@ static class Animations
     public static IEnumerable<Pose> Poses => clips.Keys;
     public static Clip Info(Pose p) => clips[p];
     public static double Duration(Pose p) => Info(p).Beats.Length * .1;
-    public static int Frame(Pose p, double age)
+    public static int Beat(Pose p, double age)
     {
         var beats = Info(p).Beats;
         int index = (int)(age * 10 + 1e-7);
         if (p is Pose.Arrive or Pose.Depart or Pose.Land or Pose.Look or Pose.Shock or Pose.Launch or Pose.Recover or Pose.Dash)
             index = Math.Min(index, beats.Length - 1);
-        return beats[index % beats.Length] - '0';
+        return index % beats.Length;
     }
+    public static int Frame(Pose p, double age) => Info(p).Beats[Beat(p, age)] - '0';
 }
 
 static class Sprites

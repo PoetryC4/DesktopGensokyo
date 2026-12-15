@@ -37,6 +37,8 @@ static class Checks
             Check(b.Ground == a, "removed support");
             var area = new Rectangle(0, 0, 1200, 900);
             Edge floor = new(0, 0, 1200, 900, true);
+            IdleChecks(area, Check);
+            TravelChecks(area, floor, Check);
             for (int k = 0; k < 2; k++)
             {
                 var actor = new Flight(k, 47);
@@ -63,7 +65,7 @@ static class Checks
                 Check(actor.State == Pose.Idle && actor.B.X == startX && actor.B.Y == startY, "idle fixed " + k);
                 actor.Cruise(area);
                 int measured = 0;
-                double? heading = null;
+                double? heading = null, flightStep = null;
                 while (actor.State == Pose.Cruise && measured < 100)
                 {
                     double x = actor.B.X, y = actor.B.Y;
@@ -71,7 +73,8 @@ static class Checks
                     if (actor.State != Pose.Cruise) break;
                     var dx = actor.B.X - x; var dy = actor.B.Y - y;
                     heading ??= Math.Atan2(dy, dx);
-                    if (Math.Abs(Math.Atan2(dy, dx) - heading.Value) > 1e-6 || Math.Abs(double.Hypot(dx, dy) - (k == 0 ? 10 : 14)) > 1e-6) throw new Exception("cruise spacing");
+                    flightStep ??= double.Hypot(dx, dy);
+                    if (Math.Abs(Math.Atan2(dy, dx) - heading.Value) > 1e-6 || Math.Abs(double.Hypot(dx, dy) - flightStep.Value) > 1e-6) throw new Exception("cruise spacing");
                     measured++;
                 }
                 Check(measured >= 2, "linear cruise " + k + " frames=" + measured);
@@ -82,16 +85,19 @@ static class Checks
                     Check(actor.State == expected, "tap " + k + " " + expected);
                 }
                 actor.RestOn([floor], area);
+                double? approachStep = null;
                 for (int i = 0; i < 5; i++)
                 {
                     double x = actor.B.X, y = actor.B.Y;
                     actor.Tick([floor], area, .1, false);
-                    if (Math.Abs(double.Hypot(actor.B.X - x, actor.B.Y - y) - 42) > 1e-6) throw new Exception("approach spacing");
+                    double travelled = double.Hypot(actor.B.X - x, actor.B.Y - y);
+                    approachStep ??= travelled;
+                    if (travelled is < 22.4 or > 33.6 || Math.Abs(travelled - approachStep.Value) > 1e-6) throw new Exception("approach spacing");
                 }
                 Check(true, "linear approach " + k);
                 actor.Spawn(area);
                 actor.RestOn([mid, floor], area);
-                RunTicks(330, mid, floor);
+                for (int i = 0; i < 500 && actor.State != Pose.Rest; i++) RunTicks(1, mid, floor);
                 Check(actor.State == Pose.Rest && actor.B.Ground == mid, "rest " + k);
                 RunTicks(20, floor);
                 Check(actor.State == Pose.Look && actor.B.Y == 360, "look down " + k);
@@ -112,12 +118,13 @@ static class Checks
                 int direction = actor.B.Direction;
                 rail = rail with { Left = 140, Right = 970 };
                 actor.Tick([rail, floor], area, .1, false);
-                Check(Math.Abs(actor.B.X - oldX - 10 - direction * 4) < .001 && actor.B.Y == 400, "walk follows window " + k);
+                double walkStep = (actor.B.X - oldX - 10) * direction;
+                Check(walkStep is >= 2.13 and <= 3.2 && actor.B.Y == 400, "walk follows window " + k);
                 actor.Tick([floor], area, .01, false);
                 Check(actor.State == Pose.Look && actor.B.Y == 400, "walk loses support " + k);
                 actor.Spawn(area);
                 actor.RestOn([rail, floor], area, true);
-                RunTicks(300, rail, floor);
+                for (int i = 0; i < 1200 && actor.State != Pose.Stand; i++) RunTicks(1, rail, floor);
                 Check(actor.State == Pose.Stand && actor.B.Ground == rail, "walk returns to stand " + k);
                 actor.RestOn([rail, floor], area, true);
                 var narrow = rail with { Left = (int)actor.B.X - 15, Right = (int)actor.B.X + 15 };
@@ -152,7 +159,7 @@ static class Checks
                 if (aSim.Frame is < 0 or >= Sprites.Count) throw new Exception("bad frame");
                 if (other.Busy && aSim.Busy) throw new Exception("simultaneous autonomous actions");
             }
-            Check(longest <= 133, "max cruise " + longest.ToString("F2"));
+            Check(longest <= double.Hypot(256, 72) + 1e-6, "max cruise " + longest.ToString("F2"));
             for (int k = 0; k < 2; k++)
             {
                 Check(idle[k] > .80 * ticks && still[k] > .85 * ticks && show[k] < .05 * ticks && walks[k] > 0 && flights[k] > 0,
@@ -235,6 +242,13 @@ static class Checks
                 Check(world.Execute("speed 8").Contains("8") && world.Execute("speed 99").Contains("4"), "speed");
                 Check(world.Execute("pose shock").Contains("Shock") && world.Execute("status").Contains("Shock"), "pose command");
                 world.Execute("pose auto");
+                world.Execute("act special idle");
+                var previewActor = world.Pets.First().F;
+                previewActor.Tick([floor], area, Animations.Duration(Pose.Special) + .01, false);
+                Check(previewActor.State == Pose.Special, "console idle action repeats");
+                previewActor.Hold(false);
+                Check(previewActor.State == Pose.Grab, "can interrupt idle loop");
+                previewActor.Release(false);
                 foreach (string action in new[] { "special", "trick", "dash", "treasure", "skill", "flourish", "snow" })
                 {
                     world.Execute("act " + action);
@@ -310,6 +324,111 @@ static class Checks
         catch (Exception e) { log.Add(e.ToString()); return 1; }
         finally { File.WriteAllLines("checks.log", log); }
     }
+    static void IdleChecks(Rectangle area, Action<bool, string> check)
+    {
+        // Let the real idle timer expire, including the autonomous choice and cooldown.
+        var counts = new Dictionary<Pose, (int twice, int thrice)>();
+        Pose[] pool = [Pose.Special, Pose.Trick, Pose.Treasure, Pose.Skill, Pose.Flourish,
+            Pose.Rain, Pose.Snow, Pose.Sun, Pose.Breeze];
+        for (int i = 0; i < 900; i++)
+        {
+            var f = new Flight(i % Roster.Count, i) { ChooseAction = () => pool[i % pool.Length] };
+            f.Spawn(area);
+            f.Tick([], area, 30, false);
+            var pose = f.State;
+            if (!pool.Contains(pose) && pose is not (Pose.Think or Pose.Hover)) continue;
+            int beats = Animations.Info(pose).Beats.Length, age = 0;
+            while (f.State == pose && age < beats * 3)
+            {
+                if (f.Frame != Animations.Frame(pose, (age % beats) * .1)) throw new Exception("idle phase " + pose);
+                f.Tick([], area, .1, false);
+                age++;
+            }
+            if (f.State != Pose.Idle || (age != beats * 2 && age != beats * 3))
+                throw new Exception($"partial idle cycle {pose} {age}/{beats}");
+            var (twice, thrice) = counts.GetValueOrDefault(pose);
+            counts[pose] = age == beats * 2 ? (twice + 1, thrice) : (twice, thrice + 1);
+        }
+        foreach (var pose in pool.Append(Pose.Think).Append(Pose.Hover))
+        {
+            var (twice, thrice) = counts.GetValueOrDefault(pose);
+            check(twice > 0 && thrice > 0, $"idle loops {pose}: 2x={twice}, 3x={thrice}");
+        }
+    }
+
+    static void TravelChecks(Rectangle area, Edge floor, Action<bool, string> check)
+    {
+        var lines = new List<Edge> { floor };
+        foreach (var (pose, kind, original) in new[] { (Pose.Cruise, 0, 100), (Pose.Cruise, 1, 140),
+                     (Pose.Walk, 0, 40), (Pose.Approach, 0, 420) })
+        {
+            var actor = new Flight(kind, 2109);
+            const int samples = 2000;
+            double total = 0, min = double.MaxValue, max = 0, farX = 0, farY = 0;
+            for (int i = 0; i < samples; i++)
+            {
+                actor.Spawn(area);
+                actor.B.X = 600;
+                if (pose == Pose.Cruise) actor.Cruise(area);
+                else if (pose == Pose.Approach) actor.RestOn(lines, area);
+                else
+                {
+                    actor.B.Ground = floor; actor.B.Y = floor.Y;
+                    actor.RestOn(lines, area, true);
+                }
+                double startY = actor.B.Y;
+                if (actor.State != pose) throw new Exception("missed travel " + pose);
+                double speed = 0;
+                for (int j = 0; actor.State == pose && j < 100; j++)
+                {
+                    double x = actor.B.X, y = actor.B.Y;
+                    actor.Tick(lines, area, .1, false);
+                    double v = double.Hypot(actor.B.X - x, actor.B.Y - y) * 10;
+                    if (j == 0) speed = v;
+                    if (v > speed + 1e-6 || (actor.State == pose && Math.Abs(v - speed) > 1e-6))
+                        throw new Exception("changed pace within trip " + pose);
+                }
+                if (actor.State == pose) throw new Exception("travel timeout " + pose);
+                total += speed; min = Math.Min(min, speed); max = Math.Max(max, speed);
+                double dx = Math.Abs(actor.B.X - 600), dy = Math.Abs(actor.B.Y - startY);
+                if (pose == Pose.Cruise && (dx < 64 || dx > 256 || dy > 72)) throw new Exception("flight range");
+                if (pose == Pose.Walk && (dx < 39.999 || dx > 160.001 || dy != 0)) throw new Exception("walk range");
+                farX = Math.Max(farX, dx); farY = Math.Max(farY, dy);
+            }
+            double expected = original * 2.0 / 3;
+            check(Math.Abs(total / samples - expected) < expected * .01 && min >= expected * .8 && max <= expected * 1.2 &&
+                max - min > expected * .37, $"pace {pose} {kind} mean={total / samples:F2} target={expected:F2} range={min:F2}..{max:F2}");
+            if (pose == Pose.Cruise) check(farX == 256 && farY == 72, "flight reaches 256 x 72 limits " + kind);
+            if (pose == Pose.Walk) check(Math.Abs(farX - 160) < 1e-6, "walk reaches 160");
+        }
+
+        // Automatic landing offsets the target by 32px. These two heights straddle 312px.
+        double landingSpeed = 0, farthest = 0;
+        var f = new Flight(0, 714);
+        for (int i = 0; i < 2000; i++)
+        {
+            f.Spawn(area);
+            f.B.Y = floor.Y - 310;
+            f.Tick(lines, area, 90, false);
+            if (f.State != Pose.Approach) throw new Exception("missed nearby landing");
+            double x = f.B.X, y = f.B.Y;
+            f.Tick(lines, area, .1, false);
+            landingSpeed += double.Hypot(f.B.X - x, f.B.Y - y) * 10;
+
+            f.Spawn(area);
+            f.B.Y = floor.Y - 311;
+            f.Tick(lines, area, 90, false);
+            if (f.State != Pose.Cruise) throw new Exception("distant landing needs a stop");
+            x = f.B.X; y = f.B.Y;
+            f.Tick(lines, area, 5, false);
+            double distance = double.Hypot(f.B.X - x, f.B.Y - y);
+            if (distance is < 71.999 or > 240.001 || f.State != Pose.Idle) throw new Exception("landing step");
+            farthest = Math.Max(farthest, distance);
+        }
+        check(Math.Abs(landingSpeed / 2000 - 80) < .8 && farthest > 239.99,
+            $"automatic landing mean={landingSpeed / 2000:F2} and distant step={farthest:F2}");
+    }
+
     static void StageChecks(Action<bool, string> check)
     {
         foreach (var ((id, pose), stage) in StageArt.Tracks)
@@ -320,6 +439,12 @@ static class Checks
             {
                 var right = Stages.Sample(id, pose, 0, i * .1, false);
                 var left = Stages.Sample(id, pose, 0, i * .1, true);
+                for (int loop = 1; loop <= 2; loop++)
+                {
+                    double age = i * .1 + loop * Animations.Duration(pose);
+                    if (right != Stages.Sample(id, pose, 0, age, false) || left != Stages.Sample(id, pose, 0, age, true))
+                        throw new Exception($"effect/body mismatch in loop {loop + 1}, {id} {pose} beat {i}");
+                }
                 if (right.Body.Size != new Size(72, 88) || left.Body.Size != right.Body.Size) throw new Exception("body resized");
                 if (stage.Light[i] == '-')
                 {
@@ -402,7 +527,7 @@ static class Checks
             while (visitor.State == Pose.Cruise)
             {
                 visitor.Tick([floor], area, .1, false);
-                if (Math.Abs(visitor.B.X - neighbor.B.X) < 78 || Math.Abs(visitor.B.X - 600) > 128.001 || Math.Abs(visitor.B.Y - 380) > 36.001)
+                if (Math.Abs(visitor.B.X - neighbor.B.X) < 78 || Math.Abs(visitor.B.X - 600) > 256.001 || Math.Abs(visitor.B.Y - 380) > 72.001)
                     throw new Exception("social flight spacing or step out of bounds");
             }
             if ((visitor.B.X - 600) * side > 0) approached++;

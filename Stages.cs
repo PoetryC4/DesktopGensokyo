@@ -58,7 +58,8 @@ static class Stages
     {
         if (!library.TryGetValue((id, p), out var a))
             return new(Sprites.Frame(id, p, bodyIndex, flip), null, default);
-        int beat = Math.Clamp((int)(age * 10 + 1e-7), 0, a.Track.Light.Length - 1);
+        // Both tracks restart on the same beat for each ambient cycle.
+        int beat = Animations.Beat(p, age);
         var body = Sprites.Frame(id, p, a.Track.Body[beat] - '0', flip);
         int index = a.Track.Light[beat] - '0';
         if (index < 0) return new(body, null, default);

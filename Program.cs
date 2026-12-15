@@ -74,7 +74,7 @@ class Pet : Glass
     internal double Remaining;
     public bool Free => !held && !Leaving;
     public bool Idle => Free && F.State is Pose.Idle or Pose.Think;
-    public void Perform(Pose pose) => F.Perform(pose, Area);
+    public void Perform(Pose pose, bool fromIdle = false) => F.Perform(pose, Area, fromIdle);
     Point offset, last, origin;
     long stamp;
     bool held, dragged;

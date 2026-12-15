@@ -50,6 +50,7 @@ sealed partial class Colony
                 move  短飞    walk  散步    rest  小憩    fly  起飞    recall  召回
                 solo / duo  固定阵容    lines  碰撞线    hide / show  隐藏或恢复
                 act special / trick / treasure / skill / flourish / dash  演一次
+                act special idle  按待机节奏演 2～3 轮
                 speed 4–16  帧率    pose  列表    pose auto  停止预览
                 exit  退出桌宠    Esc  收起调试台
                 """;
@@ -78,7 +79,7 @@ sealed partial class Colony
                 if (arg is not ("auto" or "自动" or "随机") && response == climate.Status && climate.Reaction is Pose reaction)
                 {
                     Resume();
-                    Active.FirstOrDefault(p => p.Idle)?.Perform(reaction);
+                    Active.FirstOrDefault(p => p.Idle)?.Perform(reaction, fromIdle: true);
                 }
                 return response;
             case "next":
@@ -128,8 +129,9 @@ sealed partial class Colony
             case "act":
                 if (!Enum.TryParse<Pose>(arg, true, out var action) || !Flight.CanPerform(action)) return "act special / trick / dash / treasure / skill / flourish / rain / snow / sun / breeze";
                 Resume();
-                foreach (var p in Active) p.Perform(action);
-                return "表演 " + string.Join("　", Active.Select(p => Roster.Title(p.Id, action)));
+                bool fromIdle = action != Pose.Dash && tokens.ElementAtOrDefault(2) == "idle";
+                foreach (var p in Active) p.Perform(action, fromIdle);
+                return (fromIdle ? "待机演出 2～3 轮　" : "表演 ") + string.Join("　", Active.Select(p => Roster.Title(p.Id, action)));
             case "pose":
                 if (arg == "auto") { preview = null; return "恢复自主行为"; }
                 if (!Enum.TryParse<Pose>(arg, true, out var pose) || !Enum.IsDefined(pose)) return "pose " + string.Join(" / ", Enum.GetNames<Pose>()) + " / auto";

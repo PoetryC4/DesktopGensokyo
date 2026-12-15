@@ -186,7 +186,7 @@ sealed partial class Colony : ApplicationContext
         {
             Rotate(dt);
             if (weather != climate.Reaction && climate.Reaction is Pose cue && request == null && pets.All(p => !p.F.Busy))
-                pets.FirstOrDefault(p => p.Idle && p.Remaining > 4)?.Perform(cue);
+                pets.FirstOrDefault(p => p.Idle && p.Remaining > 4)?.Perform(cue, fromIdle: true);
             bool ready = request != null && request.All(k => pets.Any(p => p.Id == k && p.Idle));
             if (ready || request == null)
             {
