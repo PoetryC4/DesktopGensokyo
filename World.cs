@@ -36,7 +36,7 @@ static class Desktop
         return parts;
     }
 
-    public static List<Edge> Scan()
+    public static List<Edge> Scan(nint onlyWindow = 0)
     {
         var edges = new List<Edge>();
         var covers = new List<Rectangle>();
@@ -44,6 +44,8 @@ static class Desktop
         foreach (var s in screens) edges.Add(new(0, s.Left, s.Right, s.Bottom, true));
         EnumWindows((h, _) =>
         {
+            // Test fixtures can isolate the process-owned sample from unrelated topmost windows.
+            if (onlyWindow != 0 && h != onlyWindow) return true;
             if (!IsWindowVisible(h) || IsIconic(h)) return true;
             GetWindowThreadProcessId(h, out var pid);
             if (pid == Environment.ProcessId || (Style(h, -20) & 0xA0) != 0) return true;

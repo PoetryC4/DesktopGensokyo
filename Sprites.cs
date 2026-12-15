@@ -12,6 +12,14 @@ static class Animations
         [Pose.Stand] = new("站立", "000000000011110000000000000000000020"),
         [Pose.Walk] = new("散步", "0011221100112211"),
         [Pose.Hover] = new("悬停", "00001111000011110002"),
+        [Pose.Arrive] = new("现身", "0011222"),
+        [Pose.Depart] = new("离场", "00111222"),
+        [Pose.Skill] = new("拿手好戏", "000011122221112222"),
+        [Pose.Flourish] = new("灵光一闪", "00000111222222111000"),
+        [Pose.Rain] = new("听雨", "000111222000111222"),
+        [Pose.Snow] = new("初雪", "000011112222000011112222"),
+        [Pose.Sun] = new("日光浴", "00000111112222211111"),
+        [Pose.Breeze] = new("风起", "000111222000111222"),
         [Pose.Special] = new("专属", "000001112222200011222", "御币祓除", "八卦炉试运转"),
         [Pose.Trick] = new("小把戏", "000011112222111122220000", "颠阴阳玉", "帽子飞了"),
         [Pose.Treasure] = new("宝物", "000000111122222222", "赛钱入箱", "偷读魔导书"),
@@ -37,7 +45,7 @@ static class Animations
     {
         var beats = Info(p).Beats;
         int index = (int)(age * 10 + 1e-7);
-        if (p is Pose.Land or Pose.Look or Pose.Shock or Pose.Launch or Pose.Recover or Pose.Dash)
+        if (p is Pose.Arrive or Pose.Depart or Pose.Land or Pose.Look or Pose.Shock or Pose.Launch or Pose.Recover or Pose.Dash)
             index = Math.Min(index, beats.Length - 1);
         return beats[index % beats.Length] - '0';
     }
@@ -48,29 +56,32 @@ static class Sprites
     public const int Count = 3;
     static readonly Dictionary<(int, Pose, int, bool), Bitmap> frames = new();
     static string PathOf(int kind, Pose pose, int frame) =>
-        Path.Combine("Sprites", kind == 0 ? "Reimu" : "Marisa", pose.ToString(), $"{frame:00}.png");
-    public static Bitmap Frame(int k, Pose state, int f, bool flip) => frames[(k, state, f, flip)];
+        Path.Combine("Sprites", Roster.Keys[kind], pose.ToString(), $"{frame:00}.png");
+    public static Bitmap Frame(int k, Pose state, int f, bool flip)
+    {
+        if (frames.TryGetValue((k, state, f, flip), out var bitmap)) return bitmap;
+        var mirror = (Bitmap)frames[(k, state, f, false)].Clone();
+        mirror.RotateFlip(RotateFlipType.RotateNoneFlipX);
+        frames.Add((k, state, f, true), mirror);
+        return mirror;
+    }
     public static void Load()
     {
-        for (int k = 0; k < 2; k++) foreach (var pose in Animations.Poses) for (int f = 0; f < Count; f++)
+        for (int k = 0; k < Roster.Count; k++) foreach (var pose in Animations.Poses) for (int f = 0; f < Count; f++)
         {
             string name = Path.Combine(AppContext.BaseDirectory, PathOf(k, pose, f));
             using var png = new Bitmap(name);
             if (png.Width != 72 || png.Height != 88) throw new InvalidDataException(name + " expected 72 × 88");
-            var normal = new Bitmap(png);
-            var mirror = (Bitmap)normal.Clone();
-            mirror.RotateFlip(RotateFlipType.RotateNoneFlipX);
-            frames.Add((k, pose, f, false), normal);
-            frames.Add((k, pose, f, true), mirror);
+            frames.Add((k, pose, f, false), new Bitmap(png));
         }
     }
     public static void Export()
     {
-        for (int k = 0; k < 2; k++) foreach (var pose in Animations.Poses) for (int f = 0; f < Count; f++)
+        for (int k = 0; k < Roster.Count; k++) foreach (var pose in Animations.Poses) for (int f = 0; f < Count; f++)
         {
             var file = PathOf(k, pose, f);
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            using var cel = PixelArt.Paint(k == 1, pose, f);
+            using var cel = Effects.Paint(k, pose, f);
             cel.Save(file, System.Drawing.Imaging.ImageFormat.Png);
         }
     }
@@ -83,12 +94,12 @@ static class Sprites
             {
                 key = p.ToString(),
                 label = info.Name,
-                names = new[] { info.Reimu == "" ? info.Name : info.Reimu, info.Marisa == "" ? info.Name : info.Marisa },
-                frames = Enumerable.Range(0, 2).Select(k => Enumerable.Range(0, Count).Select(f =>
+                names = Roster.Ids.Select(k => Roster.Title(k, p)),
+                frames = Enumerable.Range(0, Roster.Count).Select(k => Enumerable.Range(0, Count).Select(f =>
                     "data:image/png;base64," + Convert.ToBase64String(File.ReadAllBytes(PathOf(k, p, f))))),
                 sequence = info.Beats.Select(c => c - '0')
             };
         });
-        File.WriteAllText("Preview.html", File.ReadAllText("Preview.template.html").Replace("__CLIPS__", JsonSerializer.Serialize(clips)));
+        File.WriteAllText("Preview.html", File.ReadAllText("Preview.template.html").Replace("__ROSTER__", JsonSerializer.Serialize(Roster.Names)).Replace("__CLIPS__", JsonSerializer.Serialize(clips)));
     }
 }

@@ -439,7 +439,7 @@ static class PixelArt
             }
             else if (Rush) { left = 9; lh = 25; right = 25; rh = m ? 27 : 25; }
             Arm(-1, left, lh); Arm(1, right, rh);
-            if (!m && !Sit && !Grab && !Shock && p is not (Pose.Trick or Pose.Special or Pose.Treasure or Pose.Wave))
+            if (!m && !Sit && !Grab && !Shock && p is not (Pose.Trick or Pose.Special or Pose.Treasure or Pose.Wave or Pose.Skill))
             {
                 Gohei(right, rh + Y, 31, rh - 10 + Y);
             }

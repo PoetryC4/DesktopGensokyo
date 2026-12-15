@@ -1,4 +1,4 @@
-﻿sealed class DebugConsole : Form
+sealed class DebugConsole : Form
 {
     static readonly Color Night = Color.FromArgb(26, 23, 43);
     static readonly Color Plum = Color.FromArgb(49, 38, 64);
@@ -67,7 +67,7 @@
         Shown += (_, _) => LayoutPanel();
         DpiChanged += (_, _) => BeginInvoke((Action)LayoutPanel);
         Print("欢迎来到博丽神社。输入 help 查看指令，clear 清空记录。", Gold);
-        Print("status    ·    rest    ·    fly    ·    recall    ·    lines    ·    pose Shock\n", Pink);
+        Print("cast    ·    summon 琪露诺    ·    next    ·    weather snow    ·    tea    ·    status\n", Pink);
         FormClosing += (_, e) =>
         {
             if (e.CloseReason != CloseReason.UserClosing) return;
@@ -180,5 +180,3 @@
         g.DrawString("幻想乡结界内", note, pink, 531, 343);
     }
 }
-
-

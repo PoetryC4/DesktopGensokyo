@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>桌上幻想乡 · 动作绘卷</title>
+<title>桌上幻想乡 · 红魔乡动作绘卷</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--gold:#f5ce8e;--paper:#fff1d9;--rose:#ff9999;--line:#49405c;--stage:#1f1b32;--size:3}
 body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 45% 0,#382740,transparent 70%),#141322;color:var(--paper);font:15px/1.5 "Microsoft YaHei UI",sans-serif}
-main{width:min(1140px,94vw);margin:auto;padding:clamp(18px,4vh,48px) 0}
+main{width:min(1140px,94vw);margin:auto;padding:20px 0}
 header,.brand,.tools,.bar,.transport,.sidehead,.topline,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header{margin-bottom:20px}.brand{gap:18px}
 .crest{width:52px;height:52px;flex:none}h1,h2,p{margin:0}
@@ -62,6 +62,19 @@ footer{color:#b7a9c0;font-size:12px;padding:18px 2px;flex-wrap:wrap}
 kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 6px;border-radius:4px;border:1px solid var(--line)}
 @media(max-width:860px){.layout{grid-template-columns:1fr}#actions{grid-template-columns:repeat(4,1fr)}.status{display:none}.note{margin-top:0}}
 @media(max-width:530px){.topline{padding:11px}.stage{padding:10px 1%;min-height:275px;gap:0}.cel{height:215px}.caption{min-width:0;width:92%;padding:6px 0}.role{font-size:16px}.deck{padding:12px}.transport button{padding:0 9px}#actions{grid-template-columns:repeat(3,1fr)}#actions button{gap:5px;padding:8px 5px}.tools button{padding:4px 7px}.clip-title small{display:none}.scale{font-size:11px}.crest{width:43px}}
+#cast{display:grid;grid-template-columns:repeat(11,minmax(82px,1fr));gap:5px;margin:0 0 14px;overflow-x:auto;padding:1px 1px 4px}
+#cast button{background:#2b233c;display:grid;justify-items:center;padding:7px 1px;font-size:13px;gap:5px;color:#d9cde5}
+#cast img{image-rendering:pixelated;width:72px;height:88px}
+#cast button:hover{background:#49334e}
+#cast [aria-pressed=true]{border-color:var(--rose);background:#522c43;color:#ffe6e4}
+#cast [data-slot="1"]{border-color:var(--gold);background:#50393a;color:#ffe6bf}
+#castbar{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#b9adc0;margin:0 0 8px;font-size:13px}
+#castbar button{border-color:var(--line);padding:4px 12px}
+#castbar button[aria-pressed=true]{background:#503343;color:var(--rose);border-color:#bd6675}
+#castbar #right[aria-pressed=true]{color:var(--gold);background:#513b3f;border-color:var(--gold)}
+#actions{gap:5px}
+#actions button{min-height:30px;padding:5px 6px;gap:7px;font-size:13px}
+@media(max-width:580px){#castbar{flex-wrap:wrap}#castbar span{font-size:12px}#castbar button{padding:3px 9px}}
 </style>
 </head>
 <body>
@@ -72,9 +85,11 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 <path fill="#f4cb8b" d="M1 5h46v4H1zM21 13h6v8h-6zM7 39h10v4H7zM31 39h10v4H31z"/>
 <path fill="#f57e80" d="M4 9h40v4H4zM9 13h6v26H9zM33 13h6v26h-6zM4 20h40v4H4z"/>
 <path fill="#ffdab3" d="M12 27h4v4h-4zM16 29h4v4h-4zM20 31h8v4h-8zM28 29h4v4h-4zM32 27h4v4h-4z"/>
-</svg><div><h1>桌上幻想乡</h1><p class="sub">动作绘卷　/　灵梦与魔理沙</p></div>
-</div><div class="status">离线预览　·　72 × 88 px</div>
+</svg><div><h1>桌上幻想乡</h1><p class="sub">红魔乡　/　十一人动作绘卷</p></div>
+</div><div class="status">TH06　·　离线预览　·　72 × 88 px</div>
 </header>
+<div id="castbar"><div><button id="left" aria-pressed="true">更换左侧</button> <button id="right" aria-pressed="false">更换右侧</button></div><span>选择头像替换角色，点击已上场的另一位可交换位置</span></div>
+<nav id="cast" aria-label="角色名册"></nav>
 <div class="layout">
 <section class="viewer" aria-label="动作播放器">
 <div class="topline"><div class="clip-title"><h2 id="title"></h2><small id="key"></small></div>
@@ -115,13 +130,14 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 </div></section>
 <aside><div class="sidehead"><h2>动作目录</h2><small id="count"></small></div>
 <nav id="actions" aria-label="选择动作"></nav>
-<p class="note">侧飞、散步和冲刺按比例演示位移。发呆时角色固定在原位，只偶尔眨眼或转动视线。</p>
+<p class="note">点选两位角色，同步比较动作。侧飞、散步和冲刺按比例演示位移。</p>
 </aside>
 </div>
 <footer><span><kbd>空格</kbd> 播放 / 暂停　　 <kbd>←</kbd> <kbd>→</kbd> 逐拍查看</span><span>点击时间轴可停在指定的一拍</span></footer>
 </main>
 <script>
-const clips = __CLIPS__;
+const clips = __CLIPS__, roster = __ROSTER__;
+const pair=[9,10]; let slot=0;
 const $=id=>document.getElementById(id);
 const actors=[...document.querySelectorAll('.actor img')],names=[...document.querySelectorAll('.action')];
 const pad=n=>String(n).padStart(2,'0');
@@ -129,10 +145,10 @@ let clip,beat=0,timer=0;
 function draw(){
   const frame=clip.sequence[beat];
   actors.forEach((a,i)=>{
-    const url=clip.frames[i][frame];if(a.getAttribute('src')!==url)a.src=url;
+    const url=clip.frames[pair[i]][frame];if(a.getAttribute('src')!==url)a.src=url;
     const extent=Math.max(0,a.parentElement.clientWidth-a.clientWidth);
     const distance=clip.key==='Dash'?[0,1,2,3,4,5,5.7,6][beat+1]-3:clip.key==='Cruise'?beat-3.5:clip.key==='Walk'?beat-7.5:0;
-    const step=clip.key==='Walk'?Math.min(5,extent/15):Math.min(18,extent/7)*(i?1:clip.key==='Dash'?32/46:10/14);
+    const step=clip.key==='Walk'?Math.min(5,extent/15):Math.min(18,extent/7)*(pair[i]?1:clip.key==='Dash'?32/46:10/14);
     a.style.transform='translateX('+Math.round(step*distance)+'px)';
   });
   $('counter').textContent=pad(beat+1)+' / '+pad(clip.sequence.length)+' 拍　'+(beat*100)+' ms';
@@ -151,7 +167,7 @@ function select(c){
   $("timeline").classList.toggle("dense",c.sequence.length>28);
   $('title').textContent=c.label;$('key').textContent=c.key;
   $('length').textContent=(c.sequence.length*100)+' ms';
-  names.forEach((el,i)=>el.textContent=c.names[i]);
+  updateNames();
   [...$('actions').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(clips[i]===c)));
   $('timeline').replaceChildren(...c.sequence.map((n,i)=>{
     const b=document.createElement('button');b.textContent=n+1;
@@ -160,6 +176,33 @@ function select(c){
   }));
   draw();play(true);
 }
+function updateNames(){
+  names.forEach((el,i)=>{
+    actors[i].alt=roster[pair[i]];
+    el.previousElementSibling.textContent=roster[pair[i]];
+    el.textContent=clip.names[pair[i]];
+  });
+  [...$('cast').children].forEach((b,i)=>{
+    b.dataset.slot=pair.indexOf(i);
+    b.setAttribute('aria-pressed',String(pair.includes(i)));
+  });
+}
+function setSlot(s){
+  slot=s;
+  $('left').setAttribute('aria-pressed',String(s===0));
+  $('right').setAttribute('aria-pressed',String(s===1));
+}
+$('left').onclick=()=>setSlot(0); $('right').onclick=()=>setSlot(1);
+roster.forEach((name,i)=>{
+  const b=document.createElement('button'),pic=document.createElement('img');
+  pic.src=clips.find(c=>c.key==='Idle').frames[i][0];pic.alt='';
+  b.append(pic,name);
+  b.onclick=()=>{
+    if(pair[1-slot]===i)pair.reverse();else pair[slot]=i;
+    updateNames();draw();setSlot(1-slot);
+  };
+  $('cast').append(b);
+});
 clips.forEach((c,i)=>{
   const b=document.createElement('button'),n=document.createElement('small');
   n.textContent=pad(i+1);b.append(n,c.label);b.onclick=()=>select(c);$('actions').append(b);
@@ -175,7 +218,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)play(!timer)}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(beat+(e.key==='ArrowLeft'?-1:1))}
 });
-select(clips.find(c=>c.key==='Cruise')||clips[0]);
+select(clips.find(c=>c.key==='Special')||clips[0]);
 </script>
 </body>
 </html>

@@ -9,6 +9,7 @@ static class Program
         ApplicationConfiguration.Initialize();
         if (args.Contains("--preview")) { Sprites.Preview(); return 0; }
         if (args.Contains("--export")) { Sprites.Export(); return 0; }
+        if (args.Contains("--fixture")) { Checks.Fixture(); return 0; }
         try { Sprites.Load(); }
         catch (Exception e) when (e is IOException or ArgumentException or InvalidDataException)
         {
@@ -16,7 +17,6 @@ static class Program
             MessageBox.Show("无法加载角色帧图，请检查 Sprites 文件夹。\n" + e.Message, "桌上幻想乡", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return 1;
         }
-        if (args.Contains("--fixture")) { Checks.Fixture(); return 0; }
         if (args.Contains("--test")) return Checks.Run();
         using var mutex = new Mutex(true, "DesktopGensokyo_01", out bool first);
         if (first) Application.Run(new Colony());
@@ -62,6 +62,12 @@ class Pet : Glass
     public readonly Flight F;
     public Body B => F.B;
     readonly int kind;
+    public int Id => kind;
+    public bool Held => held;
+    public bool Leaving => F.State == Pose.Depart;
+    internal double Remaining;
+    public bool Free => !held && !Leaving;
+    public bool Idle => Free && F.State is Pose.Idle or Pose.Think;
     public void Perform(Pose pose) => F.Perform(pose, Area);
     Point offset, last, origin;
     long stamp;
@@ -69,17 +75,29 @@ class Pet : Glass
     double vx, vy;
     Bitmap? frame;
     Rectangle Area => Screen.FromPoint(new((int)B.X, (int)B.Y - 1)).WorkingArea;
+    public Rectangle ScreenArea => Area;
     public Pet(int id)
     {
         kind = id; F = new(id); Size = new(72, 88); Cursor = Cursors.Hand;
     }
-    public void Spawn(List<Edge> lines) { F.Spawn(Screen.PrimaryScreen!.WorkingArea); Draw(); }
+    public void Spawn(List<Edge> lines, Point? where = null)
+    {
+        var area = Screen.PrimaryScreen!.WorkingArea;
+        F.Spawn(area);
+        if (where is Point pt)
+        {
+            B.X = pt.X; B.Y = pt.Y;
+            B.Direction = B.X < area.Left + area.Width / 2 ? 1 : -1;
+            F.Arrive();
+        }
+        Draw();
+    }
     public void Rest(List<Edge> lines, bool walk = false) => F.RestOn(lines, Area, walk);
     public void Cruise() => F.Cruise(Area);
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
-        if (e.Button != MouseButtons.Left) return;
+        if (e.Button != MouseButtons.Left || Leaving) return;
         Capture = held = true; dragged = false;
         origin = last = Cursor.Position; offset = e.Location;
         stamp = Environment.TickCount64; vx = vy = 0;
@@ -116,13 +134,13 @@ class Pet : Glass
         if (held && (MouseButtons & MouseButtons.Left) == 0) Drop();
         if (held) Track();
         // Integrate straight travel exactly once per display beat. Keep contact physics live.
-        if (preview == null || held)
+        if (preview == null || held || Leaving)
         {
             bool travel = F.State is Pose.Approach or Pose.Cruise or Pose.Dash;
             if (!travel || render) F.Tick(lines, Area, travel ? 1.0 / fps : elapsed, friend, busy);
         }
         if (!render) return;
-        Draw(held ? null : preview, preview.HasValue ? Animations.Frame(preview.Value, now % Animations.Duration(preview.Value)) : 0);
+        Draw(held || Leaving ? null : preview, preview.HasValue ? Animations.Frame(preview.Value, now % Animations.Duration(preview.Value)) : 0);
     }
     void Draw(Pose? preview = null, int index = 0)
     {

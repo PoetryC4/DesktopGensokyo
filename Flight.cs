@@ -18,7 +18,7 @@ sealed class PixelClock
 }
 
 // Pose names map directly to per-character asset folders.
-enum Pose { Cruise, Hover, Special, Wave, Approach, Land, Rest, Nap, Launch, Grab, Swing, Look, Shock, Fall, Toss, Recover, Trick, Dash, Treasure, Idle, Think, Stand, Walk }
+enum Pose { Cruise, Hover, Special, Wave, Approach, Land, Rest, Nap, Launch, Grab, Swing, Look, Shock, Fall, Toss, Recover, Trick, Dash, Treasure, Idle, Think, Stand, Walk, Skill, Flourish, Rain, Snow, Sun, Breeze, Arrive, Depart }
 
 sealed class Flight(int kind, int? seed = null)
 {
@@ -28,12 +28,17 @@ sealed class Flight(int kind, int? seed = null)
     public double Age { get; private set; }
     double duration, untilLanding, hello, untilShow, fromX, fromY, toX, toY;
     bool walked, walkOnArrival;
-    public bool Busy => State is Pose.Cruise or Pose.Dash or Pose.Special or Pose.Trick or Pose.Treasure or Pose.Wave
-        or Pose.Approach or Pose.Walk or Pose.Launch or Pose.Toss or Pose.Fall or Pose.Recover;
+    public bool Busy => State is not (Pose.Idle or Pose.Think or Pose.Hover or Pose.Stand or Pose.Rest or Pose.Nap);
+    public bool Gone => State == Pose.Depart && Age >= duration;
+    public Func<Pose>? ChooseAction;
+    public double LandingSlot { get; set; } = kind == 0 ? .34 : .66;
+    public void Arrive() => Enter(Pose.Arrive, Animations.Duration(Pose.Arrive));
+    public void Depart() => Enter(Pose.Depart, Animations.Duration(Pose.Depart));
     Edge? destination;
     static readonly int[] Bob = [0, 0, -2, -4, -6, -6, -6, -4, -2, 0, 0, 2, 4, 4, 4, 2];
     static readonly int[] Rise = [0, 0, -8, -30, -58, -82, -78];
-    static readonly Pose[] Acts = [Pose.Special, Pose.Trick, Pose.Dash, Pose.Treasure];
+    static readonly Pose[] Acts = [Pose.Special, Pose.Trick, Pose.Dash, Pose.Treasure, Pose.Skill, Pose.Flourish];
+    public static bool CanPerform(Pose pose) => Acts.Contains(pose) || pose is Pose.Rain or Pose.Snow or Pose.Sun or Pose.Breeze;
     int clickIndex;
     Rectangle screen;
     double dashRemaining;
@@ -43,7 +48,7 @@ sealed class Flight(int kind, int? seed = null)
     public void Perform(Pose pose, Rectangle area)
     {
         screen = area;
-        if (pose is Pose.Trick or Pose.Special or Pose.Treasure)
+        if ((CanPerform(pose) && pose != Pose.Dash) || pose == Pose.Think)
         {
             Enter(pose, Animations.Duration(pose));
         }
@@ -96,7 +101,7 @@ sealed class Flight(int kind, int? seed = null)
         B.X = area.Left + area.Width * (kind == 0 ? .32 : .68);
         B.Y = area.Top + area.Height * (kind == 0 ? .36 : .56);
         B.Direction = kind == 0 ? 1 : -1;
-        screen = area; untilLanding = rng.Next(90, 146); hello = 45; untilShow = 40;
+        screen = area; untilLanding = rng.Next(38, 90); hello = 45; untilShow = rng.Next(15, 26);
         clickIndex = 0; Idle();
     }
     public void Hold(bool moving)
@@ -125,8 +130,8 @@ sealed class Flight(int kind, int? seed = null)
         var sites = lines.Where(e => e.Y >= area.Top + 88 && e.Y <= area.Bottom && e.Right - e.Left >= 92 &&
             e.Left >= area.Left && e.Right <= area.Right).Select(e =>
             {
-                double x = local ? Math.Clamp(B.X + (kind == 0 ? -32 : 32), e.Left + 40, e.Right - 40)
-                             : Math.Clamp(e.Left + (e.Right - e.Left) * (kind == 0 ? .34 : .66), e.Left + 40, e.Right - 40);
+                double x = local ? Math.Clamp(B.X + (kind % 2 == 0 ? -32 : 32), e.Left + 40, e.Right - 40)
+                             : Math.Clamp(e.Left + (e.Right - e.Left) * LandingSlot, e.Left + 40, e.Right - 40);
                 return (edge: e, x, d: double.Hypot(x - B.X, e.Y - B.Y));
             }).OrderBy(s => local && s.d > 156).ThenBy(s => s.edge.Floor).ThenBy(s => s.d).ToList();
         if (sites.Count == 0) return false;
@@ -185,12 +190,12 @@ sealed class Flight(int kind, int? seed = null)
             if (Approach(lines, area, true, false)) return;
         }
         int roll = rng.Next(100);
-        if (roll < 50) { Cruise(area); return; }
-        if (roll < 77) { Enter(Pose.Think, rng.Next(6, 12)); return; }
+        if (roll < 32) { Cruise(area); return; }
+        if (roll < 54) { Enter(Pose.Think, rng.Next(6, 12)); return; }
         if (roll < 90 && untilShow <= 0)
         {
             if (friend && hello <= 0) { hello = 100; untilShow = 70; Enter(Pose.Wave, 1.2); }
-            else Perform(roll < 82 ? Pose.Special : roll < 86 ? Pose.Trick : Pose.Treasure, area);
+            else Perform(ChooseAction?.Invoke() ?? (roll < 65 ? Pose.Special : roll < 78 ? Pose.Trick : Pose.Treasure), area);
             return;
         }
         if (roll >= 95) Enter(Pose.Hover, 4);
@@ -203,7 +208,10 @@ sealed class Flight(int kind, int? seed = null)
         double t = Math.Min(Age / duration, 1);
         switch (State)
         {
-            case Pose.Grab: case Pose.Swing: return;
+            case Pose.Depart: case Pose.Grab: case Pose.Swing: return;
+            case Pose.Arrive:
+                if (t >= 1) Idle();
+                break;
             case Pose.Idle:
                 if (t >= 1) Decide(lines, area, friend, busy);
                 break;
@@ -226,6 +234,12 @@ sealed class Flight(int kind, int? seed = null)
                 if (t >= 1) { B.Y = fromY; Idle(); }
                 break;
             case Pose.Think:
+            case Pose.Skill:
+            case Pose.Flourish:
+            case Pose.Rain:
+            case Pose.Snow:
+            case Pose.Sun:
+            case Pose.Breeze:
             case Pose.Special:
             case Pose.Treasure:
             case Pose.Trick:

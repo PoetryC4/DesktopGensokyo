@@ -21,7 +21,7 @@ sealed class ConsoleKeyWindow : NativeWindow, IDisposable
     public void Dispose() { if (Registered) UnregisterHotKey(Handle, 1); DestroyHandle(); }
 }
 
-sealed class Colony : ApplicationContext
+sealed partial class Colony : ApplicationContext
 {
     readonly List<Pet> pets = [];
     readonly Guide guide = new();
@@ -29,14 +29,19 @@ sealed class Colony : ApplicationContext
     readonly DebugConsole console;
     readonly ConsoleKeyWindow shortcut;
     readonly PixelClock clock = new();
+    readonly Climate climate = new();
+    readonly Stories stories = new();
+    readonly Random rng = new();
     readonly System.Windows.Forms.Timer timer = new() { Interval = 15 };
     readonly Stopwatch watch = Stopwatch.StartNew();
-    double last, arrival, scanTime, previewStart;
+    double last, now, arrival, scanTime, previewStart, nextShow;
     List<Edge> cache = [];
-    int target = 2;
+    int target = 2, limit = 3, previous = -1, invited = -1;
+    int[]? fixedCast, request;
     Pose? preview;
     internal bool KeyAvailable => shortcut.Registered;
     internal DebugConsole Panel => console;
+    internal IReadOnlyList<Pet> Pets => pets;
 
     public Colony()
     {
@@ -49,73 +54,144 @@ sealed class Colony : ApplicationContext
         Tick();
         timer.Start();
     }
-    internal string Execute(string input)
+    int MinCrowd => limit switch { <= 2 => limit, 3 => 2, <= 5 => 3, _ => 5 };
+    int RollCrowd() => rng.Next(MinCrowd, limit + 1);
+
+    Point Spot(int id, int[]? group)
     {
-        var tokens = input.Trim().ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        string arg = tokens.ElementAtOrDefault(1) ?? "";
-        switch (tokens.FirstOrDefault())
+        var a = Screen.PrimaryScreen!.WorkingArea;
+        if (group != null)
         {
-            case "help": case "帮助": return "status  状态    move  短飞    walk  散步\nrest  小憩    fly  起飞    recall  召回\nsolo / duo  单人或双人    lines  碰撞线    hide / show  隐藏或恢复\nact special / trick / dash / treasure  表演一次\nspeed 4–16  显示帧率    pose  动作列表    pose auto  恢复自主行为\nexit  退出桌宠    Esc  收起调试台";
-            case "status": case "状态": return $"{clock.Fps} fps · {(timer.Enabled ? "运行" : "隐藏")} · {(shortcut.Registered ? "Ctrl+Alt+G" : "双击托盘图标")}\n" + string.Join("\n", pets.Select((p, i) => $"{(i == 0 ? "灵梦" : "魔理沙")}  {preview ?? p.F.State}  ({p.B.X:0}, {p.B.Y:0})"));
-            case "move": preview = null; foreach (var p in pets) p.Cruise(); return "短距离侧飞";
-            case "walk": preview = null; cache = Desktop.Scan(); scanTime = 0; foreach (var p in pets) p.Rest(cache, true); return "寻找落脚点并散步";
-            case "rest":
-            case "小憩":
-                preview = null; cache = Desktop.Scan(); scanTime = 0;
-                foreach (var p in pets) p.Rest(cache);
-                return "已寻找休息地点";
-            case "fly": case "起飞": preview = null; foreach (var p in pets) p.F.Takeoff(); return "一起起飞";
-            case "recall": case "召回": preview = null; foreach (var p in pets) p.Spawn(cache); return "已召回主屏";
-            case "solo":
-            case "duo":
-                target = tokens[0] == "solo" ? 1 : 2;
-                while (pets.Count > target) { pets[^1].Dispose(); pets.RemoveAt(pets.Count - 1); }
-                arrival = 0;
-                return target == 1 ? "灵梦独行" : "双人同行";
-            case "lines": guide.Bounds = SystemInformation.VirtualScreen; guide.Visible = !guide.Visible; scanTime = 0; return guide.Visible ? "碰撞线开启" : "碰撞线关闭";
-            case "hide":
-            case "show":
-                bool visible = tokens[0] == "show";
-                guide.Hide(); timer.Enabled = visible; last = watch.Elapsed.TotalSeconds;
-                foreach (var p in pets) p.Visible = visible;
-                return visible ? "已恢复" : "已隐藏，输入 show 恢复";
-            case "speed":
-                if (!int.TryParse(arg, out int fps) || fps < 4 || fps > 16) return "用法 speed 4–16，默认 10";
-                clock.Fps = fps; return $"显示节拍 {fps} fps";
-            case "act":
-                if (!Enum.TryParse<Pose>(arg, true, out var action) || action is not (Pose.Special or Pose.Trick or Pose.Dash or Pose.Treasure)) return "act special / trick / dash / treasure";
-                preview = null;
-                foreach (var p in pets) p.Perform(action);
-                return "表演 " + action;
-            case "pose":
-                if (arg == "auto") { preview = null; return "恢复自主行为"; }
-                if (!Enum.TryParse<Pose>(arg, true, out var pose) || !Enum.IsDefined(pose)) return "pose " + string.Join(" / ", Enum.GetNames<Pose>()) + " / auto";
-                previewStart = watch.Elapsed.TotalSeconds; preview = pose; return $"循环预览 {pose}，输入 pose auto 恢复";
-            case "exit": case "退出": console.BeginInvoke((Action)ExitThread); return "再会";
-            default: return "未知指令，输入 help 查看命令";
+            int index = Array.IndexOf(group, id);
+            int step = Math.Min(96, (a.Width - 72) / Math.Max(1, group.Length - 1));
+            return new Point(a.Left + a.Width / 2 + (2 * index - group.Length + 1) * step / 2, a.Top + (int)(a.Height * .81));
         }
+        // Sometimes settle next to a scene partner. Otherwise give each visitor breathing room.
+        var friend = pets.FirstOrDefault(p => p.Idle && Stories.Has(id, p.Id) && p.ScreenArea == a);
+        if (friend != null && rng.Next(100) < 38)
+        {
+            int x = (int)friend.B.X + (friend.B.X > a.Left + a.Width / 2 ? -98 : 98);
+            if (pets.All(p => Math.Abs(p.B.X - x) > 76 || Math.Abs(p.B.Y - friend.B.Y) > 92))
+                return new(x, (int)friend.B.Y);
+        }
+        var point = Point.Empty;
+        double best = -1;
+        for (int i = 0; i < 32; i++)
+        {
+            int x = rng.Next(a.Left + 50, a.Right - 50);
+            int y = rng.Next(a.Top + 100, a.Bottom - 24);
+            if (Math.Abs(x - (a.Left + a.Width / 2)) < a.Width * .27 && y < a.Top + a.Height * .75)
+                y = a.Bottom - rng.Next(26, Math.Max(27, a.Height / 4));
+            double nearest = pets.Select(p => double.Hypot(p.B.X - x, p.B.Y - y)).DefaultIfEmpty(500).Min();
+            if (nearest > best) { point = new(x, y); best = nearest; }
+            if (best > 164) break;
+        }
+        return point;
+    }
+    void Add(int id, int[]? group)
+    {
+        var where = Spot(id, group);
+        var p = new Pet(id) { Remaining = rng.Next(25, 91) };
+        p.MouseDown += (_, e) => { if (e.Button == MouseButtons.Left && !p.Leaving) Resume(); };
+        p.F.ChooseAction = () =>
+        {
+            var pose = climate.PickAction(id, rng);
+            if (pose is Pose.Rain or Pose.Snow or Pose.Breeze or Pose.Sun) return pose;
+            if (now < nextShow) return climate.Reaction ?? Pose.Think;
+            nextShow = now + ShowInterval;
+            return pose;
+        };
+        pets.Add(p);
+        p.Spawn(cache, where); p.Show();
+        arrival = now + (group != null ? .35 : rng.Next(2, 5));
+    }
+    int ShowInterval => limit <= 3 ? 60 : limit <= 5 ? 30 : 6;
+    void Rotate(double dt)
+    {
+        foreach (var p in pets.Where(p => p.F.Gone).ToArray())
+        {
+            previous = p.Id;
+            pets.Remove(p);
+            p.Dispose();
+        }
+        var group = request ?? fixedCast;
+        if (group != null)
+        {
+            foreach (var p in pets.Where(p => p.Free && !group.Contains(p.Id))) p.F.Depart();
+            if (pets.Count < limit && now >= arrival)
+            {
+                int id = group.FirstOrDefault(k => pets.All(p => p.Id != k), -1);
+                if (id >= 0) Add(id, group);
+            }
+            return;
+        }
+        foreach (var p in pets)
+            if (p.Free) p.Remaining -= dt;
+        int present = pets.Count(p => !p.Leaving);
+        if (present > limit)
+        {
+            foreach (var p in pets.Where(p => p.Free && p.Id != invited).OrderBy(p => p.Remaining).Take(present - limit))
+                p.F.Depart();
+            return;
+        }
+        if (pets.Any(p => p.Leaving)) return;
+        bool replace = invited >= 0 && pets.Count >= limit;
+        var oldest = pets.Where(p => p.Free && (replace || !p.F.Busy)).MinBy(p => p.Remaining);
+        if (oldest != null && (replace || present >= MinCrowd && oldest.Remaining <= 0 && now >= arrival))
+        {
+            oldest.F.Depart();
+            target = RollCrowd();
+            arrival = now + (replace ? .1 : rng.Next(2, 6));
+            return;
+        }
+        if (pets.Count >= limit || pets.Count >= target && invited < 0 || now < arrival) return;
+        int next = invited >= 0 ? invited : climate.Pick(Roster.Ids.Where(k => k != previous && pets.All(p => p.Id != k)), rng);
+        if (next >= 0 && pets.All(p => p.Id != next)) Add(next, null);
+        invited = -1;
     }
     void Tick()
     {
-        double now = watch.Elapsed.TotalSeconds;
-        double elapsed = Math.Min(.08, now - last);
+        double elapsed = watch.Elapsed.TotalSeconds;
+        double dt = Math.Clamp(elapsed - last, 0, .08);
+        last = elapsed;
         if (now >= scanTime)
         {
             cache = Desktop.Scan();
             bool active = guide.Visible || pets.Any(p => p.B.Ground != null || p.F.State is Pose.Approach or Pose.Fall or Pose.Toss);
             scanTime = now + (active ? .016 : .35);
         }
-        if (pets.Count == 0 || (pets.Count < target && now > arrival))
-        {
-            var p = new Pet(pets.Count);
-            pets.Add(p); p.Spawn(cache); p.Show();
-            arrival = now + Random.Shared.Next(2, 5);
-        }
-        bool render = clock.Advance(elapsed);
-        foreach (var p in pets)
-            p.UpdatePet(cache, now - previewStart, elapsed, pets.Any(q => p != q && Math.Abs(p.B.X - q.B.X) < 84 && Math.Abs(p.B.Y - q.B.Y) < 20), render, preview, clock.Fps, pets.Any(q => q != p && q.F.Busy));
+        Advance(dt, DateTime.Now);
         if (guide.Visible && !guide.Lines.SequenceEqual(cache)) { guide.Lines = cache; guide.Invalidate(); }
-        last = now;
+    }
+    internal void Advance(double dt, DateTime local)
+    {
+        now += dt;
+        Pose? weather = climate.Reaction;
+        climate.Tick(local, dt);
+        if (preview == null)
+        {
+            Rotate(dt);
+            if (weather != climate.Reaction && climate.Reaction is Pose cue && request == null && pets.All(p => !p.F.Busy))
+                pets.FirstOrDefault(p => p.Idle && p.Remaining > 4)?.Perform(cue);
+            bool ready = request != null && request.All(k => pets.Any(p => p.Id == k && p.Idle));
+            if (ready || request == null)
+            {
+                bool playing = stories.Playing;
+                stories.Tick(pets, now, dt, limit, climate, now >= nextShow && pets.All(p => !p.F.Busy), request);
+                if (!playing && stories.Playing)
+                {
+                    nextShow = now + ShowInterval;
+                    arrival = Math.Max(arrival, now + 4.2);
+                }
+                if (ready) { request = null; target = RollCrowd(); }
+            }
+        }
+        bool render = clock.Advance(dt);
+        foreach (var p in pets)
+        {
+            bool neighbor = !climate.Quiet && pets.Any(q => q != p && q.Idle && Math.Abs(p.B.X - q.B.X) < 100 && Math.Abs(p.B.Y - q.B.Y) < 28);
+            p.UpdatePet(cache, now - previewStart, dt, neighbor, render, preview, clock.Fps, stories.Playing || pets.Any(q => q != p && q.F.Busy));
+        }
     }
     protected override void ExitThreadCore()
     {

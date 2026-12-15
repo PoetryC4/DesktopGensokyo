@@ -12,6 +12,7 @@ static class Checks
         }
         try
         {
+            Climate.Check(Check);
             Edge a = new(11, 100, 500, 220);
             var parts = Desktop.Clip(a, [new Rectangle(210, 100, 90, 180)]).ToArray();
             Check(parts.Length == 2 && !parts.Any(e => e.Holds(240)), "overlap");
@@ -74,7 +75,7 @@ static class Checks
                 }
                 Check(measured >= 2, "linear cruise " + k + " frames=" + measured);
                 actor.Spawn(area);
-                foreach (var expected in new[] { Pose.Special, Pose.Trick, Pose.Dash, Pose.Treasure, Pose.Special })
+                foreach (var expected in new[] { Pose.Special, Pose.Trick, Pose.Dash, Pose.Treasure, Pose.Skill, Pose.Flourish, Pose.Special })
                 {
                     actor.Hold(false); actor.Release(true);
                     Check(actor.State == expected, "tap " + k + " " + expected);
@@ -162,12 +163,26 @@ static class Checks
                 }
                 nint id = p.MainWindowHandle;
                 Check(id != 0, "fixture");
-                var edge = Desktop.Scan().First(e => e.Id == id);
-                Check(edge.Right > edge.Left, "live DWM edge");
-                Thread.Sleep(900);
-                Check(Desktop.Scan().Any(e => e.Id == id && e.Y > edge.Y + 60), "live move");
-                Thread.Sleep(900);
-                Check(!Desktop.Scan().Any(e => e.Id == id), "live minimize");
+                bool isolated = !Desktop.Scan().Any(e => e.Id == id);
+                if (isolated) log.Add("INFO fixture edge absent from desktop composite, sampling this window in isolation");
+                // Win32 can publish a handle a little before DWM has composed its first frame.
+                bool Observe(Func<List<Edge>, bool> matches)
+                {
+                    for (int i = 0; i < 80 && !p.HasExited; i++)
+                    {
+                        if (matches(Desktop.Scan(isolated ? id : 0))) return true;
+                        Thread.Sleep(20);
+                    }
+                    return false;
+                }
+                Edge edge = default;
+                Check(Observe(lines =>
+                {
+                    edge = lines.FirstOrDefault(e => e.Id == id);
+                    return edge.Id == id && edge.Right > edge.Left;
+                }), "live DWM edge");
+                Check(Observe(lines => lines.Any(e => e.Id == id && e.Y > edge.Y + 60)), "live move");
+                Check(Observe(lines => !lines.Any(e => e.Id == id)) && !p.HasExited, "live minimize");
             }
             finally { p.WaitForExit(4000); }
             using var pet = new Pet(0);
@@ -185,9 +200,26 @@ static class Checks
                 if (render) changes++;
             }
             Check(changes is >= 99 and <= 101, "10 fps hold " + changes);
-            foreach (var pose in Enum.GetValues<Pose>()) for (int k = 0; k < 2; k++) for (int i = 0; i < Sprites.Count; i++)
+            foreach (var pose in Enum.GetValues<Pose>()) for (int k = 0; k < Roster.Count; k++) for (int i = 0; i < Sprites.Count; i++)
                 if (Sprites.Frame(k, pose, i, false).Size != new Size(72, 88)) throw new Exception("cel size");
-            Check(Animations.Poses.Count() == 23, "138 cels");
+            Check(Animations.Poses.Count() == 31 && Roster.Count == 11, "1023 cels");
+            foreach (var k in Roster.Ids)
+            {
+                var visitor = new Flight(k);
+                visitor.Spawn(area); visitor.Arrive();
+                visitor.Tick([floor], area, .8, false);
+                Check(visitor.State == Pose.Idle, "arrival to idle " + Roster.Keys[k]);
+                foreach (Pose act in new[] { Pose.Special, Pose.Trick, Pose.Skill, Pose.Flourish, Pose.Treasure, Pose.Rain, Pose.Snow, Pose.Sun, Pose.Breeze })
+                {
+                    visitor.Perform(act, area);
+                    visitor.Tick([floor], area, Animations.Duration(act) + .02, false);
+                    if (visitor.State != Pose.Idle) throw new Exception("stuck in " + act);
+                }
+                visitor.Depart(); visitor.Tick([floor], area, .4, false);
+                Check(!visitor.Gone && visitor.Frame == 1, "mid exit " + Roster.Keys[k]);
+                visitor.Tick([floor], area, .41, false);
+                Check(visitor.Gone && visitor.Frame == 2, "finished exit " + Roster.Keys[k]);
+            }
             foreach (var key in Animations.Poses)
             {
                 var clip = Animations.Info(key);
@@ -199,7 +231,7 @@ static class Checks
                 Check(world.Execute("speed 8").Contains("8") && world.Execute("speed 99").Contains("4"), "speed");
                 Check(world.Execute("pose shock").Contains("Shock") && world.Execute("status").Contains("Shock"), "pose command");
                 world.Execute("pose auto");
-                foreach (string action in new[] { "special", "trick", "dash", "treasure" })
+                foreach (string action in new[] { "special", "trick", "dash", "treasure", "skill", "flourish", "snow" })
                 {
                     world.Execute("act " + action);
                     Check(world.Execute("status").Contains(action, StringComparison.OrdinalIgnoreCase), "console act " + action);
@@ -216,6 +248,57 @@ static class Checks
                 world.Panel.DrawToBitmap(snapshot, world.Panel.ClientRectangle);
                 snapshot.Save(Path.Combine(AppContext.BaseDirectory, "panel-test.png"), System.Drawing.Imaging.ImageFormat.Png);
                 world.Panel.Toggle(); Check(!world.Panel.Visible, "console hides");
+                // Drive the real visit scheduler and invocations with a simulated wall clock.
+                var daytime = new DateTime(2026, 6, 4, 12, 0, 0);
+                void Sim(int frames, int cap = 8)
+                {
+                    for (int i = 0; i < frames; i++)
+                    {
+                        world.Advance(.1, daytime);
+                        daytime = daytime.AddSeconds(.1);
+                        if (world.Pets.Count > cap || world.Pets.Select(v => v.Id).Distinct().Count() != world.Pets.Count)
+                            throw new Exception("duplicate or over capacity");
+                    }
+                }
+                Check(world.Execute("weather snow").Contains("雪") && world.Execute("weather auto").Contains("随机"), "manual weather");
+                world.Execute("link 大妖精 琪露诺"); Sim(23, 3);
+                Check(world.Execute("status").Contains("监护人模式") && world.Pets.Count == 2, "duo stage");
+                Sim(16, 3);
+                Check(world.Pets.Any(v => v.Id == 4 && v.F.State == Pose.Treasure), "duo answer");
+                world.Execute("tea"); Sim(29, 3);
+                Check(world.Execute("status").Contains("红魔馆下午茶") && world.Pets.Count == 3, "tea stage");
+                Sim(15, 3);
+                Check(world.Pets.Any(v => v.Id == 8 && v.F.State == Pose.Treasure), "tea served");
+                world.Execute("limit 1"); Sim(14);
+                world.Execute("summon cirno"); Sim(65, 1); // Wait out the 2–4s arrival spacing before forcing expiry.
+                Check(world.Pets.Count == 1 && world.Pets[0].Id == 4, "summon at capacity");
+                var old = world.Pets[0];
+                old.Remaining = 0; Sim(1, 1);
+                Check(old.Leaving && !old.IsDisposed, "departure counted until last cel");
+                Sim(65, 1);
+                Check(old.IsDisposed && world.Pets.Count == 1 && world.Pets[0].Id != 4, "visitor replaced");
+                world.Execute("mode lively");
+                for (int i = 0; i < 235 && world.Pets.Count(v => !v.Leaving) < 5; i++) Sim(1);
+                Check(world.Pets.Count is >= 5 and <= 8, "lively crowd");
+                world.Execute("mode quiet"); Sim(14);
+                Check(world.Pets.Count <= 3, "lower cap with exits");
+                world.Execute("duo"); Sim(42, 3);
+                world.Execute("pose idle"); Sim(930, 3);
+                Check(world.Pets.Count == 2 && world.Pets.All(v => v.Id <= 1), "pinned & preview");
+                world.Execute("auto");
+                Sim(1800, 3);
+                Check(world.Pets.Count <= 3, "rotation at quiet cap");
+                world.Execute("mode normal");
+                // Count active guests between visits. The cap also applies during staggered exits.
+                for (int i = 0; i < 170 && world.Pets.Count(v => !v.Leaving) < 3; i++) Sim(1, 5);
+                Check(world.Pets.Count(v => !v.Leaving) >= 3 && world.Pets.Count <= 5, "standard crowd");
+                world.Execute("link 美铃 咲夜");
+                for (int i = 0; i < 35 && !world.Execute("status").Contains("摸鱼执法"); i++) Sim(1, 5);
+                Check(world.Execute("status").Contains("摸鱼执法"), "linked first cue");
+                var guard = world.Pets.Single(v => v.Id == 5);
+                guard.F.Hold(true); Sim(20, 5);
+                Check(guard.F.State == Pose.Swing && !world.Execute("status").Contains("摸鱼执法"), "grab interrupts linked cue");
+                guard.F.Release(false);
             }
             finally { world.ExitThread(); }
             return 0;

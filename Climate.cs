@@ -1,0 +1,227 @@
+// Shared by the whole colony. Local civil time drives the calendar; a separate
+// clock holds one weather sample for a while, independent of the number of pets.
+sealed class Climate
+{
+    enum Season { Winter, Spring, Summer, Autumn }
+    enum Period { Dawn, Day, Dusk, Night }
+
+    static readonly string[] Seasons = ["冬", "春", "夏", "秋"];
+    static readonly string[] Periods = ["清晨", "白天", "傍晚", "夜晚"];
+    readonly Random weatherRandom;
+    DateTime now, due;
+    Season season;
+    Period period;
+    Pose sampled;
+    Pose? manual;
+    double remaining;
+    Pose Weather => manual ?? sampled;
+    bool Night => period == Period.Night;
+    bool Day => period == Period.Day;
+    bool NewYear => now.Month == 1 && now.Day <= 3;
+    bool Halloween => now.Month == 10 && now.Day == 31;
+    public bool TeaTime => now.Hour is >= 15 and < 17;
+    public bool Quiet => now.Hour < 7 || now.Hour > 22 || (now.Hour == 22 && now.Minute >= 30);
+    // Clear skies are possible all night. Only a deliberate preview can show sunshine then.
+    public Pose? Reaction => Night && manual == null && sampled == Pose.Sun ? null : Weather;
+
+    public Climate() : this(DateTime.Now, new Random()) { }
+    Climate(DateTime local, Random random)
+    {
+        weatherRandom = random;
+        Tick(local, 0);
+    }
+
+    // Percentages per draw in the order clear / breeze / rain / snow.
+    static Pose WeatherAt(Season s, int roll)
+    {
+        (int clear, int wind, int rain) = s switch
+        {
+            Season.Spring => (46, 28, 26),
+            Season.Summer => (57, 17, 26),
+            Season.Autumn => (56, 30, 14),
+            _ => (52, 24, 9)
+        };
+        if (roll < clear) return Pose.Sun;
+        if (roll < clear + wind) return Pose.Breeze;
+        return roll < clear + wind + rain ? Pose.Rain : Pose.Snow;
+    }
+
+    public void Tick(DateTime local, double dt)
+    {
+        now = local;
+        period = local.Hour switch { < 5 => Period.Night, < 8 => Period.Dawn, < 17 => Period.Day, < 20 => Period.Dusk, _ => Period.Night };
+        Season current = (Season)(local.Month % 12 / 3);
+        remaining -= Math.Max(0, dt);
+        // Even if the animation timer was paused or clamped after sleep, refresh on wake.
+        if (current == season && remaining > 0 && local < due) return;
+        season = current;
+        sampled = WeatherAt(season, weatherRandom.Next(100));
+        remaining = weatherRandom.Next(480, 1081);
+        due = local.AddSeconds(remaining);
+    }
+
+    public string Status
+    {
+        get
+        {
+            string sky = Weather switch { Pose.Sun => Night ? "晴夜" : "晴天", Pose.Rain => "雨天", Pose.Snow => "雪天", _ => "微风" };
+            string festival = NewYear ? " · 新年" : Halloween ? " · 万圣节" : "";
+            return $"{now:HH:mm} · {Seasons[(int)season]}季 · {Periods[(int)period]} · {sky}（{(manual == null ? "随机" : "指定")}）{festival}{(Quiet ? " · 夜间勿扰" : "")}";
+        }
+    }
+
+    public string SetWeather(string arg)
+    {
+        switch (arg.Trim().ToLowerInvariant())
+        {
+            case "": return Status + "\nweather auto / sun / breeze / rain / snow";
+            case "auto": case "自动": case "随机": manual = null; break;
+            case "sun": case "晴": case "晴天": manual = Pose.Sun; break;
+            case "breeze": case "风": case "微风": manual = Pose.Breeze; break;
+            case "rain": case "雨": case "雨天": manual = Pose.Rain; break;
+            case "snow": case "雪": case "雪天": manual = Pose.Snow; break;
+            default: return "weather auto / sun / breeze / rain / snow";
+        }
+        return Status;
+    }
+
+    double Presence(int id)
+    {
+        double rate = id switch
+        {
+            0 => (Night ? .6 : 1) * (NewYear ? 1.5 : 1),
+            1 => (Night ? .9 : 1) * (season switch { Season.Autumn => 1.2, Season.Winter => .8, _ => 1 }),
+            2 => Night ? 1.8 : Day ? .55 : 1,
+            3 or 4 => (Night ? .5 : 1) * (season switch { Season.Summer => 1.5, Season.Winter => 1.4, Season.Spring => .9, _ => .8 }),
+            >= 5 and <= 10 => (Night ? 1.4 : Day ? .6 : 1) * (season == Season.Winter ? 1.1 : 1),
+            _ => 1
+        };
+        rate *= (Weather, id) switch
+        {
+            (Pose.Snow, 4) => 1.4,
+            (Pose.Rain, 6 or 7 or 9) => 1.3,
+            (Pose.Breeze, 3) => 1.2,
+            (Pose.Sun, 9 or 10) when Day => .8,
+            _ => 1
+        };
+        return Math.Clamp(rate, .2, 2);
+    }
+
+    // Weighted reservoir sampling: only consider the caller's unoccupied slots.
+    public int Pick(IEnumerable<int> available, Random rng)
+    {
+        int choice = -1;
+        double total = 0;
+        foreach (int id in available)
+        {
+            double weight = Presence(id);
+            total += weight;
+            if (rng.NextDouble() * total < weight) choice = id;
+        }
+        return choice;
+    }
+
+    // Slot order matches Acts.Name. Quiet hours use an allow-list, so a future
+    // large effect cannot play by accident. Direct clicks bypass this picker.
+    static bool Subtle(int id, Pose action) => id switch
+    {
+        0 => action == Pose.Skill,
+        1 => action is Pose.Treasure or Pose.Skill,
+        2 => action is Pose.Trick or Pose.Flourish,
+        3 => action is Pose.Trick or Pose.Flourish,
+        4 => action is Pose.Special or Pose.Trick,
+        5 => action is Pose.Special or Pose.Flourish,
+        6 => action is Pose.Treasure or Pose.Flourish,
+        7 => action is Pose.Trick or Pose.Flourish,
+        8 => action is Pose.Treasure or Pose.Skill or Pose.Flourish,
+        9 => action is Pose.Skill or Pose.Flourish,
+        10 => action is Pose.Treasure,
+        _ => action == Pose.Skill
+    };
+
+    double ActionWeight(int id, Pose action)
+    {
+        if (Quiet && !Subtle(id, action)) return 0;
+        return (id, action) switch
+        {
+            (0, Pose.Treasure) => NewYear ? 2 : Day ? 1 : 0,
+            (0, Pose.Skill) when season == Season.Autumn || period == Period.Dawn => 1.5,
+            (1, Pose.Treasure) when Night => 1.5,
+            (1, Pose.Skill) => season == Season.Winter ? .4 : season == Season.Autumn ? 1.8 : Night ? 1.3 : 1,
+            (2, Pose.Special) => Night ? 1.8 : Day ? .4 : 1,
+            (2, Pose.Skill) => Night ? 1.4 : .5,
+            (3, Pose.Trick) => Weather == Pose.Snow ? .2 : season == Season.Summer ? 1.8 : .5,
+            (3, Pose.Flourish) => Weather == Pose.Snow || season == Season.Winter ? 1.8 : .6,
+            (4, Pose.Trick) when season == Season.Summer => 1.8,
+            (4, Pose.Treasure) => Weather == Pose.Snow || season == Season.Winter ? 1.9 : season is Season.Spring or Season.Summer ? .3 : 1,
+            (5, Pose.Special) when Day => now.Hour is >= 13 and < 15 ? 2 : 1.8,
+            (5, Pose.Trick) when period == Period.Dawn => 1.5,
+            (6, Pose.Treasure) or (7, Pose.Trick) when Weather == Pose.Rain => 1.5,
+            (8, Pose.Treasure) => TeaTime ? 1.8 : Night ? 1.3 : 1,
+            (9, Pose.Special) => Weather == Pose.Rain || (Day && Weather == Pose.Sun) ? 1.8 : .4,
+            (9, Pose.Treasure) => Halloween ? 2 : Night ? 1.5 : Day ? .4 : 1,
+            (9, Pose.Skill) when TeaTime => 1.8,
+            (10, Pose.Flourish) => Halloween ? 2 : Night ? 1.4 : Day ? .3 : 1,
+            _ => 1
+        };
+    }
+
+    static readonly Pose[] Actions = [Pose.Special, Pose.Trick, Pose.Treasure, Pose.Skill, Pose.Flourish];
+    public Pose PickAction(int id, Random rng)
+    {
+        Pose? reaction = Reaction;
+        double total = reaction switch { Pose.Rain or Pose.Snow => 1.7, Pose.Sun or Pose.Breeze => .65, _ => 0 };
+        Pose choice = reaction ?? Pose.Skill;
+        foreach (Pose slot in Actions)
+        {
+            double weight = ActionWeight(id, slot);
+            if (weight <= 0) continue;
+            total += weight;
+            if (rng.NextDouble() * total < weight) choice = slot;
+        }
+        return choice;
+    }
+
+    public static void Check(Action<bool, string> check)
+    {
+        DateTime date = new(2026, 12, 15);
+        var c = new Climate(date, new Random(111));
+        foreach (var (hour, minute, period, quiet) in new[] {
+            (4,59,Period.Night,true), (5,0,Period.Dawn,true), (7,0,Period.Dawn,false),
+            (8,0,Period.Day,false), (17,0,Period.Dusk,false), (20,0,Period.Night,false),
+            (22,29,Period.Night,false), (22,30,Period.Night,true) })
+        {
+            c.Tick(date.AddHours(hour).AddMinutes(minute), 0);
+            check(c.period == period && c.Quiet == quiet, $"local clock {hour:D2}:{minute:D2}");
+        }
+        var rng = new Random(32);
+        check(Enumerable.Range(0, 11).All(id => Enumerable.Range(0, 100).All(_ =>
+        {
+            var action = c.PickAction(id, rng);
+            return action == c.Reaction || Subtle(id, action);
+        })), "quiet action pool");
+        check(c.Pick([], rng) == -1 && c.Pick([9], rng) == 9, "limited cast pool");
+        int mansion = Enumerable.Range(0, 5000).Count(_ => c.Pick([3, 7], rng) == 7);
+        check(mansion > 2900, "night visitors favor mansion over fairies");
+        for (int month = 1; month <= 12; month++)
+        {
+            c.Tick(new DateTime(2026, month, 1, 12, 0, 0), 0);
+            check(c.season == (month switch { < 3 or 12 => Season.Winter, < 6 => Season.Spring, < 9 => Season.Summer, _ => Season.Autumn }), "local season " + month);
+        }
+        foreach (var s in Enum.GetValues<Season>())
+        {
+            var samples = Enumerable.Range(0, 100).Select(i => WeatherAt(s, i)).ToList();
+            check(samples.Count(p => p == Pose.Snow) == (s == Season.Winter ? 15 : 0) && samples.Count(p => p == Pose.Sun) >= 46, "weather distribution " + s);
+        }
+        c.SetWeather("snow");
+        c.Tick(new DateTime(2027, 7, 10, 12, 0, 0), 1200);
+        check(c.Reaction == Pose.Snow && c.ActionWeight(3, Pose.Trick) == .2, "snow override survives season change");
+        c.SetWeather("auto");
+        check(c.Reaction != Pose.Snow && c.ActionWeight(4, Pose.Trick) > c.ActionWeight(4, Pose.Treasure), "automatic summer and Cirno");
+        double held = c.remaining;
+        c.Tick(c.now.AddSeconds(1), 1);
+        check(held is >= 480 and <= 1080 && c.remaining == held - 1, "weather held across frames");
+        c.Tick(c.now.AddSeconds(held), held);
+        check(c.remaining is >= 480 and <= 1080, "weather next interval");
+    }
+}
