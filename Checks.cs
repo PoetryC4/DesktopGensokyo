@@ -123,9 +123,12 @@ static class Checks
                 actor.Tick([narrow, floor], area, .01, false);
                 Check(actor.State == Pose.Stand && narrow.Holds(actor.B.X), "walk stops on shrink " + k);
             }
+            SocialChecks(area, floor, Check);
             var pair = new[] { new Flight(0, 107), new Flight(1, 221) };
             var scene = new List<Edge> { new(77, 40, 1130, 398), new(78, 120, 1150, 580), floor };
             foreach (var petSim in pair) petSim.Spawn(area);
+            pair[0].Company = () => [pair[1]];
+            pair[1].Company = () => [pair[0]];
             int[] idle = [0, 0], still = [0, 0], show = [0, 0], walks = [0, 0], flights = [0, 0];
             const int seconds = 3600;
             const int ticks = seconds * 10;
@@ -306,6 +309,83 @@ static class Checks
         catch (Exception e) { log.Add(e.ToString()); return 1; }
         finally { File.WriteAllLines("checks.log", log); }
     }
+    static void SocialChecks(Rectangle area, Edge floor, Action<bool, string> check)
+    {
+        int approached = 0, seated = 0, walkedOver = 0, met = 0;
+        const int trials = 500;
+        for (int i = 0; i < trials; i++)
+        {
+            int side = i % 2 == 0 ? 1 : -1;
+            var visitor = new Flight(i % Roster.Count, i);
+            var neighbor = new Flight((i + 1) % Roster.Count, i);
+            visitor.Spawn(area); neighbor.Spawn(area);
+            visitor.Company = () => [neighbor];
+            visitor.B.X = 600; visitor.B.Y = 380;
+            neighbor.B.X = 600 + side * 210; neighbor.B.Y = 400;
+            visitor.Cruise(area);
+            while (visitor.State == Pose.Cruise)
+            {
+                visitor.Tick([floor], area, .1, false);
+                if (Math.Abs(visitor.B.X - neighbor.B.X) < 78 || Math.Abs(visitor.B.X - 600) > 128.001 || Math.Abs(visitor.B.Y - 380) > 36.001)
+                    throw new Exception("social flight spacing or step out of bounds");
+            }
+            if ((visitor.B.X - 600) * side > 0) approached++;
+            if (Math.Abs(visitor.B.X - neighbor.B.X) == 98 && visitor.B.Y == neighbor.B.Y) seated++;
+
+            visitor.B.X = neighbor.B.X - 98 * side;
+            visitor.B.Y = neighbor.B.Y;
+            visitor.Cruise(area);
+            while (visitor.State == Pose.Cruise)
+            {
+                visitor.Tick([floor], area, .1, false);
+                if ((neighbor.B.X - visitor.B.X) * side < 78) throw new Exception("crossed companion");
+            }
+
+            visitor.B.X = 600; visitor.B.Y = neighbor.B.Y = floor.Y;
+            visitor.B.Ground = neighbor.B.Ground = floor;
+            neighbor.B.X = 600 + side * 143;
+            visitor.RestOn([floor], area, true);
+            while (visitor.State == Pose.Walk) visitor.Tick([floor], area, .1, false);
+            if ((visitor.B.X - 600) * side > 0) walkedOver++;
+            if (Math.Abs(visitor.B.X - neighbor.B.X) < 79) throw new Exception("walk overlapped");
+
+            visitor.Spawn(area); neighbor.Spawn(area);
+            visitor.B.X = 600; neighbor.B.X = 600 + 200 * side;
+            visitor.B.Y = neighbor.B.Y = 400;
+            neighbor.Company = () => [visitor];
+            visitor.Cruise(area); neighbor.Cruise(area);
+            while (visitor.State == Pose.Cruise || neighbor.State == Pose.Cruise)
+            {
+                visitor.Tick([floor], area, .1, false);
+                neighbor.Tick([floor], area, .1, false);
+                if (Math.Abs(visitor.B.X - neighbor.B.X) < 78) throw new Exception("simultaneous travel overlap");
+            }
+            if (Math.Abs(visitor.B.X - neighbor.B.X) == 98 && visitor.B.Direction == side && neighbor.B.Direction == -side) met++;
+        }
+        check(met > 300, $"simultaneous move meets facing each other {met}/{trials}");
+        check(approached > 400 && seated > 380 && seated < trials, $"social flight {approached}/{trials}, exact 98px gap {seated}");
+        check(walkedOver > 400 && walkedOver < trials, $"social walking {walkedOver}/{trials}");
+        foreach (int k in Roster.Ids)
+        {
+            var idle = Sprites.Frame(k, Pose.Idle, 0, false);
+            var nod = Sprites.Frame(k, Pose.Idle, 1, false);
+            int changed = 0, detached = 0;
+            for (int y = 0; y < 88; y += 2) for (int x = 0; x < 72; x += 2)
+            {
+                if (idle.GetPixel(x, y) != nod.GetPixel(x, y)) changed++;
+                if (nod.GetPixel(x, y).A > 0 && idle.GetPixel(x, y).A == 0)
+                {
+                    bool adjacent = false;
+                    for (int j = Math.Max(0, y - 4); j <= Math.Min(86, y + 4); j += 2)
+                        for (int i = Math.Max(0, x - 4); i <= Math.Min(70, x + 4); i += 2)
+                            adjacent |= idle.GetPixel(i, j).A > 0;
+                    if (!adjacent) detached++;
+                }
+            }
+            check(changed > 0 && detached == 0, "quiet silhouette " + Roster.Keys[k]);
+        }
+    }
+
     public static void Fixture()
     {
         var area = Screen.PrimaryScreen!.WorkingArea;

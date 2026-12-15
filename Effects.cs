@@ -3,6 +3,7 @@ static class Roster
     public static readonly string[] Keys = ["Reimu", "Marisa", "Rumia", "Daiyousei", "Cirno", "Meiling", "Koakuma", "Patchouli", "Sakuya", "Remilia", "Flandre"];
     public static readonly string[] Names = ["博丽灵梦", "雾雨魔理沙", "露米娅", "大妖精", "琪露诺", "红美铃", "小恶魔", "帕秋莉", "十六夜咲夜", "蕾米莉亚", "芙兰朵露"];
     public static int Count => Keys.Length;
+    static readonly string[] Hobbies = ["捧茶看热气", "瓶中的星屑", "逗小黑团", "串雏菊", "捏冰兔", "落叶与瞌睡", "夹好书签", "翻一页书", "校准怀表", "哄睡小蝙蝠", "搭水晶积木"];
     public static IEnumerable<int> Ids => Enumerable.Range(0, Count);
     public static int Find(string arg)
     {
@@ -11,6 +12,7 @@ static class Roster
     }
     public static string Title(int id, Pose pose)
     {
+        if (pose == Pose.Idle) return Hobbies[id];
         string name = Acts.Name(id, pose);
         if (!string.IsNullOrEmpty(name)) return name;
         var clip = Animations.Info(pose);

@@ -66,13 +66,21 @@ sealed partial class Colony : ApplicationContext
             int step = Math.Min(96, (a.Width - 72) / Math.Max(1, group.Length - 1));
             return new Point(a.Left + a.Width / 2 + (2 * index - group.Length + 1) * step / 2, a.Top + (int)(a.Height * .81));
         }
-        // Sometimes settle next to a scene partner. Otherwise give each visitor breathing room.
-        var friend = pets.FirstOrDefault(p => p.Idle && Stories.Has(id, p.Id) && p.ScreenArea == a);
-        if (friend != null && rng.Next(100) < 38)
+        // A new visitor can arrive a short flight away, close enough to meet this visit.
+        var company = pets.Where(p => p.Idle && p.ScreenArea == a).OrderBy(_ => rng.Next()).ToArray();
+        foreach (var friend in company)
         {
-            int x = (int)friend.B.X + (friend.B.X > a.Left + a.Width / 2 ? -98 : 98);
-            if (pets.All(p => Math.Abs(p.B.X - x) > 76 || Math.Abs(p.B.Y - friend.B.Y) > 92))
-                return new(x, (int)friend.B.Y);
+            bool pair = Stories.Has(id, friend.Id);
+            if (rng.Next(100) >= (pair ? 70 : 42)) continue;
+            int distance = pair && rng.Next(2) == 0 ? 98 : rng.Next(166, 221);
+            int direction = friend.B.X > a.Left + a.Width / 2 ? -1 : 1;
+            foreach (int sign in new[] { direction, -direction })
+            {
+                int x = (int)friend.B.X + sign * distance;
+                int y = Math.Clamp((int)friend.B.Y + (distance == 98 ? 0 : rng.Next(-32, 33)), a.Top + 88, a.Bottom);
+                if (x >= a.Left + 36 && x <= a.Right - 36 && pets.All(p => Math.Abs(p.B.X - x) >= 84 || Math.Abs(p.B.Y - y) >= 96))
+                    return new(x, y);
+            }
         }
         var point = Point.Empty;
         double best = -1;
@@ -93,6 +101,12 @@ sealed partial class Colony : ApplicationContext
         var where = Spot(id, group);
         var p = new Pet(id) { Remaining = rng.Next(25, 91) };
         p.MouseDown += (_, e) => { if (e.Button == MouseButtons.Left && !p.Leaving) Resume(); };
+        p.F.Company = () =>
+        {
+            var screen = p.ScreenArea;
+            return pets.Where(q => q != p && q.Free && q.ScreenArea == screen)
+                .Select(q => q.F).ToArray();
+        };
         p.F.ChooseAction = () =>
         {
             var pose = climate.PickAction(id, rng);

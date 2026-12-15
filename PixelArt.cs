@@ -552,48 +552,52 @@ static class PixelArt
         bool Quiet => p is Pose.Idle or Pose.Think or Pose.Stand;
         void Still()
         {
-            // Tiny changes to a few cells, no shifting of the body or head.
-            if (!m && p == Pose.Idle)
+            int nod = f == 1 ? 1 : 0;
+            int lift = p == Pose.Stand ? 0 : nod;
+            Foot(15, 31, 15, 40);
+            Foot(20, 31, 20, 40);
+            Skirt(); Bodice();
+            if (m && p != Pose.Stand)
             {
-                for (int i = 0; i < Reference.Length; i++) Row(0, i, Reference[i]);
-                Eyes(0, 0);
-                if (f == 1) { Row(13, 14, "hGn"); Row(20, 14, "nhG"); }
-                return;
+                Art(0, 27, ".qqq", "..TLTTq", "qLbbLLTq", "..TTbbLT", "qLbbLLTT", "..TTbLLq", "qLLbLLT", ".TTLTT", ".Tqq");
+                Line(7, 31, 34, 28, 'q'); Line(7, 32, 34, 29, 't');
+                Art(7, 29, "ff", "fmf", "fMf", "ff", "f");
             }
 
-            Foot(15, 31, 15, 40); Foot(20, 31, 20, 40);
-            Skirt(); Bodice();
-            if (m)
+            // A still profile has its own eyelids and loose arms. Keep the feet on the same row.
+            int lean = m ? 3 : 1;
+            ProfileHead(lean, nod, true);
+            int eyeX = lean + (m ? 18 : 20), eyeY = nod + (m ? 15 : 13);
+            if (Blink) Art(eyeX, eyeY, "Sss", "sss", "sss", "snn", "Spp");
+            else if (m) Art(eyeX, eyeY, "pss", "XXn", "GfX", "Wjm", "Spw");
+            else Art(eyeX, eyeY, "pss", "XXn", "Wlh", "wnX", "Spw");
+            if (p == Pose.Stand)
             {
-                if (p != Pose.Stand)
-                {
-                    // Broom and feet stay anchored while she blinks.
-                    Art(0, 26, ".qqq", "..TLTTq", "qLbbLLTq", "..TTbbLT", "qLbbLLTT", "..TTbLLq", "qLLbLLT", ".TTLTT", ".Tqq");
-                    Line(7, 30, 34, 26, 'q'); Line(7, 31, 34, 27, 't');
-                    Art(7, 28, "ff", "fmf", "fMf", "ff", "f");
-                }
-                WitchHead();
-                Arm(-1, 15, 29);
-                Arm(1, 22, 28);
-            }
-            else
-            {
-                ShrineHead();
-                Arm(-1, 13, 27);
-                Arm(1, 22, 27);
-            }
-            int eyes = m ? 16 : 14;
-            if (f == 1)
-            {
-                Row(13, eyes, m ? "jGX" : "hGn"); Row(20, eyes, m ? "XjG" : "nhG");
+                Arm(-1, 14, 29 + lift);
+                return;
             }
             if (p == Pose.Think)
             {
-                int dy = m ? 2 : 0;
-                Art(17, 22 + dy, ".WwwWg", "WwwwwWg", "WwwwWg", ".WwwWg", "..ggg");
-                if (!m) Row(18, 26, "gRRCg");
-                Hand(21, 20 + dy);
-                if (f == 1) Row(20, 19 + dy, "ps");
+                Arm(1, 18, 27);
+                Arm(-1, 21, (m ? 22 : 20) + nod);
+                return;
+            }
+            if (!m)
+            {
+                Arm(1, 26, 26);
+                Arm(-1, 19, 26);
+                Art(19, 23, "gggggggg", "wZZZZZZw", "WwwwwwwW", "gzzzzzzg", ".gzzzzg", "..gggg");
+                Art(21 + nod, 20 - nod, ".W", "w", ".W");
+                Hand(19, 26); Hand(26, 26);
+            }
+            else
+            {
+                Arm(-1, 16, 29);
+                Arm(1, 26, 27);
+                // A corked bottle with one tiny star slowly settling in it.
+                Art(24, 20 + nod, "..TtT", "..gWg", ".gWwWg", "gWwvvvg", "gWvvvvB", "gvvvvvB", ".gBBBb");
+                Art(26, 23 + nod, ".a", "aYa", ".a");
+                Hand(25, 27);
             }
         }
 

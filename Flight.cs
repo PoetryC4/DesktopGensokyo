@@ -31,6 +31,14 @@ sealed class Flight(int kind, int? seed = null)
     public bool Busy => State is not (Pose.Idle or Pose.Think or Pose.Hover or Pose.Stand or Pose.Rest or Pose.Nap);
     public bool Gone => State == Pose.Depart && Age >= duration;
     public Func<Pose>? ChooseAction;
+    // Queried once per decision, never per frame. A visit has a fixed endpoint even if a friend moves.
+    public Func<Flight[]> Company = () => [];
+    const int PersonalSpace = 98;
+    const int VisitChance = 85;
+    int faceOnArrival;
+    bool HasDestination => State is Pose.Cruise or Pose.Approach or Pose.Walk;
+    (double x, double y) MeetingPoint => HasDestination ? (toX, toY) : (B.X, B.Y);
+    double quietPhase;
     public double LandingSlot { get; set; } = kind == 0 ? .34 : .66;
     public void Arrive() => Enter(Pose.Arrive, Animations.Duration(Pose.Arrive));
     public void Depart() => Enter(Pose.Depart, Animations.Duration(Pose.Depart));
@@ -43,7 +51,7 @@ sealed class Flight(int kind, int? seed = null)
     Rectangle screen;
     double dashRemaining;
     int brakeBeat;
-    public int Frame => Animations.Frame(State, Age);
+    public int Frame => Animations.Frame(State, Age + (State is Pose.Idle or Pose.Stand or Pose.Think ? quietPhase : 0));
 
     public void Perform(Pose pose, Rectangle area)
     {
@@ -102,6 +110,7 @@ sealed class Flight(int kind, int? seed = null)
         B.Y = area.Top + area.Height * (kind == 0 ? .36 : .56);
         B.Direction = kind == 0 ? 1 : -1;
         screen = area; untilLanding = rng.Next(38, 90); hello = 45; untilShow = rng.Next(15, 26);
+        quietPhase = kind * .59; // Desynchronise breathing even on a simultaneous recall.
         clickIndex = 0; Idle();
     }
     public void Hold(bool moving)
@@ -122,23 +131,36 @@ sealed class Flight(int kind, int? seed = null)
     // Manual commands can summon a pet from anywhere. Autonomous visits are local.
     public void RestOn(List<Edge> lines, Rectangle area, bool walk = false)
     {
-        if (walk && B.Ground != null && StartWalk()) return;
+        if (walk && B.Ground != null)
+        {
+            if (!StartWalk()) Stand();
+            return;
+        }
         if (!Approach(lines, area, false, walk)) Idle();
     }
     bool Approach(List<Edge> lines, Rectangle area, bool local, bool walk)
     {
+        var friends = local ? Company() : [];
         var sites = lines.Where(e => e.Y >= area.Top + 88 && e.Y <= area.Bottom && e.Right - e.Left >= 92 &&
             e.Left >= area.Left && e.Right <= area.Right).Select(e =>
             {
                 double x = local ? Math.Clamp(B.X + (kind % 2 == 0 ? -32 : 32), e.Left + 40, e.Right - 40)
                              : Math.Clamp(e.Left + (e.Right - e.Left) * LandingSlot, e.Left + 40, e.Right - 40);
-                return (edge: e, x, d: double.Hypot(x - B.X, e.Y - B.Y));
-            }).OrderBy(s => local && s.d > 156).ThenBy(s => s.edge.Floor).ThenBy(s => s.d).ToList();
+                var companion = friends.Where(q => q.B.Ground == e).MinBy(q => Math.Abs(q.B.X - B.X));
+                if (companion != null)
+                {
+                    double seat = companion.B.X + (B.X < companion.B.X ? -PersonalSpace : PersonalSpace);
+                    if (seat >= e.Left + 40 && seat <= e.Right - 40) x = seat;
+                }
+                return (edge: e, x, d: double.Hypot(x - B.X, e.Y - B.Y), shared: companion != null);
+            }).Where(s => !local || s.d > 156 || PathClear(s.x, s.edge.Y, friends))
+            .OrderBy(s => local && s.d > 156).ThenByDescending(s => s.shared).ThenBy(s => s.edge.Floor).ThenBy(s => s.d).ToList();
         if (sites.Count == 0) return false;
         var site = sites[0];
         destination = site.edge; toX = site.x; toY = site.edge.Y;
         if (local && site.d > 156)
         {
+            if (friends.Length != 0) { Cruise(area); return true; }
             // A distant window is only a hint for the next short trip. Always pause again.
             double amount = rng.Next(72, 121) / site.d;
             toX = B.X + (toX - B.X) * amount;
@@ -157,26 +179,86 @@ sealed class Flight(int kind, int? seed = null)
         if (B.Ground is not Edge edge) return false;
         double left = B.X - edge.Left - 26, right = edge.Right - B.X - 26;
         if (Math.Max(left, right) < 28) return false;
-        B.Direction = left >= 68 && right >= 68 ? rng.Next(2) * 2 - 1 : (left > right ? -1 : 1);
+        var friends = Company();
+        var nearest = friends.Where(q => q.B.Ground == edge).MinBy(q => Math.Abs(q.B.X - B.X));
+        bool visit = nearest != null && rng.Next(100) < VisitChance;
+        B.Direction = visit ? (nearest!.MeetingPoint.x < B.X ? -1 : 1)
+            : left >= 68 && right >= 68 ? rng.Next(2) * 2 - 1 : (left > right ? -1 : 1);
         double distance = Math.Min(B.Direction == 1 ? right : left, rng.Next(10, 21) * 4);
+        if (visit) distance = Math.Min(distance, Math.Abs(nearest!.MeetingPoint.x - B.X) - PersonalSpace);
+        while (distance >= 12 && !PathClear(B.X + B.Direction * distance, B.Y, friends)) distance -= 4;
+        if (distance < 12) return false;
+        toX = B.X + distance * B.Direction; toY = B.Y;
         walked = true; walkOnArrival = false;
         Enter(Pose.Walk, distance / 40);
         return true;
     }
 
+    // Leave a margin around each 72x88 cel, including the destination of another trip.
+    bool PathClear(double x, double y, Flight[] friends)
+    {
+        foreach (var q in friends)
+        {
+            bool Blocked(double u, double v)
+            {
+                static double Gap(double dx, double dy) => Math.Max(Math.Abs(dx) / 80, Math.Abs(dy) / 96);
+                // If a drag left the pair overlapping, allow a clean escape.
+                double start = Gap(B.X - u, B.Y - v);
+                if (start < 1) return Gap(x - u, y - v) < 1;
+                for (int i = 1; i <= 20; i++)
+                    if (Gap(B.X + (x - B.X) * i / 20 - u, B.Y + (y - B.Y) * i / 20 - v) < 1) return true;
+                return false;
+            }
+            if (Blocked(q.B.X, q.B.Y)) return false;
+            if (q.HasDestination && Blocked(q.toX, q.toY)) return false;
+        }
+        return true;
+    }
+
     public void Cruise(Rectangle area)
     {
-        // Choose a short flight relative to the current position. Reflect at screen edges.
-        double dx = rng.Next(32, 65) * 2 * (rng.Next(2) == 0 ? -1 : 1);
-        double dy = rng.Next(-18, 19) * 2;
-        if (B.X + dx < area.Left + 36 || B.X + dx > area.Right - 36) dx = -dx;
-        if (B.Y + dy < area.Top + 88 || B.Y + dy > area.Bottom) dy = -dy;
-        toX = Math.Clamp(B.X + dx, area.Left + 36, area.Right - 36);
-        toY = Math.Clamp(B.Y + dy, area.Top + 88, area.Bottom);
-        BeginCruise();
+        var friends = Company();
+        if (friends.Length != 0 && rng.Next(100) < VisitChance)
+        {
+            foreach (var q in friends.OrderBy(p => double.Hypot(p.B.X - B.X, p.B.Y - B.Y)))
+            {
+                var (friendX, friendY) = q.MeetingPoint;
+                int facing = friendX >= B.X ? 1 : -1;
+                if (Math.Abs(friendX - B.X) is >= 80 and <= 112 && Math.Abs(friendY - B.Y) <= 30)
+                {
+                    B.Direction = facing; Idle(); return;
+                }
+                foreach (int side in new[] { -facing, facing })
+                {
+                    double seat = friendX + side * PersonalSpace;
+                    if (seat < area.Left + 36 || seat > area.Right - 36) continue;
+                    double x = B.X + Math.Clamp(seat - B.X, -128, 128);
+                    double y = B.Y + Math.Clamp(friendY - B.Y, -36, 36);
+                    if (!PathClear(x, y, friends)) continue;
+                    toX = x; toY = y;
+                    BeginCruise(x < friendX ? 1 : -1);
+                    if (x == B.X) B.Direction = facing;
+                    return;
+                }
+            }
+        }
+        for (int attempt = 0; attempt < 8; attempt++)
+        {
+            double dx = rng.Next(32, 65) * 2 * (rng.Next(2) == 0 ? -1 : 1);
+            double dy = rng.Next(-18, 19) * 2;
+            if (B.X + dx < area.Left + 36 || B.X + dx > area.Right - 36) dx = -dx;
+            if (B.Y + dy < area.Top + 88 || B.Y + dy > area.Bottom) dy = -dy;
+            toX = Math.Clamp(B.X + dx, area.Left + 36, area.Right - 36);
+            toY = Math.Clamp(B.Y + dy, area.Top + 88, area.Bottom);
+            if (!PathClear(toX, toY, friends)) continue;
+            BeginCruise();
+            return;
+        }
+        Idle();
     }
-    void BeginCruise()
+    void BeginCruise(int arrivalDirection = 0)
     {
+        faceOnArrival = arrivalDirection;
         B.Direction = toX > B.X ? 1 : -1;
         Enter(Pose.Cruise, Math.Max(.001, double.Hypot(toX - B.X, toY - B.Y) / (kind == 0 ? 100 : 140)));
     }
@@ -224,7 +306,11 @@ sealed class Flight(int kind, int? seed = null)
                 if (t >= 1)
                 {
                     if (landing) { B.Ground = destination; Enter(Pose.Land, .34); }
-                    else Idle();
+                    else
+                    {
+                        if (faceOnArrival != 0) B.Direction = faceOnArrival;
+                        Idle();
+                    }
                 }
                 break;
             case Pose.Dash: Dash(dt); break;

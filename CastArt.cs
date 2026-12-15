@@ -25,7 +25,9 @@ static class CastArt
         int N => frame - 1;
         bool Step => pose == Pose.Walk;
         bool Air => pose is Pose.Cruise or Pose.Dash or Pose.Approach;
-        bool Side => Step || Air;
+        bool Side => Step || Air || pose == Pose.Think ||
+            (pose is Pose.Idle or Pose.Stand && who is Rumia or Cirno or Patchouli or Sakuya);
+        int Settle => frame == 1 ? 1 : 0;
         bool Grab => pose is Pose.Grab or Pose.Swing;
         bool Alarm => pose is Pose.Fall or Pose.Shock or Pose.Toss;
         bool Sit => pose is Pose.Land or Pose.Rest or Pose.Nap or Pose.Look;
@@ -34,6 +36,7 @@ static class CastArt
         bool Acting => pose is Pose.Special or Pose.Trick or Pose.Skill or Pose.Treasure or Pose.Flourish;
         int Offset => pose switch
         {
+            Pose.Idle or Pose.Think or Pose.Stand => Settle,
             Pose.Walk => frame == 1 ? (Fairy || who == Flandre ? -1 : 0) : 1,
             Pose.Land => frame == 0 ? 1 : 3,
             Pose.Launch => 2 - frame,
@@ -45,6 +48,8 @@ static class CastArt
         };
         int HeadX => pose switch
         {
+            Pose.Think => 1,
+            Pose.Idle when Side => 1,
             Pose.Walk => 1,
             Pose.Cruise => 3,
             Pose.Dash => 4,
@@ -59,7 +64,7 @@ static class CastArt
             or (Patchouli, Pose.Treasure);
         int HeadY => Offset + (pose == Pose.Look ? frame : pose == Pose.Nap ? 1 :
             Bow && frame == 1 ? 2 : who == Cirno && pose == Pose.Trick && frame == 0 ? 1 : 0);
-        bool Shut => Still && frame == 2 || pose is Pose.Nap or Pose.Wave ||
+        bool Shut => Still && (frame == 2 || who == Meiling && pose == Pose.Idle) || pose is Pose.Nap or Pose.Wave ||
             pose is Pose.Land or Pose.Sun && frame == 1 ||
             pose is Pose.Rest or Pose.Hover && frame == 2 ||
             who == Flandre && Grab || Bow && frame != 0 ||
@@ -90,7 +95,7 @@ static class CastArt
         void Wings(bool prisms = false)
         {
             if (who is not (Dai or Cirno or Koakuma or Remilia or Flandre)) return;
-            int flap = Still ? 0 : N * (Grab || Air ? 3 : 1);
+            int flap = Still ? -Settle : N * (Grab || Air ? 3 : 1);
             for (int side = 0; side < (Side ? 1 : 2); ++side)
             {
                 void W(int u, int v, char ink) => Dot(side == 0 ? u : 35 - u, v + Offset, ink);
@@ -172,8 +177,8 @@ static class CastArt
             }
             else if (Sit || Still)
             {
-                int swing = who == Remilia && pose == Pose.Idle && frame == 1 ? 1 : 0;
-                Foot(15, y, 15 - swing, 40); Foot(20, y, 20 + swing, 40);
+                int tucked = pose == Pose.Idle && (Fairy || who == Flandre) ? 2 : 0;
+                Foot(15, y, 15 - tucked, 40 - tucked); Foot(20, y, 20, 40);
             }
             else
             {
@@ -234,16 +239,45 @@ static class CastArt
             if (who == Cirno) Art(u + 4, v + 2, "rRRr", ".RR", "rRR", "rRTR", ".rr");
         }
 
+        // Continuous hair mass behind both braids. Grow from the crown, then
+        // separate the tips so a turning head cannot uncover a square join.
+        void MeilingHair()
+        {
+            int x = 7 + HeadX, top = HeadY;
+            for (int y = 6; y <= 33; ++y)
+            {
+                int wind = Air ? Math.Max(0, (y - 10) / 2) : 0;
+                int drift = !Still && y > 22 ? N * (y - 22) / 8 : 0;
+                int left = x + (y < 14 ? (14 - y) / 2 - 1 : -1 - (y - 14) / 8);
+                int right = x + (Side ? 17 : 22) - Math.Max(0, 15 - y) / 2;
+                if (!Side && y > 20) right += (y - 20) / 6;
+                if (y > 27) right -= (y - 27) / 2;
+                if (y > 29) left += (y - 29) / 2;
+                for (int u = left; u <= right; ++u)
+                {
+                    int l = u - left, r = right - u;
+                    int end = 30 + ((l / 3 + 1) % 3);
+                    if (l == 1 || l == 6 || r == 2) end += 2;
+                    if (y > end) continue;
+                    char ink = l == 0 || r == 0 || y == end ? 'D'
+                        : y >= end - 2 || r == 1 || l == 1 || l == 5 || r == 5 ? 'd'
+                        : l < 5 || r < 5 ? 'h' : 'd';
+                    Dot(u - wind + drift, top + y, ink);
+                }
+            }
+        }
+
         void BackLocks()
         {
-            if (who is not (Meiling or Koakuma or Patchouli)) return;
+            if (who == Meiling) { MeilingHair(); return; }
+            if (who is not (Koakuma or Patchouli)) return;
             int x = 6 + HeadX;
             for (int i = 0; i < (Side ? 1 : 2); i++)
             {
                 int u = x + i * 16;
                 for (int y = 12; y < 31; ++y)
                 {
-                    int shift = Air ? -(y - 12) / 2 : i == 0 ? 0 : 1;
+                    int shift = Air ? -(y - 12) / 2 : i == 0 ? Math.Max(0, 16 - y) / 2 : 1 - Math.Max(0, 19 - y) / 2;
                     Art(u + shift, y + HeadY, i == 0 ? "DdhhhdddD" : "DddhhhhdD");
                 }
                 int n = Still ? 0 : N;
@@ -253,16 +287,26 @@ static class CastArt
 
         void Eye(int x, int y, bool far = false)
         {
-            if (Shut)
+            if (who == Meiling && pose == Pose.Idle && frame == 2)
+                Art(x, y, "pss", "sss", "KKK", "wiK", "opp");
+            else if (Shut)
                 Art(x, y, "pss", "sss", "sss", far ? "KKs" : "sKK", "opp");
             else if (Alarm || who == Meiling && Grab)
                 Art(x, y, "KKK", "www", "wKw", "www", "opp");
+            else if (Still)
+            {
+                // Lower the lids, keep the catchlight at the outer corner, and look at the hands.
+                if (Side) Art(x, y, "pss", "KKK", "wiK", "wIi", "opw");
+                else if (who == Remilia && pose == Pose.Idle)
+                    Art(x, y, "pss", "sss", far ? "ssK" : "Kss", far ? "KKs" : "sKK", "opp");
+                else Art(x, y, "pss", "sss", "KKK", "wiK", "pIw");
+            }
             else if (pose is Pose.Look or Pose.Treasure)
                 Art(x, y, "pss", "KKK", "wiK", "wIK", "opw");
             else if (far)
-                Art(x, y, "KKK", Still && frame == 1 ? "iWK" : "iIK", "KiW", "iIw", "wwp");
+                Art(x, y, "KKK", "iIK", "KiW", "iIw", "wwp");
             else
-                Art(x, y, "KKK", Still && frame == 1 ? "KWi" : "KIi", "WiK", "wIi", "pww");
+                Art(x, y, "KKK", "KIi", "WiK", "wIi", "pww");
         }
         void Head()
         {
@@ -329,8 +373,14 @@ static class CastArt
                         Art(x + 19, y + 10, "dhhD", ".dhD", ".dhD", ".Dhd", "..Dd", "...D");
                         break;
                 }
-                Eye(x + 6, y + 10);
-                Eye(x + 13, y + 10, true);
+                if (Still)
+                {
+                    // Turn the cheeks and fringe three quarters towards the object.
+                    Art(x + 5, y + 10, "hhs", "hdp", "hdp", "hdp", "dhp", "Dop", "DDo");
+                    Art(x + 15, y + 11, "sss", "sss", "sss", "ssp", "spD");
+                }
+                Eye(x + (Still ? 8 : 6), y + 10);
+                Eye(x + (Still ? 14 : 13), y + 10, true);
                 if (pose == Pose.Shock) Art(x + 10, y + 14, "rr", "RT");
                 if (Grab && who == Dai) { Dot(x + 6, y + 14, 'u'); Dot(x + 15, y + 14, 'u'); }
             }
@@ -389,7 +439,7 @@ static class CastArt
                     Art(x + 4, y + 1, "..yyy", ".yY", "yY", "yY", "yY....Y", ".yY..Y", "..yyy");
                     Art(x + 16, y + 3, "jjj...jj", "jAaj.jaaj", "jaaAjaaj", "jajAajj", ".jj.jaj", ".aj..jj");
                     Art(x + 1, y + 16, "bbbb", "buub", "bbbb", "DhhD", "DhhD", "DddD");
-                    Art(x + 17, y + 16, "jjjj", "jaaj", "jjjj", "DhhD", "DhhD", "DddD");
+                    if (!Side) Art(x + 17, y + 16, "jjjj", "jaaj", "jjjj", "DhhD", "DhhD", "DddD");
                     break;
                 case Sakuya:
                     Art(x, y + 1,
@@ -431,10 +481,92 @@ static class CastArt
             Art(tx - 1, ty - 1, "ops", "pss", ".po");
         }
 
-        bool Book => who is Koakuma or Patchouli && (pose is Pose.Idle or Pose.Walk or Pose.Cruise or Pose.Stand);
+        void QuietArms()
+        {
+            int y = Offset;
+            if (pose == Pose.Think)
+            {
+                // Rest the elbow on the other forearm, palm under the chin.
+                Arm(22, 22 + y, 18, 27 + y);
+                Arm(16, 22 + y, 18, 26 + y);
+                for (int k = -1; k <= 1; k++)
+                    Line(18 + k, 26 + y, 22 + k, 21 + y, who is Patchouli or Koakuma or Rumia ? "Vvc"[k + 1] : "ops"[k + 1]);
+                Art(21, 19 + y, ".pp", "pss", "ops", "gWW");
+                return;
+            }
+            if (pose == Pose.Stand || who == Meiling)
+            {
+                if (Side) Arm(17, 22 + y, 16, 29 + y);
+                else
+                {
+                    Arm(13, 22 + y, 11, 29 + y);
+                    Arm(22, 22 + y, 24, 29 + y);
+                }
+                if (who == Meiling && pose == Pose.Idle)
+                    Art(21 + Settle, 1 + y, "...ll", ".Allj", "jaj");
+                return;
+            }
+
+            void Near(int x, int v) => Arm(Side ? 17 : 13, 22 + y, x, v);
+            void Far(int x, int v) => Arm(22, 22 + y, x, v);
+            switch (who)
+            {
+                case Rumia:
+                    // Arms down, watching a little patch of night drift past her sleeve.
+                    Near(16, 29 + y);
+                    Art(27 + Settle, 23 - Settle, "..MMM", ".MKKKM", "MKKKKKK", "MKwKwKK", ".MKKKM", "...MM");
+                    Dot(32 + Settle, 22 - Settle, 'M');
+                    break;
+                case Dai:
+                    Near(14, 26); Far(22 + Settle, 25);
+                    Art(13, 24, "....ll..ll", "l..l..ll.l", ".ll..l..l", "...ll.ll");
+                    void Daisy(int x, int v) => Art(x, v, ".w", "wyw", ".W");
+                    Daisy(13, 23 + Settle); Daisy(17, 25); Daisy(20 + Settle, 22);
+                    break;
+                case Cirno:
+                    Far(27, 26 + y); Near(21, 27 + y);
+                    Art(21, 20 + y, "....b...b", "....ub.ub", "....buubu", "..bbwwwwb", ".bwwwRwwub", "bwwwwwuuub", "buwwuuuub", ".bbbbbbb");
+                    Art(20, 26 + y, "ops", ".ss");
+                    break;
+                case Koakuma:
+                    Near(12, 27); Far(23, 24 + y);
+                    Art(12, 23, "VYYYYYYYYV", "VwwwwwwwwV", "VrRRrRRRrV", "VrRryyrRrV", "VrryYYyrrV", "VrRryyrRrV", "VrrrrrrrrV", "VyyyyyyyyV", "VVVVVVVVVV");
+                    Art(18, 21 + Settle, "yyy", "YwY", "YgY", "YYY", "y.y");
+                    Art(21, 23 + y, "sp", "sso", ".po");
+                    break;
+                case Patchouli:
+                    Far(30, 27 + y); Near(21, 28 + y);
+                    Art(19, 23 + y, ".YwwY....YwwY", "YwwwwY..YwwwwY", "YwggwwYYwwggwY", "YwwwwwwwwwwwwY", "jryrrrryyrryrj", ".jrrrrryrrrrj", "..jjjjjyjjjj");
+                    if (frame == 1) Art(24, 21 + y, "...gY", "..gww", ".gwwY", "gwwY", "gY");
+                    Art(20, 27 + y, "ops", "pss", ".po");
+                    break;
+                case Sakuya:
+                    Near(22, 27 + y);
+                    Art(19, 22 + y, "Y....y", ".y..y", "..yy");
+                    Art(23, 22 + y, "..yyy", ".ywwwy", "ywwKwwy", "ywKwwwy", "ywwwwwy", ".ywwwy", "..yyy");
+                    Dot(26 + Settle, 25 + y, 'K');
+                    Dot(27 + Settle, 25 + y, 'M');
+                    Art(22, 26 + y, "ops", "pss", ".po");
+                    break;
+                case Remilia:
+                    Near(16 + Settle, 25); Far(21, 27);
+                    Art(14, 22 + y, ".K....K", ".KM..MK", ".KKMMKK", "KzMMMMzK", "KMpMMpMK", ".KMMMMK", "..KKKK");
+                    Art(14 + Settle, 26 + y, "os", "pss", ".po");
+                    break;
+                case Flandre:
+                    Near(14, 27); Far(22, 24 + y);
+                    Art(14, 25, ".uub.Yyy", ".ubb.yyt", ".bbb.ttt", "QQP.lll", "QPP.llj", "PPz.ljj");
+                    Art(17 + Settle, 22 + Settle, ".Y", "YyY", ".t");
+                    Art(20, 23 + y, ".sp", "sso", ".po");
+                    break;
+            }
+        }
+
+        bool Book => who is Koakuma or Patchouli && (pose is Pose.Walk or Pose.Cruise);
         void Arms()
         {
             int y = Offset;
+            if (Still) { QuietArms(); return; }
             if (Side)
             {
                 int hand = Step ? 18 + N * 5 : 24;
@@ -455,13 +587,12 @@ static class CastArt
                     Pose.Grab or Pose.Swing => (7, 15 + 2 * N, 28, 15 - 2 * N),
                     Pose.Fall or Pose.Toss or Pose.Shock => (5, 18 + 2 * N, 30, 18 - 2 * N),
                     Pose.Wave => (12, 28, 30 + N, 15 + N),
-                    Pose.Think => (16, 26, 21, 20),
                     Pose.Treasure => (12, 27, 23, 27),
                     Pose.Rest or Pose.Look or Pose.Land or Pose.Nap => (15, 25, 20, 25),
                     Pose.Approach or Pose.Launch or Pose.Recover => (9 - N, 23 + N, 26 + N, 23 + N),
                     _ when Acting => (12, 27, 26, N == 0 ? 23 : N < 0 ? 26 : 25),
                     _ when Book => (12, 27, 23, 27),
-                    _ when who == Rumia => (3, 22, 32, 22),
+                    Pose.Hover when who == Rumia => (3, 22, 32, 22),
                     _ when who == Cirno => (14, 27, 21, 27),
                     _ when who is Dai or Sakuya or Remilia => (16, 27, 19, 27),
                     _ => (10, 28, 25, 28)
