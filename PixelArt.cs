@@ -61,8 +61,9 @@ static class PixelArt
     ];
 
     public static Bitmap Paint(bool marisa, Pose pose, int frame) => new Cel(marisa, pose, frame).Bake();
+    public static Bitmap Ride(bool brake) => new Cel(true, Pose.Cruise, brake ? 0 : 2, true).Bake();
 
-    sealed class Cel(bool m, Pose p, int f)
+    sealed class Cel(bool m, Pose p, int f, bool riding = false)
     {
         readonly char[,] pixels = new char[36, 44];
         bool Sit => p is Pose.Land or Pose.Rest or Pose.Nap or Pose.Look;
@@ -624,8 +625,8 @@ static class PixelArt
             }
             else if (m)
             {
-                Foot(17, 32, 12 + N, 38);
-                Foot(21, 31, 26 + N, 36);
+                Foot(17, 32, riding ? (f == 0 ? 20 : 9) : 12 + N, riding ? 36 : 38);
+                Foot(21, 31, riding ? (f == 0 ? 29 : 14) : 26 + N, riding ? (f == 0 ? 35 : 39) : 36);
             }
             else
             {
@@ -673,6 +674,14 @@ static class PixelArt
                 Art(16, 22 + bob, ".gWg.", "gWwwg", "gWwwW", ".WwWg");
             }
             Hand(hand, h);
+            if (riding)
+            {
+                // A second grip on the handle and hair blown back under the brim.
+                Line(22, 24, 27, h - 1, 'g'); Line(22, 23, 27, h - 2, 'w');
+                Hand(27, h - 1);
+                Art(1, 17 + bob, "....Jjaj", ".jjjauj", "Jjaaj", "..Jj");
+                Art(0, 24 + bob, "....ggg", "..gwwWg", "gWWggg");
+            }
             if (p == Pose.Dash) { Row(0, 23, "www"); Row(1, 26, m ? "aa" : "RR"); Star(3, 36, m ? 'a' : 'R'); }
         }
 

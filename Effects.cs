@@ -13,11 +13,22 @@ static class Roster
     public static string Title(int id, Pose pose)
     {
         if (pose == Pose.Idle) return Hobbies[id];
+        if (pose is Pose.Arrive or Pose.Depart && Visits.TryGetValue(id, out var visit))
+            return pose == Pose.Arrive ? visit.arrive : visit.depart;
         string name = Acts.Name(id, pose);
         if (!string.IsNullOrEmpty(name)) return name;
         var clip = Animations.Info(pose);
         return id switch { 0 when clip.Reimu.Length != 0 => clip.Reimu, 1 when clip.Marisa.Length != 0 => clip.Marisa, _ => clip.Name };
     }
+    public static readonly Dictionary<int, (string arrive, string depart)> Visits = new()
+    {
+        [0] = ("阴阳玉开道", "化符归社"),
+        [1] = ("扫帚急停", "逐星远行"),
+        [2] = ("黑团探头", "熄灯啦"),
+        [4] = ("破冰而出", "碎冰乘风"),
+        [8] = ("拨动时针", "偷走一秒"),
+        [9] = ("月下小蝙蝠", "化蝠归巢")
+    };
 }
 
 // This is an export-time cel compositor. No shader, interpolation or runtime resampling.
@@ -26,6 +37,8 @@ static class Effects
     static readonly int[] Accent = [0xfa6459, 0xffc457, 0xad7aed, 0x84e591, 0x63d7ff, 0x43d9a8, 0xf66585, 0xe799f8, 0x98b6fa, 0xef629d, 0xff8e4f];
     public static Bitmap Paint(int id, Pose p, int f)
     {
+        if (p is Pose.Arrive or Pose.Depart && Roster.Visits.ContainsKey(id))
+            return StageArt.VisitBody(id, p, f);
         var basePose = p switch
         {
             Pose.Rain or Pose.Sun => Pose.Think,

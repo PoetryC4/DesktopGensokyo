@@ -218,7 +218,7 @@ static class Checks
             {
                 var visitor = new Flight(k);
                 visitor.Spawn(area); visitor.Arrive();
-                visitor.Tick([floor], area, .8, false);
+                visitor.Tick([floor], area, Animations.Duration(Pose.Arrive), false);
                 Check(visitor.State == Pose.Idle, "arrival to idle " + Roster.Keys[k]);
                 foreach (Pose act in new[] { Pose.Special, Pose.Trick, Pose.Skill, Pose.Flourish, Pose.Treasure, Pose.Rain, Pose.Snow, Pose.Sun, Pose.Breeze })
                 {
@@ -226,9 +226,9 @@ static class Checks
                     visitor.Tick([floor], area, Animations.Duration(act) + .02, false);
                     if (visitor.State != Pose.Idle) throw new Exception("stuck in " + act);
                 }
-                visitor.Depart(); visitor.Tick([floor], area, .4, false);
+                visitor.Depart(); visitor.Tick([floor], area, .6, false);
                 Check(!visitor.Gone && visitor.Frame == 1, "mid exit " + Roster.Keys[k]);
-                visitor.Tick([floor], area, .41, false);
+                visitor.Tick([floor], area, .61, false);
                 Check(visitor.Gone && visitor.Frame == 2, "finished exit " + Roster.Keys[k]);
             }
             foreach (var key in Animations.Poses)
@@ -279,13 +279,15 @@ static class Checks
                     }
                 }
                 Check(world.Execute("weather snow").Contains("雪") && world.Execute("weather auto").Contains("随机"), "manual weather");
-                world.Execute("link 大妖精 琪露诺"); Sim(23, 3);
+                world.Execute("link 大妖精 琪露诺");
+                for (int i = 0; i < 40 && !world.Execute("status").Contains("监护人模式"); i++) Sim(1, 3);
                 Check(world.Execute("status").Contains("监护人模式") && world.Pets.Count == 2, "duo stage");
                 Sim(16, 3);
                 Check(world.Pets.Any(v => v.Id == 4 && v.F.State == Pose.Treasure), "duo answer");
-                world.Execute("tea"); Sim(29, 3);
+                world.Execute("tea");
+                for (int i = 0; i < 45 && !world.Execute("status").Contains("红魔馆下午茶"); i++) Sim(1, 3);
                 Check(world.Execute("status").Contains("红魔馆下午茶") && world.Pets.Count == 3, "tea stage");
-                Sim(15, 3);
+                Sim(16, 3);
                 Check(world.Pets.Any(v => v.Id == 8 && v.F.State == Pose.Treasure), "tea served");
                 world.Execute("limit 1"); Sim(14);
                 world.Execute("summon cirno"); Sim(65, 1); // Wait out the 2–4s arrival spacing before forcing expiry.
@@ -433,13 +435,25 @@ static class Checks
     {
         foreach (var ((id, pose), stage) in StageArt.Tracks)
         {
+            if (pose is Pose.Arrive or Pose.Depart)
+            {
+                int seam = pose == Pose.Arrive ? stage.Body.Length - 1 : 0;
+                var resting = Stages.Sample(id, pose, 0, seam * .1, false);
+                var idle = Sprites.Frame(id, Pose.Idle, 0, false);
+                if (resting.Shift != Point.Empty || resting.Overlay != null) throw new Exception("misaligned idle seam");
+                for (int y = 0; y < 88; y += 2) for (int x = 0; x < 72; x += 2)
+                    if (resting.Body.GetPixel(x, y) != idle.GetPixel(x, y)) throw new Exception("visit does not match idle");
+                check(stage.Body.Distinct().Count() >= 3 && stage.Count == 10, $"visit seam {Roster.Keys[id]} {pose}");
+            }
             HashSet<Bitmap> seen = [];
             bool outgrown = false;
             for (int i = 0; i < stage.Light.Length; i++)
             {
                 var right = Stages.Sample(id, pose, 0, i * .1, false);
                 var left = Stages.Sample(id, pose, 0, i * .1, true);
-                for (int loop = 1; loop <= 2; loop++)
+                if (left.Shift.X != -right.Shift.X || left.Shift.Y != right.Shift.Y ||
+                    right.Shift.X % 2 != 0 || right.Shift.Y % 2 != 0) throw new Exception("off-grid or unmirrored visit");
+                for (int loop = 1; loop <= 2 && pose is not (Pose.Arrive or Pose.Depart); loop++)
                 {
                     double age = i * .1 + loop * Animations.Duration(pose);
                     if (right != Stages.Sample(id, pose, 0, age, false) || left != Stages.Sample(id, pose, 0, age, true))
@@ -486,6 +500,17 @@ static class Checks
         foreach (int side in new[] { -1, 1 })
         {
             actor.B.Direction = side;
+            actor.F.Arrive();
+            for (int i = 0; i < 12; i++)
+            {
+                actor.UpdatePet([], 0, i == 0 ? 0 : .1, false, true, null);
+                var shift = StageArt.Tracks[(1, Pose.Arrive)].Shift(i, side < 0);
+                if (actor.Left != original.Left + shift.X || actor.Top != original.Top + shift.Y)
+                    throw new Exception("rider missed step " + i);
+                if (i < 11 && (actor.Light == null || !actor.Light.Visible)) throw new Exception("missing comet");
+            }
+            actor.UpdatePet([], 0, .1, false, true, null);
+            check(actor.Bounds == original && actor.F.State == Pose.Idle && actor.Light?.Visible == false, "brake to idle " + side);
             actor.Perform(Pose.Special);
             for (int beat = 0; beat < 21; beat++)
             {
@@ -501,6 +526,13 @@ static class Checks
             check(actor.Light?.Visible == false, "end hides layer " + side);
         }
         actor.B.X = area.Right - 36; actor.B.Y = area.Top + 88;
+        actor.B.Direction = 1;
+        actor.UpdatePet([], .9, 0, false, true, Pose.Depart);
+        check(actor.Right == area.Right - 96 && actor.Top == area.Top && actor.B.X == area.Right - 36, "edge turns broom inward");
+        actor.UpdatePet([], .3, 0, false, true, Pose.Arrive);
+        actor.F.Hold(false);
+        actor.UpdatePet([], 0, 0, false, true, null);
+        check(actor.F.State == Pose.Grab && actor.Light?.Visible == false, "grab cancels arrival");
         actor.UpdatePet([], 1, 0, false, true, Pose.Special);
         check(actor.Light!.Right == area.Right && actor.Light.Top == area.Top && actor.Right == area.Right, "crop at work area");
         actor.Hide();

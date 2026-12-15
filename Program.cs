@@ -95,6 +95,8 @@ class Pet : Glass
         {
             B.X = pt.X; B.Y = pt.Y;
             B.Direction = B.X < area.Left + area.Width / 2 ? 1 : -1;
+            if (Math.Min(pt.X - area.Left, area.Right - pt.X) - 36 < Math.Abs(Stages.HorizontalReach(kind, Pose.Arrive)))
+                B.Direction *= -1;
             F.Arrive();
         }
         Draw();
@@ -106,6 +108,9 @@ class Pet : Glass
         base.OnMouseDown(e);
         if (e.Button != MouseButtons.Left || Leaving) return;
         Capture = held = true; dragged = false;
+        // A rider can be picked up before reaching her reserved destination.
+        B.X = Left + 36; B.Y = Bottom;
+        Light?.Hide();
         origin = last = Cursor.Position; offset = e.Location;
         stamp = Environment.TickCount64; vx = vy = 0;
         F.Hold(false);
@@ -153,19 +158,35 @@ class Pet : Glass
     {
         var pose = preview ?? F.State;
         double age = preview.HasValue ? previewTime % Animations.Duration(pose) : F.Age;
-        var drawing = Stages.Sample(kind, pose, preview.HasValue ? Animations.Frame(pose, age) : F.Frame, age, B.Direction < 0);
-        if (frame != drawing.Body) { frame = drawing.Body; Invalidate(); }
         int x = 2 * (int)Math.Round(B.X / 2);
         int y = B.Ground?.Y ?? 2 * (int)Math.Round(B.Y / 2);
+        bool flip = B.Direction < 0;
+        var area = Area;
+        if (pose is Pose.Arrive or Pose.Depart)
+        {
+            // Move away from the closest edge when the intended path doesn't fit.
+            int travel = Stages.HorizontalReach(kind, pose);
+            int left = x - 36 - area.Left, right = area.Right - (x + 36);
+            bool goesLeft = (travel < 0) != flip;
+            if (Math.Abs(travel) > (goesLeft ? left : right) && goesLeft == (left < right)) flip = !flip;
+        }
+        var drawing = Stages.Sample(kind, pose, preview.HasValue ? Animations.Frame(pose, age) : F.Frame, age, flip);
+        if (frame != drawing.Body) { frame = drawing.Body; Invalidate(); }
+        if (drawing.Shift != Point.Empty)
+        {
+            x = Math.Clamp(x + drawing.Shift.X, area.Left + 36, area.Right - 36);
+            y = Math.Clamp(y + drawing.Shift.Y, area.Top + 88, area.Bottom);
+        }
         Bounds = new(x - 36, y - 88, 72, 88);
         if (drawing.Overlay != null && Visible)
-            (Light ??= new LightWindow()).Display(this, drawing, new(x, y), Area);
+            (Light ??= new LightWindow()).Display(this, drawing, new(x, y), area);
         else if (Light?.Visible == true) Light.Hide();
     }
     protected override void OnVisibleChanged(EventArgs e)
     {
         if (!Visible) Light?.Hide();
         base.OnVisibleChanged(e);
+        if (Visible && F.State == Pose.Arrive) Draw();
     }
     protected override void Dispose(bool disposing)
     {

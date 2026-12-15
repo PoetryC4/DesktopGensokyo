@@ -75,6 +75,11 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 #actions{gap:5px}
 #actions button{min-height:30px;padding:5px 6px;gap:7px;font-size:13px}
 @media(max-width:580px){#castbar{flex-wrap:wrap}#castbar span{font-size:12px}#castbar button{padding:3px 9px}}
+#visits{display:flex;gap:6px;margin:0 0 9px;overflow-x:auto;white-space:nowrap;align-items:center}
+#visits span{font-size:12px;color:#98e2ee;margin-right:6px}
+#visits button{background:#272c43;border:1px solid #414966;color:#d3dfed;padding:6px 12px;font-size:13px}
+#visits button:hover{background:#394362}
+#visits button[aria-pressed=true]{color:#dafbff;background:#254456;border-color:#6bc7d3}
 #reel{display:flex;align-items:center;gap:5px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px;white-space:nowrap}
 #reel button{background:#302842;border:1px solid #49405c;padding:6px 12px;font-size:13px;color:#d8cde2}
 .tools button:disabled{opacity:.35;cursor:default}
@@ -101,6 +106,7 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 </header>
 <div id="castbar"><div><button id="left" aria-pressed="true">更换左侧</button> <button id="right" aria-pressed="false">更换右侧</button></div><span>选择头像替换角色，点击已上场的另一位可交换位置</span></div>
 <nav id="cast" aria-label="角色名册"></nav>
+<nav id="visits" aria-label="来访绘卷"><span>来访绘卷</span></nav>
 <nav id="reel" aria-label="特效点播"><span>特效点播</span></nav>
 <div class="layout">
 <section class="viewer" aria-label="动作播放器">
@@ -142,14 +148,16 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 </div></section>
 <aside><div class="sidehead"><h2>动作目录</h2><small id="count"></small></div>
 <nav id="actions" aria-label="选择动作"></nav>
-<p class="note">点选特效可单独观看，再选头像回到双人对照。较大的特效会按可用空间等比显示。</p>
+<p class="note">来访绘卷会依次播放现身和离场。点选头像或动作可退出轮播。时间轴中的星号表示这一拍只显示特效。</p>
 </aside>
 </div>
 <footer><span><kbd>空格</kbd> 播放 / 暂停　　 <kbd>←</kbd> <kbd>→</kbd> 逐拍查看</span><span>点击时间轴可停在指定的一拍</span></footer>
 </main>
 <script>
 const clips = __CLIPS__, roster = __ROSTER__;
-const pair=[1,8]; let slot=0,focus=false;
+const pair=[1,9]; let slot=0,focus=false;
+const duos=[[1,9],[0,2],[4,8]];
+let tour=-1,group=0,hold=0;
 const $=id=>document.getElementById(id);
 const actors=[...document.querySelectorAll('.actor img')],names=[...document.querySelectorAll('.action')];
 const pad=n=>String(n).padStart(2,'0');
@@ -168,24 +176,39 @@ reel.forEach(([title,k,key],i)=>{
     else select(clip);
   };$('reel').append(b);
 });
+function visit(arriving){
+  focusMode(false);
+  [pair[0],pair[1]]=duos[group];
+  select(clips.find(c=>c.key===(arriving?'Arrive':'Depart')),true);
+}
+['六人轮播','魔理沙 × 蕾米莉亚','灵梦 × 露米娅','琪露诺 × 咲夜'].forEach((name,i)=>{
+  const b=document.createElement('button');b.textContent=name;
+  b.onclick=()=>{tour=i;group=Math.max(0,i-1);visit(true)};
+  $('visits').append(b);
+});
 function draw(){
   const tracks=pair.map(k=>clip.effects[k]?.stage);
   const active=focus?tracks.slice(0,1):tracks;
   stage.classList.toggle('wide',active.some(Boolean));
   const room=actors[0].parentElement.clientWidth;
-  const span=Math.max(72,...active.map(t=>t?2*Math.max(t.AnchorX,t.Width-t.AnchorX):0));
+  // Use one framing for both halves so the join cannot recenter a visitor.
+  const visiting=['Arrive','Depart'].includes(clip.key);
+  const bounds=visiting?clips.filter(c=>['Arrive','Depart'].includes(c.key)).flatMap(c=>
+    (focus?pair.slice(0,1):pair).map(k=>c.effects[k]?.stage)):active;
+  const span=Math.max(72,...bounds.map(t=>t?2*Math.max(t.AnchorX-Math.min(...(t.X||[0])),t.Width-t.AnchorX+Math.max(...(t.X||[0]))):0));
   const fit=room/span, requested=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--size'));
   const scale=Math.min(requested,fit<1?fit:Math.floor(fit));
   document.querySelectorAll('[data-size]').forEach(b=>{
     b.disabled=+b.dataset.size>Math.max(1,Math.floor(fit));
     b.setAttribute('aria-pressed',String(+b.dataset.size===Math.max(1,scale)));
   });
-  const height=Math.max(44,...active.map(t=>t?Math.max(t.AnchorY-44,t.Height+44-t.AnchorY):0));
+  const height=Math.max(44,...bounds.map(t=>t?Math.max(t.AnchorY-44-Math.min(...(t.Y||[0])),t.Height+44-t.AnchorY+Math.max(...(t.Y||[0]))):0));
   actors.forEach((a,i)=>{
     const fx=clip.effects[pair[i]],t=fx?.stage;
     const frame=t?Number(t.Body[beat]):clip.sequence[beat];
+    a.style.visibility=Number.isNaN(frame)?'hidden':'visible';
     a.style.width=(72*scale)+'px';
-    a.parentElement.style.height=Math.max(215,2*height*scale)+'px';
+    a.parentElement.style.height=Math.max(tour>=0?350:215,2*height*scale)+'px';
     const extra=overlays[i],index=t?t.Light[beat]:'-';
     extra.hidden=index==='-';
     if(!extra.hidden){
@@ -194,23 +217,35 @@ function draw(){
       extra.style.left='calc(50% - '+t.AnchorX*scale+'px)';
       extra.style.top='calc(50% - '+(t.AnchorY-44)*scale+'px)';
     }
-    const url=clip.frames[pair[i]][frame];if(a.getAttribute('src')!==url)a.src=url;
+    const url=clip.frames[pair[i]][frame];if(url&&a.getAttribute('src')!==url)a.src=url;
     const extent=Math.max(0,a.parentElement.clientWidth-a.clientWidth);
     const distance=clip.key==='Dash'?[0,1,2,3,4,5,5.7,6][beat+1]-3:clip.key==='Cruise'?beat-3.5:clip.key==='Walk'?beat-7.5:0;
     const step=clip.key==='Walk'?Math.min(5,extent/15):Math.min(18,extent/7)*(pair[i]?1:clip.key==='Dash'?32/46:10/14);
-    a.style.transform='translateX('+Math.round(step*distance)+'px)';
+    const x=Math.round((t?.X?.[beat]||0)*scale),y=Math.round((t?.Y?.[beat]||0)*scale);
+    extra.style.transform='translate('+x+'px,'+y+'px)';
+    a.style.transform='translate('+(x+Math.round(step*distance))+'px,'+y+'px)';
   });
   $('counter').textContent=(focus&&tracks[0]?tracks[0].Width+' × '+tracks[0].Height+' px  ·  ':'')+pad(beat+1)+' / '+pad(clip.sequence.length)+' 拍　'+(beat*100)+' ms';
   [...$('timeline').children].forEach((b,i)=>b.setAttribute('aria-current',String(i===beat)));
 }
 function play(run){
   clearInterval(timer);
-  timer=run?setInterval(()=>{beat=(beat+1)%clip.sequence.length;draw()},100):0;
+  timer=run?setInterval(()=>{
+    if(tour>=0 && beat===clip.sequence.length-1){
+      if(clip.key==='Arrive'&&hold++<10)return;
+      if(clip.key==='Depart'&&tour===0)group=(group+1)%duos.length;
+      visit(clip.key==='Depart');return;
+    }
+    beat=(beat+1)%clip.sequence.length;draw();
+  },100):0;
   $('symbol').setAttribute('d',run?'M3 2h4v12H3zM9 2h4v12H9z':'M3 1l11 7-11 7z');
   $('play').querySelector('span').textContent=run?'暂停':'播放';
 }
 function seek(pos){play(false);beat=(pos+clip.sequence.length)%clip.sequence.length;draw()}
-function select(c){
+function select(c,inTour=false){
+  if(!inTour)tour=-1;
+  hold=0;
+  [...$('visits').querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tour)));
   clip=c;beat=0;
   document.querySelector(".stage").classList.toggle("ground",["Walk","Stand"].includes(c.key));
   $("timeline").classList.toggle("dense",c.sequence.length>28);
@@ -220,14 +255,14 @@ function select(c){
   [...$('actions').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(clips[i]===c)));
   const beats=c.effects[pair[0]]?.stage.Body.split('').map(Number) || c.sequence;
   $('timeline').replaceChildren(...beats.map((n,i)=>{
-    const b=document.createElement('button');b.textContent=n+1;
-    b.title='第 '+(i+1)+' 拍 · '+(i*100)+' ms · 第 '+(n+1)+' 帧';
+    const b=document.createElement('button');b.textContent=Number.isNaN(n)?'✦':n+1;
+    b.title='第 '+(i+1)+' 拍 · '+(i*100)+' ms · '+(Number.isNaN(n)?'仅特效':'第 '+(n+1)+' 帧');
     b.setAttribute('aria-label',b.title);b.onclick=()=>seek(i);return b;
   }));
   draw();play(true);
 }
 function updateNames(){
-  [...$('reel').children].slice(1).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===0?!focus:focus&&pair[0]===reel[i][1]&&clip.key===reel[i][2])));
+  [...$('reel').children].slice(1).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===0?!focus&&tour<0:focus&&pair[0]===reel[i][1]&&clip.key===reel[i][2])));
   names.forEach((el,i)=>{
     actors[i].alt=roster[pair[i]];
     el.previousElementSibling.textContent=roster[pair[i]];
@@ -271,7 +306,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(beat+(e.key==='ArrowLeft'?-1:1))}
 });
 window.addEventListener('resize',draw);
-select(clips.find(c=>c.key==='Idle')||clips[0]);
+tour=0;visit(true);
 </script>
 </body>
 </html>

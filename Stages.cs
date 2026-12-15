@@ -4,24 +4,32 @@ using System.Text.Json;
 // foot point measured from the upper left of the independent overlay, in physical pixels.
 sealed record Stage(int Width, int Height, int AnchorX, int AnchorY, string Body, string Light)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int[]? X { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int[]? Y { get; init; }
+    public Point Shift(int beat, bool flip) => new((flip ? -1 : 1) * (X?[beat] ?? 0), Y?[beat] ?? 0);
     public int Count => Light.Max() - '0' + 1;
     public Point Anchor(bool flip) => new(flip ? Width - AnchorX : AnchorX, AnchorY);
     public void Validate(Pose pose, string file)
     {
         if (Width <= 0 || Height <= 0 || AnchorX < 0 || AnchorX > Width || AnchorY < 0 || AnchorY > Height ||
             Body == null || Light == null || Body.Length != Animations.Info(pose).Beats.Length || Light.Length != Body.Length ||
-            Body.Any(c => c < '0' || c >= '0' + Sprites.Count) || Light.Any(c => c != '-' && !char.IsAsciiDigit(c)) || Count <= 0)
+            (X != null && X.Length != Body.Length) || (Y != null && Y.Length != Body.Length) ||
+            Body.Any(c => c != '-' && (c < '0' || c >= '0' + Sprites.Count)) ||
+            Light.Any(c => c != '-' && !char.IsAsciiDigit(c)) || Count <= 0)
             throw new InvalidDataException("特效锚点或持帧表有误 " + file);
     }
 }
 
-readonly record struct Drawing(Bitmap Body, Bitmap? Overlay, Point Anchor)
+readonly record struct Drawing(Bitmap Body, Bitmap? Overlay, Point Anchor, Point Shift = default)
 {
     public Rectangle Canvas(Point feet) => new(feet.X - Anchor.X, feet.Y - Anchor.Y, Overlay?.Width ?? 0, Overlay?.Height ?? 0);
 }
 
 static class Stages
 {
+    static readonly Bitmap empty = new(72, 88);
     sealed record Animation(Stage Track, Bitmap[] Right, Bitmap?[] Left);
     static readonly Dictionary<(int, Pose), Animation> library = new();
     static string Folder(int id, Pose p) => Path.Combine("Sprites", Roster.Keys[id], p.ToString());
@@ -54,15 +62,22 @@ static class Stages
         }
     }
 
+    public static int HorizontalReach(int id, Pose p)
+    {
+        if (!library.TryGetValue((id, p), out var a) || a.Track.X == null) return 0;
+        return a.Track.X.MaxBy(x => Math.Abs(x));
+    }
     public static Drawing Sample(int id, Pose p, int bodyIndex, double age, bool flip)
     {
         if (!library.TryGetValue((id, p), out var a))
             return new(Sprites.Frame(id, p, bodyIndex, flip), null, default);
         // Both tracks restart on the same beat for each ambient cycle.
         int beat = Animations.Beat(p, age);
-        var body = Sprites.Frame(id, p, a.Track.Body[beat] - '0', flip);
+        var shift = a.Track.Shift(beat, flip);
+        int cel = a.Track.Body[beat] - '0';
+        var body = cel < 0 ? empty : Sprites.Frame(id, p, cel, flip);
         int index = a.Track.Light[beat] - '0';
-        if (index < 0) return new(body, null, default);
+        if (index < 0) return new(body, null, default, shift);
         Bitmap image = a.Right[index];
         if (flip)
         {
@@ -74,7 +89,7 @@ static class Stages
             }
             image = a.Left[index]!;
         }
-        return new(body, image, a.Track.Anchor(flip));
+        return new(body, image, a.Track.Anchor(flip), shift);
     }
     public static void Export()
     {
@@ -86,7 +101,7 @@ static class Stages
             File.WriteAllText(Path.Combine(folder, "fx.json"), JsonSerializer.Serialize(stage, new JsonSerializerOptions { WriteIndented = true }));
             for (int j = 0; j < stage.Count; j++)
             {
-                using var b = StageArt.Paint(stage, id, j);
+                using var b = StageArt.Paint(stage, id, p, j);
                 b.Save(FxFile(folder, j), System.Drawing.Imaging.ImageFormat.Png);
             }
         }

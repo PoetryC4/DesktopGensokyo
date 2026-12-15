@@ -1,6 +1,6 @@
 // Export only. Coordinates are logical 2px cells relative to the figure centre.
 // All arcs, glints and silhouettes are rasterised once into held PNGs.
-static class StageArt
+static partial class StageArt
 {
     static Stage Track(int w, int h, int x, int y, string bodies, params int[] holds)
     {
@@ -22,9 +22,14 @@ static class StageArt
         [(8, Pose.Trick)] = Track(224, 220, 112, 154, "00111122", 3, 2, 2, 4, 2, 2, 3, 3),
         [(10, Pose.Trick)] = Track(252, 176, 80, 132, "00112222", 4, 3, 2, 1, 2, 3, 3, 3)
     };
-    public static Bitmap Paint(Stage stage, int id, int f)
+    public static Bitmap Paint(Stage stage, int id, Pose pose, int f)
     {
         var ink = new Ink(stage, f);
+        if (pose is Pose.Arrive or Pose.Depart)
+        {
+            ink.Visit(id, pose == Pose.Arrive);
+            return ink.Image;
+        }
         switch (id)
         {
             case 0: ink.Paper(); break;
@@ -47,7 +52,7 @@ static class StageArt
     static int R(double number) => (int)Math.Round(number);
     static double Cos(double angle) => Math.Cos(angle * Math.PI / 180);
     static double Sin(double angle) => Math.Sin(angle * Math.PI / 180);
-    sealed class Ink(Stage stage, int f)
+    sealed partial class Ink(Stage stage, int f)
     {
         public readonly Bitmap Image = new(stage.Width, stage.Height);
         void Dot(int x, int y, int rgb)
