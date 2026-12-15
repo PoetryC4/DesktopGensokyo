@@ -78,7 +78,6 @@ static class PixelArt
             Pose.Cruise => 1,
             Pose.Wave => -1,
             Pose.Nap => 1,
-            Pose.Special => m && f == 2 ? -2 : !m && f == 2 ? 1 : 0,
             Pose.Recover => N,
             _ => 0
         };
@@ -90,13 +89,13 @@ static class PixelArt
             Pose.Grab => 1,
             Pose.Swing => 1 - Math.Abs(N),
             Pose.Approach => 1,
-            Pose.Special => f == 1 ? 0 : 1,
             Pose.Hover => f == 1 ? 1 : 0,
             Pose.Dash => Rush ? 1 : 0,
             Pose.Treasure => 1,
             _ => 0
         };
-        int HeadY => Y + (p == Pose.Look ? f : p == Pose.Nap ? 1 : m && p == Pose.Trick && f == 1 ? 2 : 0);
+        bool Turned => Quiet || p is Pose.Cruise or Pose.Walk or Pose.Dash or Pose.Approach;
+        int HeadY => Turned ? (Quiet || p == Pose.Walk ? (f == 1 ? 1 : 0) : f == 2 ? 1 : 0) : Y + (p == Pose.Look ? f : p == Pose.Nap ? 1 : m && p == Pose.Trick && f == 1 ? 2 : 0);
         bool Blink => Quiet && f == 2 || p == Pose.Nap || p == Pose.Wave || p == Pose.Hover && f == 2 ||
             p == Pose.Rest && f == 2 || p == Pose.Land && f == 1 || m && p == Pose.Special && f == 2;
 
@@ -128,7 +127,20 @@ static class PixelArt
 
         void Eyes(int x, int y)
         {
-            // Anchor is the upper-left of the entire 36-cell head.
+            if (Turned)
+            {
+                // Move the cheek and bangs together, keeping both eyes on the face grid.
+                Art(x + 12, y + 13, m ? "ajJ" : "hhn", m ? "ajJ" : "hdn", m ? "ajp" : "nhp", m ? "jJp" : "nnp", m ? "Jop" : "Bop");
+                Art(x + 15, y + 13, "ssspddpss", "ssssppsss", "sssssssss", "sssssssss", "spsssssps");
+                for (int i = 0; i < 2; i++)
+                {
+                    int u = x + 15 + i * 6;
+                    if (Blink) Art(u, y + 13, "Sss", "sss", "sss", i == 0 ? "snn" : "nns", "Spp");
+                    else if (m) Art(u, y + 13, "XXn", "wMX", "wfX", "Wjm", "pww");
+                    else Art(u, y + 13, "XXn", "whX", "wnX", "Wlh", "pww");
+                }
+                return;
+            }
             if (Blink)
             {
                 Art(x + 13, y + 13, "Sss....ssS", "sss....sss", "nss....ssn", "snns..snns", "Spps..sppS");
@@ -266,7 +278,11 @@ static class PixelArt
         void Legs()
         {
             int a = Y + 31;
-            if (Sit)
+            if (p == Pose.Special)
+            {
+                Foot(15, a, 15, 40); Foot(20, a, 20, 40);
+            }
+            else if (Sit)
             {
                 int b = p == Pose.Land ? 39 : 40;
                 Foot(15, a - 2, 15 + N, b); Foot(20, a - 2, 21 - N, b);
@@ -564,16 +580,10 @@ static class PixelArt
                 Art(7, 29, "ff", "fmf", "fMf", "ff", "f");
             }
 
-            // A still profile has its own eyelids and loose arms. Keep the feet on the same row.
-            int lean = m ? 3 : 1;
-            ProfileHead(lean, nod, true);
-            int eyeX = lean + (m ? 18 : 20), eyeY = nod + (m ? 15 : 13);
-            if (Blink) Art(eyeX, eyeY, "Sss", "sss", "sss", "snn", "Spp");
-            else if (m) Art(eyeX, eyeY, "pss", "XXn", "GfX", "Wjm", "Spw");
-            else Art(eyeX, eyeY, "pss", "XXn", "Wlh", "wnX", "Spw");
+            if (m) WitchHead(); else ShrineHead();
             if (p == Pose.Stand)
             {
-                Arm(-1, 14, 29 + lift);
+                Arm(-1, 12, 29 + lift); Arm(1, 24, 29 + lift);
                 return;
             }
             if (p == Pose.Think)
@@ -601,82 +611,10 @@ static class PixelArt
             }
         }
 
-        // A new right-facing silhouette. Only whole baked frames are mirrored at runtime.
-        void ProfileHead(int x, int y, bool walking)
-        {
-            if (!m)
-            {
-                Art(x + 3, y,
-                    "....gCCCC........CCCg",
-                    "...WrRRRRCCrrrrCCRRrW",
-                    "...grRRRRRRrRRrRRRRrg",
-                    "...WrRRRRCddddddddCrW",
-                    "...grRRRddhhhhhhhhddg",
-                    "...WrRddhhhhhhhhhhhhd",
-                    "....gDhlhhhdhlhhhlhhhd",
-                    ".....dhhhllhhldlldhhlhd",
-                    ".....dhhhhhdhhlllhhhdhd",
-                    "....rdhhhhhdhhhhhhhdhhd",
-                    "...rrdhhhhhdhhhhhhndhhd",
-                    "..rrRnhhhhdndhhhhnSndhd",
-                    ".rrRnhhhhdnWgnhhdnpSnhn",
-                    "rRRrnhhhdnRrnnhdnXXnSn",
-                    ".WrnhhhdnnRrnsdspXlhs",
-                    "..nhhhdnnnRrnpsssGnXs",
-                    ".nhhhdnnnnRrnpsssWRhss",
-                    "..nddnnnnnWgSpsssSwws",
-                    "...nnnBnnnBBBoopssssp",
-                    "......BnnnBBBBoSppSo",
-                    "........nnBBBggggg");
-                Row(x + 17, y + 18, "o");
-                if (!walking)
-                {
-                    Art(x, y + 11 + N, ".gWrRRrrr", "gWrRRrr.", ".Rr");
-                    Art(x + 1, y + 16 - N, "..dhhhdn", ".dhdnnn", "dnnn");
-                }
-            }
-            else
-            {
-                Art(x + 5, y + 10,
-                    "......JJJajJJJjJJ",
-                    "....JjaaaaaaaaajjJJ",
-                    "...jaAaajAaaajAaaAaj",
-                    "..JjaAajJJaaajJaaaajJ",
-                    ".JajaajJjaaaajJjaajJ",
-                    ".JajaaJjjaajJXXnjJ",
-                    "JjaaaJjJjaajpXMjs",
-                    "JajaaJjjjaJssGfXs",
-                    "jaajaJjJaJsssWjmss",
-                    "JajajaJjJpsssSwws",
-                    "JaJajJjaJopsssssp",
-                    ".JJjaJaJ.JoSppSo",
-                    "..JJaJJ...goog");
-                Art(x + 11, y + 18, ".jaJ", "JAj", "hjJ", ".r", ".aj", "jJ");
-                if (!walking) Art(x, y + 17 + N, ".....JJjaaJ", "..JjaaAAj", "JjaajJJ", "JJJ");
-                Art(x - 2, y,
-                    "...............ffffffff",
-                    "............fffMMMMMMMMff",
-                    "..........ffMMMMmmmmmMMFFff",
-                    ".........fFMmmmmmmmmmmFFfFFff",
-                    "........fFMmmmmmmmmmmFFf.fffFf",
-                    ".......fFMmmmmmmmmmmFFf.....ff",
-                    "......fFFMMMMmmmmmmFFfff",
-                    "......fFJJTTTTTLLLTTTTJff",
-                    "...ffffTJLLaaLLLLLLLLTTJffff",
-                    "..fFFFFFMffffTTTTTTfffffFFFFff",
-                    ".fFMMmMMFFFFfffffffFFFFMMmmMFFff",
-                    "fFMmmMMFGGWwwwwwwwwwwGGFFFmmmMFFf",
-                    "fFMMFFGWwWGggggggggggGWwwGFFMMMFf",
-                    ".fFFGWgghhhh........hhhggWwGFFFFf",
-                    "..fWgghh...............hhggWWff");
-                Art(x + 4, y + 6, ".JJ......", "JaaJJ....JJJ", "JjAAaJJ.JaajJ", "JjaaajTTjaajJ", "JjajjTaTjjJJ", ".JJJ.TTJjJ", "....Jjj.JJ", "...JJJ");
-            }
-        }
         void Profile()
         {
             bool walk = p == Pose.Walk;
             int bob = walk ? (f == 1 ? 0 : 1) : f == 2 ? 1 : 0;
-            int lean = walk ? 1 : p == Pose.Dash ? 4 : p == Pose.Approach ? 2 : 3;
             if (walk)
             {
                 // Contact, passing foot, opposite contact. Both contacts touch the platform.
@@ -719,7 +657,7 @@ static class PixelArt
                 Art(14, b - 7, "..nBBgogg", "..gWgospp", "..pRWWRRWR", "..pRRRRYYR",
                     ".rRRRRRYYR", ".rRRRRRyr", "rRRRRRRRr", "rRRRRRRRr", "gWwwwwwwg");
             }
-            ProfileHead(lean, bob, walk);
+            if (m) WitchHead(); else ShrineHead();
             int hand = walk ? 19 + N * 4 : m ? 23 : 24;
             int h = (walk ? 28 : m ? 28 + N : 25 + N) + bob;
             if (!m)

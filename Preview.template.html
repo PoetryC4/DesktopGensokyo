@@ -75,6 +75,17 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 #actions{gap:5px}
 #actions button{min-height:30px;padding:5px 6px;gap:7px;font-size:13px}
 @media(max-width:580px){#castbar{flex-wrap:wrap}#castbar span{font-size:12px}#castbar button{padding:3px 9px}}
+#reel{display:flex;align-items:center;gap:5px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px;white-space:nowrap}
+#reel button{background:#302842;border:1px solid #49405c;padding:6px 12px;font-size:13px;color:#d8cde2}
+.tools button:disabled{opacity:.35;cursor:default}
+#reel button:hover{background:#51415c}
+#reel button[aria-pressed=true]{color:#ffdfaa;background:#50393a;border-color:#ce9f71}
+#reel span{font-size:12px;color:#f5ce8e;margin-right:6px}
+.stage.focus{grid-template-columns:1fr}
+.stage.focus .actor+.actor{display:none}
+.cel .overlay{position:absolute;max-width:none;pointer-events:none}
+.cel .overlay[hidden]{display:none}
+@media(max-width:585px){.stage.wide{grid-template-columns:1fr;gap:16px}}
 </style>
 </head>
 <body>
@@ -86,10 +97,11 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 <path fill="#f57e80" d="M4 9h40v4H4zM9 13h6v26H9zM33 13h6v26h-6zM4 20h40v4H4z"/>
 <path fill="#ffdab3" d="M12 27h4v4h-4zM16 29h4v4h-4zM20 31h8v4h-8zM28 29h4v4h-4zM32 27h4v4h-4z"/>
 </svg><div><h1>桌上幻想乡</h1><p class="sub">红魔乡　/　十一人动作绘卷</p></div>
-</div><div class="status">TH06　·　离线预览　·　72 × 88 px</div>
+</div><div class="status">TH06　·　离线预览　·　人物 72 × 88 px</div>
 </header>
 <div id="castbar"><div><button id="left" aria-pressed="true">更换左侧</button> <button id="right" aria-pressed="false">更换右侧</button></div><span>选择头像替换角色，点击已上场的另一位可交换位置</span></div>
 <nav id="cast" aria-label="角色名册"></nav>
+<nav id="reel" aria-label="特效点播"><span>特效点播</span></nav>
 <div class="layout">
 <section class="viewer" aria-label="动作播放器">
 <div class="topline"><div class="clip-title"><h2 id="title"></h2><small id="key"></small></div>
@@ -130,28 +142,65 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 </div></section>
 <aside><div class="sidehead"><h2>动作目录</h2><small id="count"></small></div>
 <nav id="actions" aria-label="选择动作"></nav>
-<p class="note">点选两位角色，同步比较动作。侧飞、散步和冲刺按比例演示位移。</p>
+<p class="note">点选特效可单独观看，再选头像回到双人对照。较大的特效会按可用空间等比显示。</p>
 </aside>
 </div>
 <footer><span><kbd>空格</kbd> 播放 / 暂停　　 <kbd>←</kbd> <kbd>→</kbd> 逐拍查看</span><span>点击时间轴可停在指定的一拍</span></footer>
 </main>
 <script>
 const clips = __CLIPS__, roster = __ROSTER__;
-const pair=[2,5]; let slot=0;
+const pair=[1,8]; let slot=0,focus=false;
 const $=id=>document.getElementById(id);
 const actors=[...document.querySelectorAll('.actor img')],names=[...document.querySelectorAll('.action')];
 const pad=n=>String(n).padStart(2,'0');
 let clip,beat=0,timer=0;
+const stage=document.querySelector('.stage');
+const overlays=actors.map(a=>{const img=document.createElement('img');img.className='overlay';img.hidden=true;img.alt='';a.after(img);return img});
+const reel=[['双人对照'],['八卦炉',1,'Special'],['红晶爆裂',10,'Trick'],['银色花',8,'Trick'],['御币祓除',0,'Special'],['冰晶回旋',4,'Skill'],['七曜轮盘',7,'Special'],['彩光莲华',5,'Treasure']];
+function focusMode(on) {
+  focus=on;stage.classList.toggle('focus',focus);
+}
+reel.forEach(([title,k,key],i)=>{
+  const b=document.createElement('button');b.textContent=title;
+  b.onclick=()=>{
+    focusMode(i!==0);
+    if(i){if(pair[1]===k)pair.reverse();else pair[0]=k;select(clips.find(c=>c.key===key))}
+    else select(clip);
+  };$('reel').append(b);
+});
 function draw(){
-  const frame=clip.sequence[beat];
+  const tracks=pair.map(k=>clip.effects[k]?.stage);
+  const active=focus?tracks.slice(0,1):tracks;
+  stage.classList.toggle('wide',active.some(Boolean));
+  const room=actors[0].parentElement.clientWidth;
+  const span=Math.max(72,...active.map(t=>t?2*Math.max(t.AnchorX,t.Width-t.AnchorX):0));
+  const fit=room/span, requested=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--size'));
+  const scale=Math.min(requested,fit<1?fit:Math.floor(fit));
+  document.querySelectorAll('[data-size]').forEach(b=>{
+    b.disabled=+b.dataset.size>Math.max(1,Math.floor(fit));
+    b.setAttribute('aria-pressed',String(+b.dataset.size===Math.max(1,scale)));
+  });
+  const height=Math.max(44,...active.map(t=>t?Math.max(t.AnchorY-44,t.Height+44-t.AnchorY):0));
   actors.forEach((a,i)=>{
+    const fx=clip.effects[pair[i]],t=fx?.stage;
+    const frame=t?Number(t.Body[beat]):clip.sequence[beat];
+    a.style.width=(72*scale)+'px';
+    a.parentElement.style.height=Math.max(215,2*height*scale)+'px';
+    const extra=overlays[i],index=t?t.Light[beat]:'-';
+    extra.hidden=index==='-';
+    if(!extra.hidden){
+      const u=fx.layers[Number(index)];if(extra.getAttribute('src')!==u)extra.src=u;
+      extra.style.width=t.Width*scale+'px';
+      extra.style.left='calc(50% - '+t.AnchorX*scale+'px)';
+      extra.style.top='calc(50% - '+(t.AnchorY-44)*scale+'px)';
+    }
     const url=clip.frames[pair[i]][frame];if(a.getAttribute('src')!==url)a.src=url;
     const extent=Math.max(0,a.parentElement.clientWidth-a.clientWidth);
     const distance=clip.key==='Dash'?[0,1,2,3,4,5,5.7,6][beat+1]-3:clip.key==='Cruise'?beat-3.5:clip.key==='Walk'?beat-7.5:0;
     const step=clip.key==='Walk'?Math.min(5,extent/15):Math.min(18,extent/7)*(pair[i]?1:clip.key==='Dash'?32/46:10/14);
     a.style.transform='translateX('+Math.round(step*distance)+'px)';
   });
-  $('counter').textContent=pad(beat+1)+' / '+pad(clip.sequence.length)+' 拍　'+(beat*100)+' ms';
+  $('counter').textContent=(focus&&tracks[0]?tracks[0].Width+' × '+tracks[0].Height+' px  ·  ':'')+pad(beat+1)+' / '+pad(clip.sequence.length)+' 拍　'+(beat*100)+' ms';
   [...$('timeline').children].forEach((b,i)=>b.setAttribute('aria-current',String(i===beat)));
 }
 function play(run){
@@ -169,7 +218,8 @@ function select(c){
   $('length').textContent=(c.sequence.length*100)+' ms';
   updateNames();
   [...$('actions').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(clips[i]===c)));
-  $('timeline').replaceChildren(...c.sequence.map((n,i)=>{
+  const beats=c.effects[pair[0]]?.stage.Body.split('').map(Number) || c.sequence;
+  $('timeline').replaceChildren(...beats.map((n,i)=>{
     const b=document.createElement('button');b.textContent=n+1;
     b.title='第 '+(i+1)+' 拍 · '+(i*100)+' ms · 第 '+(n+1)+' 帧';
     b.setAttribute('aria-label',b.title);b.onclick=()=>seek(i);return b;
@@ -177,6 +227,7 @@ function select(c){
   draw();play(true);
 }
 function updateNames(){
+  [...$('reel').children].slice(1).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===0?!focus:focus&&pair[0]===reel[i][1]&&clip.key===reel[i][2])));
   names.forEach((el,i)=>{
     actors[i].alt=roster[pair[i]];
     el.previousElementSibling.textContent=roster[pair[i]];
@@ -198,8 +249,9 @@ roster.forEach((name,i)=>{
   pic.src=clips.find(c=>c.key==='Idle').frames[i][0];pic.alt='';
   b.append(pic,name);
   b.onclick=()=>{
+    focusMode(false);
     if(pair[1-slot]===i)pair.reverse();else pair[slot]=i;
-    updateNames();draw();setSlot(1-slot);
+    select(clip);setSlot(1-slot);
   };
   $('cast').append(b);
 });
@@ -210,7 +262,7 @@ clips.forEach((c,i)=>{
 $('count').textContent=clips.length+' 组';
 document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{
   document.documentElement.style.setProperty('--size',b.dataset.size);
-  document.querySelectorAll('[data-size]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw();
+  draw();
 });
 $('play').onclick=()=>play(!timer);$('prev').onclick=()=>seek(beat-1);$('next').onclick=()=>seek(beat+1);
 document.addEventListener('keydown',e=>{
@@ -218,6 +270,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)play(!timer)}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(beat+(e.key==='ArrowLeft'?-1:1))}
 });
+window.addEventListener('resize',draw);
 select(clips.find(c=>c.key==='Idle')||clips[0]);
 </script>
 </body>

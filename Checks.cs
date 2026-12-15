@@ -13,6 +13,7 @@ static class Checks
         try
         {
             Climate.Check(Check);
+            StageChecks(Check);
             Edge a = new(11, 100, 500, 220);
             var parts = Desktop.Clip(a, [new Rectangle(210, 100, 90, 180)]).ToArray();
             Check(parts.Length == 2 && !parts.Any(e => e.Holds(240)), "overlap");
@@ -309,6 +310,81 @@ static class Checks
         catch (Exception e) { log.Add(e.ToString()); return 1; }
         finally { File.WriteAllLines("checks.log", log); }
     }
+    static void StageChecks(Action<bool, string> check)
+    {
+        foreach (var ((id, pose), stage) in StageArt.Tracks)
+        {
+            HashSet<Bitmap> seen = [];
+            bool outgrown = false;
+            for (int i = 0; i < stage.Light.Length; i++)
+            {
+                var right = Stages.Sample(id, pose, 0, i * .1, false);
+                var left = Stages.Sample(id, pose, 0, i * .1, true);
+                if (right.Body.Size != new Size(72, 88) || left.Body.Size != right.Body.Size) throw new Exception("body resized");
+                if (stage.Light[i] == '-')
+                {
+                    if (right.Overlay != null || left.Overlay != null) throw new Exception("effect lingered");
+                    continue;
+                }
+                var a = right.Overlay!; var b = left.Overlay!;
+                if (!seen.Add(a)) continue;
+                var feet = new Point(813, 491);
+                var rc = right.Canvas(feet); var lc = left.Canvas(feet);
+                if (rc.Left + lc.Right != 2 * feet.X || rc.Top != lc.Top || rc.Top + right.Anchor.Y != feet.Y)
+                    throw new Exception("misaligned effect " + id);
+                for (int y = 0; y < a.Height; y += 2) for (int x = 0; x < a.Width; x += 2)
+                {
+                    int value = a.GetPixel(x, y).ToArgb();
+                    if (value != b.GetPixel(b.Width - 1 - x, y).ToArgb()) throw new Exception("bad mirror");
+                    if ((value >>> 24) == 0) continue;
+                    if (x == 0 || y == 0 || x >= a.Width - 2 || y >= a.Height - 2) throw new Exception($"cropped art {id} beat {i} at {x},{y}");
+                    if (Math.Abs(x - right.Anchor.X) > 36 || y < right.Anchor.Y - 88 || y >= right.Anchor.Y) outgrown = true;
+                }
+            }
+            check(outgrown && seen.Count == stage.Count, "wide cels and reflected anchors " + Roster.Keys[id]);
+        }
+        using (var source = new Bitmap(72, 88))
+        using (var target = new Bitmap(112, 136))
+        {
+            source.SetResolution(144, 144); target.SetResolution(96, 96);
+            source.SetPixel(71, 87, Color.Coral);
+            using (var g = Graphics.FromImage(target)) Glass.PaintPixels(g, source, new(8, 10));
+            check(target.GetPixel(79, 97).ToArgb() == Color.Coral.ToArgb(), "144 to 96 DPI pixels stay on grid");
+        }
+
+        using var actor = new Pet(1);
+        actor.Spawn([]); actor.Show();
+        var area = actor.ScreenArea;
+        actor.B.X = area.Left + area.Width / 2; actor.B.Y = area.Top + area.Height / 2;
+        actor.UpdatePet([], 0, 0, false, true, Pose.Idle);
+        var original = actor.Bounds;
+        foreach (int side in new[] { -1, 1 })
+        {
+            actor.B.Direction = side;
+            actor.Perform(Pose.Special);
+            for (int beat = 0; beat < 21; beat++)
+            {
+                actor.UpdatePet([], 0, .1, false, true, null);
+                if (actor.Bounds != original) throw new Exception("figure moved during wide effect");
+                if (beat == 9)
+                {
+                    var anchor = StageArt.Tracks[(1, Pose.Special)].Anchor(side < 0);
+                    check(actor.Light is { Visible: true, ClickThrough: true } layer &&
+                        layer.Left + anchor.X == actor.Left + 36 && layer.Top + anchor.Y == actor.Bottom, "matching live foot anchors " + side);
+                }
+            }
+            check(actor.Light?.Visible == false, "end hides layer " + side);
+        }
+        actor.B.X = area.Right - 36; actor.B.Y = area.Top + 88;
+        actor.UpdatePet([], 1, 0, false, true, Pose.Special);
+        check(actor.Light!.Right == area.Right && actor.Light.Top == area.Top && actor.Right == area.Right, "crop at work area");
+        actor.Hide();
+        check(!actor.Light.Visible, "hide also hides effect");
+        actor.Show(); actor.UpdatePet([], 1, 0, false, true, Pose.Special);
+        actor.F.Hold(false); actor.UpdatePet([], 0, 0, false, true, null);
+        check(!actor.Light.Visible, "grab cancels effect");
+    }
+
     static void SocialChecks(Rectangle area, Edge floor, Action<bool, string> check)
     {
         int approached = 0, seated = 0, walkedOver = 0, met = 0;

@@ -11,7 +11,7 @@ static class Program
         if (args.Contains("--export")) { Sprites.Export(); return 0; }
         if (args.Contains("--fixture")) { Checks.Fixture(); return 0; }
         try { Sprites.Load(); }
-        catch (Exception e) when (e is IOException or ArgumentException or InvalidDataException)
+        catch (Exception e) when (e is IOException or ArgumentException or InvalidDataException or System.Text.Json.JsonException)
         {
             if (args.Contains("--test")) throw;
             MessageBox.Show("无法加载角色帧图，请检查 Sprites 文件夹。\n" + e.Message, "桌上幻想乡", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -26,6 +26,12 @@ static class Program
 
 class Glass : Form
 {
+    // A PNG exported at 150% desktop scaling can carry 144 DPI. Explicit pixel
+    // rectangles keep both layers on the same grid on any monitor.
+    internal static void PaintPixels(Graphics g, Bitmap source, Point offset)
+    {
+        g.DrawImage(source, new Rectangle(offset, source.Size), 0, 0, source.Width, source.Height, GraphicsUnit.Pixel);
+    }
     public Glass()
     {
         AutoScaleMode = AutoScaleMode.None;
@@ -74,6 +80,7 @@ class Pet : Glass
     bool held, dragged;
     double vx, vy;
     Bitmap? frame;
+    internal LightWindow? Light { get; private set; }
     Rectangle Area => Screen.FromPoint(new((int)B.X, (int)B.Y - 1)).WorkingArea;
     public Rectangle ScreenArea => Area;
     public Pet(int id)
@@ -140,18 +147,33 @@ class Pet : Glass
             if (!travel || render) F.Tick(lines, Area, travel ? 1.0 / fps : elapsed, friend, busy);
         }
         if (!render) return;
-        Draw(held || Leaving ? null : preview, preview.HasValue ? Animations.Frame(preview.Value, now % Animations.Duration(preview.Value)) : 0);
+        Draw(held || Leaving ? null : preview, now);
     }
-    void Draw(Pose? preview = null, int index = 0)
+    void Draw(Pose? preview = null, double previewTime = 0)
     {
-        var next = Sprites.Frame(kind, preview ?? F.State, preview.HasValue ? index : F.Frame, B.Direction < 0);
-        if (frame != next) { frame = next; Invalidate(); }
+        var pose = preview ?? F.State;
+        double age = preview.HasValue ? previewTime % Animations.Duration(pose) : F.Age;
+        var drawing = Stages.Sample(kind, pose, preview.HasValue ? Animations.Frame(pose, age) : F.Frame, age, B.Direction < 0);
+        if (frame != drawing.Body) { frame = drawing.Body; Invalidate(); }
         int x = 2 * (int)Math.Round(B.X / 2);
         int y = B.Ground?.Y ?? 2 * (int)Math.Round(B.Y / 2);
         Bounds = new(x - 36, y - 88, 72, 88);
+        if (drawing.Overlay != null && Visible)
+            (Light ??= new LightWindow()).Display(this, drawing, new(x, y), Area);
+        else if (Light?.Visible == true) Light.Hide();
+    }
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        if (!Visible) Light?.Hide();
+        base.OnVisibleChanged(e);
+    }
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) Light?.Dispose();
+        base.Dispose(disposing);
     }
     protected override void OnPaint(PaintEventArgs e)
     {
-        if (frame != null) e.Graphics.DrawImageUnscaled(frame, 0, 0);
+        if (frame != null) PaintPixels(e.Graphics, frame, Point.Empty);
     }
 }

@@ -74,6 +74,7 @@ static class Sprites
             if (png.Width != 72 || png.Height != 88) throw new InvalidDataException(name + " expected 72 × 88");
             frames.Add((k, pose, f, false), new Bitmap(png));
         }
+        Stages.Load();
     }
     public static void Export()
     {
@@ -84,6 +85,7 @@ static class Sprites
             using var cel = Effects.Paint(k, pose, f);
             cel.Save(file, System.Drawing.Imaging.ImageFormat.Png);
         }
+        Stages.Export();
     }
     public static void Preview()
     {
@@ -95,6 +97,7 @@ static class Sprites
                 key = p.ToString(),
                 label = info.Name,
                 names = Roster.Ids.Select(k => Roster.Title(k, p)),
+                effects = Roster.Ids.Select(k => Stages.Preview(k, p)),
                 frames = Enumerable.Range(0, Roster.Count).Select(k => Enumerable.Range(0, Count).Select(f =>
                     "data:image/png;base64," + Convert.ToBase64String(File.ReadAllBytes(PathOf(k, p, f))))),
                 sequence = info.Beats.Select(c => c - '0')
