@@ -226,7 +226,7 @@ static class PixelArt
 
         void Hat()
         {
-            // A full-width floppy crown, scalloped lace and a honey-coloured bow.
+            // A full-width floppy crown with a white hatband and bow.
             int left = Math.Clamp(X, -1, 1);
             int top = p == Pose.Trick ? new[] { 1, 0, 0 }[f] : HeadY;
             if (p == Pose.Trick && f == 1) left = 0;
@@ -238,9 +238,9 @@ static class PixelArt
                 "........fFMmmmmmmmmmmFFf.fffFf",
                 ".......fFMmmmmmmmmmmFFf.....ff",
                 "......fFFMMMMmmmmmmFFfff",
-                "......fFJJTTTTTLLLTTTTJff",
-                "...ffffTJLLaaLLLLLLLLTTJffff",
-                "..fFFFFFMffffTTTTTTfffffFFFFff",
+                "......fFgWWwwwwwwwwwwwWff",
+                "...ffffgWWwwwwwwwwwWWWWgffff",
+                "..fFFFFFMffffggggggfffffFFFFff",
                 ".fFMMmMMFFFFfffffffFFFFMMmmMFFff",
                 "fFMmmMMFGGWwwwwwwwwwwGGFFFmmmMFFf",
                 "fFMMFFGWwWGggggggggggGWwwGFFMMMFf",
@@ -248,14 +248,14 @@ static class PixelArt
                 "..fWgghh...............hhggWWff",
                 "...ff......................ff");
             Art(4 + left, top + 5,
-                ".JJ............",
-                "JaaJJ....JJJ...",
-                "JjAAaJJ.JaajJ..",
-                "JjaaajTTjaajJ..",
-                "JjajjTaTjjJJ...",
-                ".JJJ.TTJjJ.....",
-                "....Jjj.JJ.....",
-                "...JJJ.........");
+                ".gg............",
+                "gwwgg....ggg...",
+                "gWwwwgg.gwwWg..",
+                "gWwwwWGGWwwWg..",
+                "gWwWWGwGWWgg...",
+                ".ggg.GGgWg.....",
+                "....gWW.gg.....",
+                "...ggg.........");
         }
 
 

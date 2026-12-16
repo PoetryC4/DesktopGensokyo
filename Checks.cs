@@ -225,6 +225,7 @@ static class Checks
             }
             Check(Animations.Poses.Count() == 31 && Roster.Count == 31 && totalCels == 2887, "2887 cels");
             SpringChecks(Check);
+            CostumeChecks(Check);
             foreach (var k in Roster.Ids)
             {
                 var visitor = new Flight(k);
@@ -410,6 +411,41 @@ static class Checks
             }
             check(social>1680 && near>150,$"six visitors {area.Width}: {social}/2000 edges, {near} near");
         }
+    }
+
+    static void CostumeChecks(Action<bool,string> check)
+    {
+        // Read the actual exported cels in logical (2 x 2) pixels.
+        static int Rgb(Bitmap b,int x,int y) => b.GetPixel(2*x,2*y).ToArgb() & 0xffffff;
+        static int Count(Bitmap b,int rgb,int top,int bottom,int left=0,int right=36)
+        {
+            int count=0;
+            for(int y=top;y<bottom;y++) for(int x=left;x<right;x++)
+                if(Rgb(b,x,y)==rgb) count++;
+            return count;
+        }
+        int eirin=Roster.Find("Eirin"), mokou=Roster.Find("Mokou");
+        foreach (var p in new[]{Pose.Idle,Pose.Stand,Pose.Cruise,Pose.Walk,Pose.Grab,Pose.Rest})
+        {
+            for(int f=0;f<Sprites.CelCount(eirin,p);f++)
+            {
+                var b=Sprites.Frame(eirin,p,f,false);
+                check(Count(b,0x283e90,0,12)>30 && Count(b,0xf53a45,0,12)>=16 &&
+                    Count(b,0xffffff,0,12)>=4, $"navy cap, cross and stars {p} {f}");
+                b=Sprites.Frame(mokou,p,f,false);
+                int seals=0;
+                for(int y=28;y<40;y++) for(int x=6;x<30;x++)
+                    if(Rgb(b,x,y) is 0xa02038 or 0xf53a45 &&
+                        Rgb(b,x-1,y)==0xffffff && Rgb(b,x+1,y)==0xffffff) seals++;
+                check(seals >= 2, $"red marks on white seals {p} {f}");
+            }
+        }
+        var outfit=Sprites.Frame(eirin,Pose.Stand,0,false);
+        check(Count(outfit,0xd43148,21,27,10,18)>4 && Count(outfit,0x283e90,21,27,18,26)>4 &&
+              Count(outfit,0x283e90,28,33,9,18)>4 && Count(outfit,0xd43148,28,33,18,27)>4,
+              "Eirin reverses colors at waist");
+        foreach (var (key,color) in new[]{("Lunasa",0xf53a45),("Merlin",0x387cd0),("Lyrica",0x3fcc79)})
+            check(Count(Sprites.Frame(Roster.Find(key),Pose.Idle,0,false),color,0,6)>=4,key+" hat emblem");
     }
 
     static void SpringChecks(Action<bool,string> check)

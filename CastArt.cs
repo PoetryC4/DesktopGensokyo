@@ -7,34 +7,34 @@ static partial class CastArt
     // H h d D = hair; C c v V = clothing; A a j = accent; I i = eye.
     static readonly int[][] dyes = [
         [0xfff6bf,0xffda65,0xed983b,0x995337, 0x625979,0x3c3955,0x302b46,0x201f37, 0xff9189,0xec4147,0x962039,0xe45045,0x852339],
-        [0xe0fda3,0x95df68,0x41ae6d,0x236472, 0x86acff,0x4d72c7,0x39509c,0x333272, 0xfff6ac,0xffd14c,0xb1693b,0x6cce76,0x2c7361],
+        [0xe0fda3,0x95df68,0x41ae6d,0x236472, 0x86acff,0x4d72c7,0x39509c,0x333272, 0xfff6ac,0xffd14c,0xb1693b,0x68befc,0x30488e],
         [0xcafaff,0x79dafa,0x4f9be4,0x3a539e, 0x7ccefb,0x358ee5,0x4164c3,0x23397d, 0x9ca4ff,0x4559cd,0x283482,0x52cafd,0x2860ba],
-        [0xffb693,0xf9654b,0xc63d40,0x7a233d, 0x84db8d,0x30a471,0x217565,0x193d4e, 0xfffabe,0xffd459,0xc88142,0x48c48d,0x235971],
+        [0xffb693,0xf9654b,0xc63d40,0x7a233d, 0x97d48a,0x469459,0x26644c,0x193d3d, 0xfffabe,0xffd459,0xc88142,0x60b7ef,0x275382],
         [0xffb38f,0xe64d55,0xb13051,0x6b233e, 0x7c6981,0x494360,0x35314a,0x241d36, 0xff9782,0xd13852,0x912442,0xe85870,0x8d2649],
         [0xffd1ff,0xc289e8,0x8b61c6,0x513e88, 0xffeeff,0xecd4fc,0xc6a2e7,0x7a569e, 0xff9fc8,0xda4b84,0x933965,0xae65cf,0x5a3382],
         [0xf7ffff,0xcbd2ef,0x93a0c8,0x4d5880, 0x8b9dee,0x545aae,0x403e85,0x2a295a, 0xb5ffe8,0x35c395,0x137171,0x5ccdfa,0x36519f],
-        [0xd8e8ff,0x9eaff6,0x7079cc,0x3c4188, 0xfff7f4,0xffcddb,0xe798b8,0x9c506c, 0xff949c,0xe73c53,0x901843,0xf54158,0x952552],
+        [0xd8e8ff,0x9eaff6,0x7079cc,0x3c4188, 0xffffff,0xfff5f8,0xf6c9d9,0x9c627e, 0xff949c,0xe73c53,0x901843,0xf54158,0x952552],
         [0xfff5ac,0xffd352,0xee983c,0xa34a39, 0xff907b,0xf24c48,0xc82a44,0x852040, 0xfffdba,0xffd442,0xb46640,0xf53955,0x982150],
-        [0xfff1ff,0xcebdff,0x9986dc,0x554587, 0xadb1fa,0x6466ba,0x444a99,0x292d6a, 0xe5fffa,0x93e1ed,0x5282be,0xb798fb,0x61429f],
-        [0xe8ae77,0x9c5939,0x693640,0x391d30, 0xff8e71,0xe64644,0x9f283e,0x621635, 0x86eeaf,0x32a06b,0x125457,0xffc74d,0x8a3f22],
+        [0xffefff,0xe2c8ff,0xb9a1e2,0x735591, 0xadb1fa,0x6466ba,0x444a99,0x292d6a, 0xe5fffa,0x93e1ed,0x5282be,0x789ae8,0x4f509e],
+        [0xe8ae77,0x9c5939,0x693640,0x391d30, 0xff8e71,0xe64644,0x9f283e,0x621635, 0x86eeaf,0x32a06b,0x125457,0xa5694b,0x602f2f],
         [0xfffac6,0xffda6d,0xe89c42,0xa65336, 0x91d4ff,0x5383df,0x3752aa,0x2c336e, 0xffafb6,0xea475b,0x8f214b,0x78cdff,0x3b57b0],
         [0xffffbf,0xffdc70,0xeda44a,0xa86441, 0xffffff,0xfff4f1,0xded8f7,0x877eb3, 0xfcb8c3,0xef6681,0x9d3552,0x83d8ed,0x417dab],
-        [0xfff8bc,0xefc568,0xbf7b3d,0x774239, 0x65678e,0x33344f,0x28243f,0x1b162d, 0xffb283,0xe96054,0x962d44,0xdb9370,0x963142],
-        [0xfffeff,0xe5e3f6,0xb0adcc,0x645684, 0xffffff,0xffedf4,0xe9b2d2,0x935d91, 0x92f4ff,0x479fec,0x355393,0x80daff,0x4363b9],
-        [0xffca8c,0xc37346,0x8c403c,0x51293d, 0xff958b,0xe54a5a,0xaa2d4c,0x741e3e, 0xfcfdab,0xf5b638,0xaa5426,0xcd87db,0x6c4097],
+        [0xfff8bc,0xefc568,0xbf7b3d,0x774239, 0x65678e,0x33344f,0x28243f,0x1b162d, 0xffb283,0xe96054,0x962d44,0xfbc84c,0x90551d],
+        [0xf8faff,0xb9ccf6,0x859aca,0x545a96, 0xfffaff,0xffe5ef,0xf3b6d3,0x935d91, 0x92f4ff,0x387cd0,0x324098,0x80daff,0x4363b9],
+        [0xffe8c8,0xe9b788,0xbf795c,0x834439, 0xff958b,0xe54a5a,0xaa2d4c,0x741e3e, 0xa5ff98,0x3fcc79,0x197153,0xa57052,0x62372e],
         [0xffffff,0xe2efff,0x9caec5,0x556280, 0x7ee9c7,0x32a284,0x266965,0x15394c, 0x7e7893,0x3e3857,0x201f3a,0x60e6ba,0x377765],
         [0xffecfa,0xffb3d7,0xe685b4,0x944e83, 0xc2e8ff,0x92b2f1,0x5f75c3,0x414385, 0xffc9df,0xef6aa3,0x993a7a,0xf288b6,0x96417b],
-        [0xfff9c5,0xffde78,0xec9e40,0x995039, 0xf4f1fe,0xe0dcf3,0x9fa7db,0x4c518d, 0x748bed,0x435bb5,0x2f326e,0xffc44a,0xb26c32],
+        [0xfff9c5,0xffde78,0xec9e40,0x995039, 0xffffff,0xfff7ff,0xdcd5f1,0x605691, 0x748bed,0x3649a6,0x252765,0xffc44a,0xb26c32],
         [0xfffaca,0xffdb77,0xd99445,0x975337, 0xd0a3f2,0x9657be,0x633687,0x412969, 0xffb7cf,0xdc487a,0x96244d,0xd896ee,0x783690],
-        [0xffe490,0xffad48,0xe17129,0x8b3432, 0xe5bafb,0x9665c0,0x5f438e,0x38244e, 0xff9c99,0xe04045,0x84274d,0xffad35,0x953527],
-        [0xc9ffa1,0x65cd77,0x349165,0x175054, 0x7494b2,0x3b446a,0x282c4b,0x191931, 0xffb487,0xe84045,0x78244a,0x91e472,0x367356],
-        [0xffdbed,0xff9dc6,0xce659e,0x7f3468, 0xb36ca8,0x783e85,0x502d68,0x352343, 0xffdd7d,0xff914a,0xab433a,0xff8bb2,0xa03955],
-        [0xf8ffff,0xbdd7f5,0x7294d5,0x425487, 0x82c3ed,0x456bc0,0x343f89,0x252957, 0xff9393,0xe44851,0x8f2851,0x75aaff,0x4657a7],
+        [0xffdaa0,0xf09757,0xc15839,0x803036, 0xe5bafb,0x9665c0,0x5f438e,0x38244e, 0xff9c99,0xe04045,0x84274d,0xe58642,0x8f442e],
+        [0x9dfadd,0x40b9a4,0x237887,0x1d3651, 0x555372,0x323451,0x24243c,0x191931, 0xffb487,0xe84045,0x78244a,0x66dbc9,0x24546c],
+        [0xffd8e1,0xf89ab9,0xc85b89,0x7f3468, 0xc76a80,0x933955,0x67253e,0x391a36, 0xffeaf8,0xffbadb,0x973f72,0x7a5a72,0x38233f],
+        [0xf8ffff,0xcfe0fd,0x8b9ed8,0x50548a, 0x6784de,0x384ba4,0x302d76,0x201e50, 0xff9393,0xe44851,0x8f2851,0xcf505c,0x82253d],
         [0x98829b,0x52425e,0x362c45,0x201825, 0xfff6fa,0xffb5c9,0xd56f9e,0x763855, 0xffd996,0xff9237,0xae4338,0xff767c,0x9c2b4d],
-        [0xfce1ff,0xc0a3f3,0x876bcb,0x4a3978, 0xa1a9da,0x424777,0x2e2958,0x1b1937, 0xffa6ac,0xe24260,0x8f2249,0xff535e,0xaf153b],
-        [0xffffff,0xdbeafa,0x98b2d8,0x475786, 0x91acfe,0x4361b5,0x304180,0x25275d, 0xffaeac,0xd9455f,0x812449,0x8caaff,0x374497],
-        [0x9785ab,0x483a63,0x302341,0x1e1733, 0xffe1f6,0xfb91bd,0xd14780,0x792b5d, 0xff8976,0xd7354e,0x771d43,0xd76d9b,0x822c63],
-        [0xffffff,0xece6ff,0xb6b6e6,0x565887, 0xff939b,0xd64b51,0x9f2f47,0x641e3c, 0xfff9fb,0xe1deff,0x8388c1,0xff5e46,0xac2e37]
+        [0xfce1ff,0xc0a3f3,0x876bcb,0x4a3978, 0x767598,0x393550,0x292543,0x19172e, 0xffa6ac,0xe24260,0x8f2249,0xff535e,0xaf153b],
+        [0xffffff,0xe8efff,0xadbada,0x57648d, 0x617bde,0x283e90,0x192764,0x121539, 0xff686a,0xd43148,0x831933,0x75708a,0x342a49],
+        [0x85779d,0x403553,0x302341,0x1e1733, 0xffe1f6,0xfb91bd,0xd14780,0x792b5d, 0xec5360,0xa7213f,0x631831,0xb47b64,0x572f42],
+        [0xffffff,0xece6ff,0xb6b6e6,0x565887, 0xee5050,0xc8223e,0x971631,0x581932, 0xfff9fb,0xe1deff,0x8388c1,0xff5e46,0xac2e37]
     ];
 
     public static Bitmap Paint(int id, Pose p, int f) =>
@@ -124,7 +124,12 @@ static partial class CastArt
             int flap = Still ? -Settle : N * (Grab || Air ? 3 : 1);
             for (int side = 0; side < (Side ? 1 : 2); ++side)
             {
-                void W(int u, int v, char ink) => Dot(side == 0 ? u : 35 - u, v + Offset, ink);
+                void W(int u, int v, char ink)
+                {
+                    if (who==Dai) ink = ink switch { 'b'=>'a','u'=>'Y',_=>ink };
+                    if (who==Remilia) ink = ink switch { 'P'=>'w','z'=>'W',_=>ink };
+                    Dot(side == 0 ? u : 35 - u, v + Offset, ink);
+                }
                 void Fan(int x, int y, params string[] rows)
                 {
                     foreach (var row in rows)
@@ -144,16 +149,17 @@ static partial class CastArt
                         int y = PrismHeight(x);
                         W(x, y, 'K'); W(x, y + 1, 'M'); W(x, y + 2, 'K');
                     }
-                    if (prisms) for (int i = 0; i < 4; i++)
+                    // Preserve three-cell-wide diamonds at the desktop scale.
+                    if (prisms) for (int i = 0; i < 5; i++)
                     {
-                        int x = i * 3 + 1;
+                        int x = 1+i*3;
                         int y = PrismHeight(x) + 3;
-                        char crystal = "RtylPQbu"[side * 4 + i];
-                        if (i == 3) W(x, y - 1, 'K');
+                        char crystal = "ulyPz"[i];
                         W(x, y, 'K'); W(x, y + 1, crystal);
                         for (int k = 2; k <= 4; k++)
                         {
-                            W(x - 1, y + k, crystal); W(x, y + k, k == 2 ? 'w' : crystal); W(x + 1, y + k, crystal);
+                            W(x - 1, y + k, crystal); W(x + 1, y + k, crystal);
+                            W(x, y + k, k == 2 ? 'w' : crystal);
                         }
                         W(x, y + 5, crystal); W(x, y + 6, crystal);
                     }
@@ -181,11 +187,22 @@ static partial class CastArt
             }
         }
 
+        Point leftFoot, rightFoot;
         void Foot(int x, int y, int tx, int ty)
         {
+            if (x < 18) leftFoot = new(tx,ty);
+            else rightFoot = new(tx,ty);
             for (int i = -1; i <= 1; ++i) Line(x + i, y, tx + i, ty, i == -1 ? 'o' : i == 0 ? 'p' : 's');
             Art(tx - 1, ty - 1, "gWw", "gww", "MVMM", "KMMMK", "KKKKK");
             if (who is Remilia or Flandre) Art(tx - 1, ty + 1, "Vccv", "VvccV");
+            if (who == Mokou) Art(tx-1,ty,"vwvv","cwwc","vcCcv","VVVVV");
+            if (who == Wriggle) Art(tx-1,ty+1,"rRRr","rRTRr","rrrrr");
+            if (who == Mystia)
+            {
+                for (int i=-1;i<=1;i++) Line(x+i,y+1,tx+i,ty,i<0?'v':'c');
+                Art(tx-2,ty-1,"Www.Ww",".a..a");
+            }
+            if (who == Keine) Art(tx-1,ty+1,"rRRr","RrrRr","KKKKK");
         }
 
         void Legs()
@@ -231,17 +248,22 @@ static partial class CastArt
                 "gVvvvvvvccvvvvvvvvVg",
                 ".gWVVVVvvvvvvVVVVWg",
                 "...gWgWgWgWgWgWgg");
-            if (who is Remilia or Flandre)
-                Art(x + 1, y + 8, "jjaaaajaaaaaajaaaj", ".gjjjjaaajjjjjjjg", "..gwWwgjjjgwWwg");
+            if (who == Remilia)
+                Art(x + 1, y + 8, "a.aa.aa.aa.aa.aa.a", ".gwwwwwwwwwwwwwwg", "..gwWwgwwwgwWwg");
+            if (who == Flandre)
+                Art(x + 1, y + 8, "vccvccCcvccCccvccv", ".gvvccccccccccvvg", "..gwWwgwwwgwWwg");
+            if (who == Koakuma)
+                Art(x + 1,y + 7,".WWWWWWWWWWWWWWWW.","vvvvvvvvvvvvvvvvvv",".WWWWWWWWWWWWWWWW.");
+            if (who == Dai)
+                Art(x+2,y+7,".w..w..w..w..w..","w.ww.ww.ww.ww.ww","WWWWWWWWWWWWWWWW");
             if (who == Cirno)
-                Art(x + 2, y + 7, ".w...w....w...w", "Www.Www..Www.Www", ".W...W....W...W");
+                Art(x+1,y+7,"..w...w...w...w..",".www.www.www.www.","wwwwwwwwwwwwwwwww",".WwwWwwWwwWwwWwwW");
             if (who == Patchouli)
                 Art(x + 3, y + 3, "...v....v..v", "...v....v..v", "..v..v..v..v",
                     "..v..v..v...v", ".v...v..v...v", ".v...v..v...v", "v....v..v....v", "VvvvvvvvvvvvvV",
                     ".gWgWgwgwgWgg", "..gWgWgWgWgg");
             if (who == Meiling)
-                Art(x + 5, y + 3, ".Vag.....V", ".Vag.....V", ".Va......V", "Vag......V",
-                    "Vag......V", "Va........V", "Va.C......V", "Vaaccccccav", ".VaaaaaaaV", "..VVVVVVV");
+                Art(x+10,y+3,"..Wg","..Wg","...Wg","...Wg","....Wg","....Wg",".....Wg");
             if (who == Sakuya)
             {
                 Art(x + (Side ? 8 : 4), y, "...gWWwwg", "..gWwwwwwg", "..gwWWwwwWg", ".gwwwwwwwWg",
@@ -253,12 +275,14 @@ static partial class CastArt
             Art(u, v, ".VgooSSoogV", "gWwwgWWgwwWg", "WvWWwggwWWvW", "VccvgwwgvccV",
                 ".VccvvvvccV", ".VvccccccvV", ".VvccccccvV", ".VvvvvvvvvV", ".VvccccccvV");
             if (who == Meiling)
-                Art(u + 2, v + 1, "vvaaaaav", "ccvcaccv", "cccaaaac", "cccaccvc", "cccaaccv", ".ccacccv", ".vvavvvv");
+                Art(u + 2, v + 1, "wwWggWww", "cwKKKKwc", "ccKwwKcc", "cccWcccc", "ccWWWccc", "cccWcccc", "wwWwwWww");
             else if (who == Sakuya)
                 Art(u + 1, v + 2, "gwwWccWwwg", ".wWvccvWw", ".gwwwwwwg", ".gWwwwwWg", ".gWwwwwWg", "gWWWWWWWWg");
-            else if (who is Remilia or Flandre)
+            else if (who == Remilia)
                 Art(u + 1, v + 7, "jaaaaaaaaj", "jaAjjAAaaj", ".jj..jjjj");
-            if (who is Cirno or Koakuma or Flandre)
+            else if (who == Flandre)
+                Art(u+1,v+7,"wWWwwwwWWw","VcccvvcccV");
+            if (who is Cirno or Koakuma or Rumia or Flandre)
                 Art(u + 4, v + 2, "jAAj", ".aa", "jaa", "jaAa", ".jj");
             else if (who != Meiling)
                 Art(u + 3, v + 2, "ja..aj", "jAaaAj", "jjAAjj", "..jj");
@@ -415,7 +439,8 @@ static partial class CastArt
                         v += 2;
                         u += Air ? -2 : 0;
                     }
-                    Art(u, v, "jAAaj", ".jaj", ".dhd", ".DdD", "..D");
+                    if(who==Meiling) Art(u,v,"KMMKK",".KKK",".dhd",".DdD","..D");
+                    else Art(u, v, "jAAaj", ".jaj", ".dhd", ".DdD", "..D");
                 }
             }
             Hat(x, y - 3);
@@ -428,7 +453,7 @@ static partial class CastArt
             switch (who)
             {
                 case Rumia:
-                    Art(x, y + 4, ".rrr", "rRTRr...rr", "rRRRRrrrRTrr", ".rRrRRRRRRr", "..rRrRrrrRr", ".rRr..Rr.rr", ".rr....r");
+                    Art(x+13,y+3,".rrr","rRTRr..rr","rRRRRrrRTr",".rRrRRRRr","..rRrRrrr",".rRr..Rr",".rr....r");
                     break;
                 case Dai:
                     Art(x - 5, y + 4, "...DDDDD", ".DDhhHhhDD", "DdhHhhhhhhD", "DhhhhhddhdD", "dhhhhdDdddD",
@@ -442,7 +467,7 @@ static partial class CastArt
                 case Meiling:
                     Art(x - 1, y, "........VVVVVVVV", ".....VVVccccccccVVV", "...VVccCcCCCCcccccV", "..VccCcccccccccvcvvV",
                         ".VcccccccvcvccccvvvV", ".VvccccvvvvvvvvvvvV", "..VvvVVVVVVVVVVVvvV", "...VVhhhhhhhhhhdVV");
-                    Art(x + 9, y + 1, "..a", "..A", "aaAaa", ".aAa", ".a.a");
+                    Art(x + 8, y + 1, "...a","..aAa","aaaAaaa",".aataA","..aAa",".aa.aa");
                     break;
                 case Koakuma:
                     for (int i = 0; i < 2; i++)
@@ -457,7 +482,8 @@ static partial class CastArt
                     Art(x - 1, y, ".......VVVVVVVVV", "....VVVccCCCcccvVVV", "...VccCCccccccccccvV", "..VccCcccccccccccccvV",
                         ".VccCccccvccvcccvcccvV", "VcccvvvvccccccccvvvvcvV", "gvcccvvggwwggwwgvvcccvV", ".gWgwwWgghhhdggWgwwWgg",
                         "..gWgWghhhhhhhhhgWgWg");
-                    Art(x + 4, y + 1, "..yyy", ".yY", "yY", "yY", "yY....Y", ".yY..Y", "..yyy");
+                    Art(x + 10, y + 1, "..yyy", "....Yy", ".....Yy", ".....Yy", "Y....Yy", ".Y..Yy", "..yyy");
+                    Art(x-2,y+3,"..bb","bbuub","bubb",".bb","..b");
                     Art(x + 16, y + 3, "jjj...jj", "jAaj.jaaj", "jaaAjaaj", "jajAajj", ".jj.jaj", ".aj..jj");
                     Art(x + 1, y + 16, "bbbb", "buub", "bbbb", "DhhD", "DhhD", "DddD");
                     if (!Side) Art(x + 17, y + 16, "jjjj", "jaaj", "jjjj", "DhhD", "DhhD", "DddD");
@@ -484,20 +510,27 @@ static partial class CastArt
             }
         }
 
+        bool WhiteSleeve => who is Rumia or Koakuma or Letty or Chen or Lunasa or Lyrica or Wriggle or Mystia or Mokou;
+        bool LongSleeve => WhiteSleeve || who is Patchouli or Lily or Merlin or Yuyuko or Ran or Reisen or Kaguya;
+
         void Arm(int x, int y, int tx, int ty)
         {
-            bool longSleeve = who is Rumia or Koakuma or Patchouli or Letty or Lunasa or Merlin or Lyrica or Yuyuko or Ran or Yukari or Keine or Reisen or Eirin or Kaguya;
             bool horizontal = Math.Abs(tx - x) > Math.Abs(ty - y);
-            string inks = longSleeve ? "Vccv" : "ops";
+            string inks = WhiteSleeve ? "gwwW" : LongSleeve ? "Vccv" : "ops";
             for (int i = 0; i < inks.Length; ++i)
             {
                 int dx = horizontal ? 0 : i - 1, dy = horizontal ? i - 1 : 0;
                 Line(x + dx, y + dy, tx + dx, ty + dy, inks[i]);
             }
-            if (longSleeve) Art(x - 2, y - 1, ".Vvv", "VcCcv", "Vcccv", ".Vvv");
+            if (who == Eirin)
+                Art(x-2,y-1,x<18?".jaa":".Vcc",x<18?"jaAaj":"VcCcv",x<18?"jaaaj":"Vcccv",".gWg");
+            else if (LongSleeve && !WhiteSleeve) Art(x - 2, y - 1, ".Vvv", "VcCcv", "Vcccv", ".Vvv");
             else Art(x - 2, y - 1, ".gWg", "gWwwg", "gwwwW", ".gWWg", "..gg");
-            if (who == Meiling) Art(x - 2, y, "Vcccv", "VCCcv", ".VavV");
-            if (longSleeve)
+            if (who == Mokou) Art(x-2,y+1,"rRRRr");
+            if (who == Mystia) Art(x-2,y+1,"MgggM");
+            if (who == Meiling) Art(x - 2, y, "gwwwg", "gwwWg", ".gWg");
+            if (who == Suika) Art(tx-2,ty-2,"KgggK","KMMMK");
+            if (LongSleeve)
                 Art(tx - 2, ty - 1, ".gWWg", "gWWWg", ".gWg");
             Art(tx - 1, ty - 1, "ops", "pss", ".po");
         }
@@ -510,8 +543,9 @@ static partial class CastArt
                 // Rest the elbow on the other forearm, palm under the chin.
                 Arm(22, 22 + y, 18, 27 + y);
                 Arm(16, 22 + y, 18, 26 + y);
+                string sleeve = WhiteSleeve ? "gWw" : LongSleeve ? "Vvc" : "ops";
                 for (int k = -1; k <= 1; k++)
-                    Line(18 + k, 26 + y, 22 + k, 21 + y, who is Patchouli or Koakuma or Rumia ? "Vvc"[k + 1] : "ops"[k + 1]);
+                    Line(18 + k, 26 + y, 22 + k, 21 + y, sleeve[k+1]);
                 Art(21, 19 + y, ".pp", "pss", "ops", "gWW");
                 return;
             }
@@ -652,6 +686,11 @@ static partial class CastArt
             'c' when Hakutaku => 0x39a77d,
             'v' when Hakutaku => 0x23705c,
             'V' when Hakutaku => 0x1c4552,
+            'I' when Hakutaku => 0xff4056,
+            'i' when Hakutaku => 0xbc1431,
+            '5' => 0x394985, // Blue breeches, independent of Wriggle's dark cape.
+            '6' => 0x5a77bb,
+            '7' => 0x91a8e7,
             's' => 0xffe6de,
             'o' => 0xc15d55,
             'p' or 'S' => 0xffb39c,

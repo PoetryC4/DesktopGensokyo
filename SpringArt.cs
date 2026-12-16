@@ -25,7 +25,8 @@ static partial class CastArt
                 void Row(int y, string row)
                 {
                     for (int u=0; u<row.Length; u++)
-                        if (row[u]!='.') Dot(right ? 35-u : u, y, row[u]);
+                        if (row[u]!='.') Dot(right ? 35-u : u, y,
+                            y < top+3 && row[u]!='D' ? 'w' : row[u]);
                 }
                 for (int j=0; j<rows.Length; j++) Row(top+j,rows[j]);
                 int bend = top+rows.Length;
@@ -112,7 +113,7 @@ static partial class CastArt
                         Line(x + k*dir, y+7, x+(k+4)*dir, y+11, c);
                         Line(x+(k+4)*dir, y+11, 17, 31, c);
                     }
-                    Art(x-(dir < 0 ? 3 : 0), y-2, ".DDD","DddhD","DddD");
+                    Art(x-(dir < 0 ? 3 : 0), y-2, ".DDD","DwwwD","DWWD");
                 }
             }
             if (who == Ran)
@@ -167,11 +168,11 @@ static partial class CastArt
                         "..gWwwwwwwwwwwwwwwwwwg",".gWwwwWWwwwwwwwwWwwwwwg",
                         "gWWWWgvvccccccccvvggWWWg","gWggvcCCccccccccccvvggWg",
                         ".gvvVggggggggggggggVVvg","..ggwWwwWwwWwwWwwWwwgg","...gg.gg.gg.gg.gg.gg");
-                    Art(x-1,y+5,"..j.j",".jAuAj","juwwuAj",".jAuAj","..j.j");
+                    Art(x-2,y+2,".ggg","gwwWg","gwwwwg","gwwWg",".gWg");
                     break;
                 case Chen:
                     Art(x,y+1,"......jjjjjjjj","...jjjAAAAAAAAjjj","..jAAaaaaaaaAAAAaj","..jaaaaaaaaaaaaaajj",
-                        ".jaaaaaaaajjjjjjjaj",".jjjjjjjjjyyyyyyyjjj","..yyyyyyyytttttttty","...ttttttt");
+                        ".jaaaaaaaajjjjjjjaj",".jAAaaAAaaAAaaAAaajj","..ggwwggwwggwwggwwg","...gg..gg..gg..gg");
                     Art(x-2,y,".DD","DhhdD","DhHHhdD","DhpphhdD","DhpsphhdD","DhpphhhddD","DhdhhhhddD",".DdhhhddD","..DhhddD");
                     Art(x+15,y,"......DD","....DdhhD","..DdhHHhD",".DdhhpphD","DdhhpsphD","ddhhhpphD","dhhhhddhD",".dhhhddD","..ddhhD");
                     Art(x+20,y+8,".t.","tyt",".Yt",".t");
@@ -190,10 +191,10 @@ static partial class CastArt
                 case Lunasa: case Merlin: case Lyrica:
                     int dx = who == Merlin ? 5 : who == Lyrica ? -2 : 1;
                     Art(x+dx,y+1,".......VV","......VCcV",".....VCCccV","....VCcccccV","...VCcccccvcV",
-                        "..VCcccccccvvV",".VaaaajjjjaaavV","VvvvvvcccccvvvvV",".VVVVVVVVVVVVVV");
-                    if (who == Lunasa) Art(x+dx+5,y,".tyyy","tyYt","tyt","tyYttt",".tyyyt");
-                    if (who == Merlin) Art(x+dx+5,y,"..a",".aAa","aAuAa",".aAa","..a");
-                    if (who == Lyrica) Art(x+dx+4,y,"...y","..tyt","yyYYyyy",".tyYyt","..y.y",".t...t");
+                        "..VCcccccccvvV",".VggwwgwgwgwwgvV","VwwWwwwwwwwwWwwV",".KKKKKKKKKKKKKK");
+                    if (who == Lunasa) Art(x+dx+5,y,"....rr","...rTRr","....rRr","r..rRRr",".rRRRr","..rrr");
+                    if (who == Merlin) Art(x+dx+4,y,"...a",".a.a.a","..aaa..","aaauaaa","..aaa..",".a.a.a","...a");
+                    if (who == Lyrica) Art(x+dx+4,y,"...j","..jAj","jaAAaaj",".jaAaj","..aja",".j...j");
                     Art(x-1,y+9,".VcccV","VCCccV","VcccvV",".VvvV","..VV");
                     break;
                 case Youmu:
@@ -221,8 +222,8 @@ static partial class CastArt
                     Art(x-2,y,"..gg................gg",".gwwgg............ggwwg",".gwwwwgg.gggggggggwwwwg",
                         "gWwwwwwwgwwwwwwwwwwwwwWg","gWwwwwwwwwwwwwwwwwwwwwWg","gWwwwWWWWwwwwwwWWWWwwwWg",
                         "gWWggaaaaaaaaaaaaaaggWWg","gggWWWwwwwwwwwwwwwWWWggg",".gwwgwwWwwgwwWwwgwwwWg");
-                    foreach(int u in new[]{x-2,x+20})
-                        Art(u,y+6,".rrr","ryYYr","ryrYr","rYryr","ryrYr","ryyYr",".rrr");
+                    Art(x-2,y,".buu..",".ubWgg","b.gwWwg","..tyYYy","..tytyy","...yYtt","..ttt");
+                    Art(x+15,y,"...uub","..gWbu.","gwWwg.b","yYYyt..","yytyt..","ttYy...","..ttt");
                     break;
                 case Yukari:
                     Art(x-2,y,".......gggggggggg","....gggwwwwwwwwwwggg","..ggwwwWWwwwwwwWWwwwgg",".gwwwwwwwwwwwwwwwwwwwwg",
@@ -238,26 +239,36 @@ static partial class CastArt
             {
                 case Letty:
                     Art(u-2,v+1,"gWWwwwwwwwwwwwWg","gwwwWwwwwwwwWwwg",".gWwwwWWWWwwwWg","..gggggggggggg");
-                    Art(u+5,v+2,"..a",".aAa","aAwAa",".aAa","..a");
+                    Art(u+4,v+2,"y.y.y","Y.Y.Y",".yyy.","..y..",".yyy.");
+                    Art(x+3,y+2,"....gwwwwg","...gwwWWwwg","..gwwwWWwwwg","..gwwwWWwwwg",
+                        ".gwwwWwwWwwwg","gWwwWwwwwWwwWg",".gWWwwWWwwWWg");
                     Art(x+2,y+8,"wwWWwwWWwwWWwwWW",".gwwggwwggwwggw"); break;
-                case Chen: case Alice:
-                    Art(u-1,v+2,"gwwwwWjjWwwwwg","gWwwgRAaRgwwWg",".gWg.RaR..gWg");
-                    Art(u+1,v+7,who == Chen ? "tyyyYYyyyt" : "jaaAAaaaaj");
+                case Chen:
+                    Art(u,v+2,"yyyyywwyyyyy","yywwwwwwwwyy",".WwwWwwWwwW.","...gwwwwg...","...ww..ww");
+                    Art(x+1,y+7,".wwwwwwwwwwwwwwww.","vccccccccccccccccv","gwwwwwwwwwwwwwwwwg"); break;
+                case Alice:
+                    Art(u-1,v+2,"gwwwwWaaWwwwwg","gWwwgRAaRgwwWg",".KKK.AaA..KKK");
+                    Art(u+1,v+7,"jaaAAaaaaj");
                     Art(x+1,y+8,".ggWWWWWWWWWWWWgg","ggwggwwggwwggwwggg"); break;
                 case Lily:
                     Art(x+1,y+7,"a..a..a..a..a..a.a",".aa.aa.aa.aa.aa.a"); break;
                 case Lunasa: case Merlin: case Lyrica:
-                    Art(u+4,v+4,"yt.ty","yt.ty","yt.ty","jjjjj");
-                    Art(x+1,y+8,"tyyyYyyyyYyyyyYyyt",".vvvvvvvvvvvvvvvv"); break;
+                    Art(u+5,v+3,"Aa","aj","..","Aa","aj");
+                    Art(x+1,y+7,who==Lyrica ? ".ww..ww..ww..ww..w" : ".aa..aa..aa..aa..a",
+                        who==Lyrica ? "w..ww..ww..ww..ww." : "a..aa..aa..aa..aa.",
+                        who==Lunasa ? "gwwwwwwwwwwwwwwwwg" : "gKKKKKKKKKKKKKKKKg"); break;
                 case Youmu:
-                    Art(x+4,y+5,".ww...ww..ww","w..w.w..ww..w",".ww...ww..ww"); break;
+                    Art(x+3,y+5,"..w....w....w",".ww...ww...ww","w.w..w.w..w.w",".w....w....w"); break;
                 case Yuyuko:
-                    Art(u,v+2,".gww....gwwg","..gww..gwwg","...gwwgwwg","....gwwgg",".jjaAAAaajj",".jjaaaaAAjj");
+                    Art(u,v+2,".gww....gwwg","..gww..gwwg","...gwwgwwg","....gwwgg",".VVvCCvvVVV",".VVvvvvCvVV");
                     Art(x+2,y+6,".w..w......w..w",".wwww......wwww","..ww..wwww..ww","ggWwwwWwwWwwwWgg"); break;
-                case Ran: case Yukari:
-                    Art(u+2,v+3,"jaAAAAaj","jAaAAaAj","jAAAAAAj");
-                    for(int i=0;i<9;i++) Art(x+6,y+1+i,who==Ran ? "jAaaaaAj" : "VvwwwwvV");
-                    Art(x+8,y+2,who==Ran ? "yyyy" : "jjjj","....",who==Ran ? "y.yy" : "j.jj","....",who==Ran ? "yy.y" : "jj.j"); break;
+                case Ran:
+                    Art(u+2,v+3,"jazzzzaj","jAaaaaAj","jAaaaaAj");
+                    for(int i=0;i<10;i++) Art(x+6,y+1+i,"jAaaaaaj");
+                    Art(x+7,y+2,"w.w.ww","..w..w","www.ww","..w...","..wwww",".w...w",".www.w"); break;
+                case Yukari:
+                    Art(u+1,v+2,"wwWwaawWww",".wWjaajWw.","...jaaj...","...jwaj...","...wwww...");
+                    Art(x+1,y+7,"..vvcCccvvcCccvv..","gwWwwWwwWwwWwwWwwg",".gWggWggWggWggWgg"); break;
             }
         }
 

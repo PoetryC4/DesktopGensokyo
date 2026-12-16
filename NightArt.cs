@@ -13,7 +13,7 @@ static partial class CastArt
             int n = Still ? 0 : N;
             if (who is Suika or Keine or Reisen or Kaguya or Mokou or Tewi)
             {
-                int length = who switch { Kaguya => 37, Mokou => 34, Tewi => 22, Keine => 27, _ => 30 };
+                int length = who switch { Kaguya => 37, Mokou or Reisen => 38, Tewi => 21, Keine => 29, _ => 30 };
                 for (int j=8;j<=length;j++)
                 {
                     int s = Air ? Math.Max(0,j-11)/2 : 0;
@@ -30,6 +30,12 @@ static partial class CastArt
                         char c = edge==0 || j+shift==length ? 'D' : edge==1 || edge%5==0 || j+shift>=length-2 ? 'd' :
                             edge%6==2 && j%9==2 ? 'H' : 'h';
                         Dot(col,HeadY+j,c);
+                    }
+                    // Draw each ribbon after the whole lock it wraps has been inked.
+                    if (who==Mokou && j is 24 or 31)
+                    {
+                        Art(left,HeadY+j-2,"Rw..wR","wRwwRw",".wRRw");
+                        if (!Side) Art(right-4,HeadY+j-4,"Rw..wR","wRwwRw",".wRRw");
                     }
                 }
             }
@@ -66,7 +72,8 @@ static partial class CastArt
                 for(int i=0;i<(Side?1:2);i++)
                     for(int j=0;j<feathers.Length;j++)
                         for(int u=0;u<feathers[j].Length;u++)
-                            if(feathers[j][u]!='.') Dot(i==0?u:35-u,lift+j+Offset,feathers[j][u]);
+                            if(feathers[j][u]!='.') Dot(i==0?u:35-u,lift+j+Offset,
+                                feathers[j][u] switch { 'C'=>'w','c'=>'W','v'=>'z',_=>'M' });
             }
             if(who==Eirin)
             {
@@ -87,11 +94,13 @@ static partial class CastArt
             switch(who)
             {
                 case Suika:
-                    Art(x-5,y,"t","tYt","tYYt","tYYYt","tYyYYt","tyyYYYt",".tyyyYyt",
-                        ".tyttyyyt","..tyyyyyt","...ttttt");
-                    Art(x+18,y,".......t","......tYt",".....tYYt","....tYYyt","...tYYYyt",
-                        "..tYYYyyt",".tYYYYyt","tyyYttyt","tyyyyyt",".tttt");
-                    Art(x+11,y+4,"jj....jj","jAj..jAj","jAaajjaAj",".jaAaajj","..jjjj",".ja..aj");
+                    Art(x-5,y,"D","DtD","DYtD","DtYtD","DttYtD","DdtYttD",".DdtYttD",
+                        ".DddttttD","..DddttdD","...DDDDD");
+                    Art(x+18,y,".......D","......DtD",".....DtYD","....DtYtD","...DtYtdD",
+                        "..DtYtdD",".DttYtdD","DttYttdD","DtttddD",".DDDDD");
+                    Art(x+1,y+1,"rrr.........rrr","rTRrr.....rrRTr","rRRRRrrrrrRRRRr",".rrRRRrRrRRRrr","...rrr...rrr");
+                    Art(x-5,y+2,".gW","..wWw","...ggW",".....w");
+                    Art(x+21,y+2,"VvVcV","vCccV",".vcvV","..vv",".VvvV");
                     break;
                 case Wriggle:
                     Line(x+6,y+7,x+1+n,y+1,'K');
@@ -104,7 +113,10 @@ static partial class CastArt
                     Art(x-1,y,"........VVVVVV",".....VVVccccccVV","...VVCCcccCccccvVV",
                         "..VCccccCHhHcccccvV","..VcccvvvccvvvvccvV",".VvvvgggggggggggvvvV",
                         "VgggWwwwwwWwwwwwWgggV","gWwwgwwWwwgwwWwwgwwWg",".ggg.ggggg.ggggg.ggg");
-                    Art(x+4,y+1,"..yy",".yAy","yAy",".ty","..y");
+                    Art(x+7,y,".VVV","VCccV","VccvV",".VvV");
+                    Art(x+1,y+4,"w..w..w..w..w..w",".ww....ww....ww");
+                    Art(x-4,y+1,"wW..","gwwWg",".gWwwg","...ggg");
+                    Art(x+15,y+1,"....Ww",".gWwwg","gwwWg","ggg");
                     Art(x-5,y+7,"D","dDD","dhhdDD","DhHHhhdD",".DhhddD","..DddD");
                     Art(x+18,y+7,".......D",".....DDd","..DDdhhd","DdhhHHhD",".DddhhD","..DddD");
                     break;
@@ -113,24 +125,26 @@ static partial class CastArt
                     {
                         Art(x-3,y,".t","tYt","tYyt","tyyyt","ttytyt",".tyyyyt","..tttt");
                         Art(x+17,y,".....t","....tYt","...tyYt","..tyyyt",".tytytt","tyyyyt",".tttt");
-                        Art(x,y+5,"jjj..jjj","jAajjAaj","jjjaaajj","..jjj");
+                        Art(x+15,y+1,"jjj..jjj","jAajjAaj","jjjaaajj","..jjj");
                     }
                     else
                     {
-                        Art(x+2,y,"...VVVVVVVVVVV","..VCCCCccccccvV","..VCcccccccvvvV",
-                            "..VvvvvvvvvvvvV","..VcccaajaaaccV","..VcccaAAaaccvV",
-                            ".VvvvvaajaaavvvV","VgggggggggggggggV","gWwwwwWwwwwWwwwwg",".ggggggggggggggg");
-                        Art(x+14,y+4,".j..j","jAjjAj","jaAAaj",".jaaj","..jj");
+                        Art(x+2,y+4,".....VVVVVVVV","..VVVCCCCccccVV","VVcccvvvvccccvvVV",
+                            "VVVVVcccccvvVVVVV","...VvaajaajavV","...VVvvvccccvV","....VVVVVVVVV");
+                        Art(x+2,y,"..j....jj.....jj","..jAj.jAaj..jjAj","...jajjAajjjAaj","...jAaajajaaaj",
+                            ".jjjjaaaaaajjaj","jAajjjjaaajj.jjj","jjj...jjjj");
                     }
                     break;
                 case Tewi: case Reisen:
                     BunnyEars(x,y,n);
                     break;
                 case Eirin:
-                    Art(x-1,y,".......ggggggggg","....gggwwwwwwwwwggg","..ggWwwwwrrwwwwwwwWg",
-                        ".gWwwwwwwrrwwwwwwwwWg","gWwwwwwrrrrrrwwwwwwwWg","gWwwwwwwwrrwwwwwwwwwWg",
-                        "gWWwwwwwwrrwwwwwwwWWWg",".ggWWwwwwwwwwwwwWWggg","...ggggggggggggggg");
-                    Art(x+17,y+10,".a","aAa",".a"); break;
+                    // A folded cap with a high point and two small star maps.
+                    Art(x-1,y,"..........VVVV","........VVCCCCVV","......VVCCcRRccCVV",
+                        "....VVCccccRRcccccVV","..VVCCcwcRRRRRRccwcCVV","VVCcwCCccRRRRRRcCccwcCVV",
+                        "VvcccccccccRRccwcccCccvV",".VvcwccccccRRccccccwcvV","..VvvvvvvvvvvvvvvvvvvV",
+                        "...VVVDDDDDDDDDDDDVVV");
+                    break;
                 case Kaguya:
                     Art(x+1,y+7,"...hhHHhhhhhhhHHhh","..hhHhhhhhhhhhHhhhh","..hhhhhhdhhhhhdhhhh",
                         "..hhdhhhhdhhhhhdhhh","..ddhdddhdddhddhdhd","...DDDDDDDDDDDDD");
@@ -138,10 +152,10 @@ static partial class CastArt
                         "Ddhhhhd","DdhhhdD","DdhhhdD","DdhhhdD","DdhhdD",".DddD");
                     Art(x+18,y+12,"dhhdD","dhhdD","dhhdD","dhhdD","dhhdD","dhhdD","dhhdD","dhdD","ddD"); break;
                 case Mokou:
-                    Art(x-1,y,".rrr.............rrr","rTRRrr.........rrRRTr","rRTwwRrr.....rrRwwTRr",
-                        "rRRwwRRRrrrrrRRRwwRRr","rRRRRRrrRTRTRrrRRRRRr",".rRRrr.rRRRRRr.rrRRr",
-                        "..rr....rrrrr....rr","......rRRr.rRRr","......rrr...rrr");
-                    Art(x-1,y+12,"RwwR","rRrR","DhhD","DhdD","DddD");
+                    Art(x,y,".....rr","....rwwr","...rwrwwr.........rrr","..rwrRrwwr......rrwwr",
+                        ".rwwwRrRwwrrrrrrwwRwr","rRRRwwwwRrRwwRRwwRRwr","....rrRRrrwRRwrRwRwwr",
+                        ".......rr.rrrr.rwwRwr","................rrRRr","...................rr");
+                    Art(x-1,y+12,"Rw.wR","wRwRw",".R.R","DhdD","DddD");
                     break;
             }
         }
@@ -157,18 +171,69 @@ static partial class CastArt
                 string[] rows = flop ?
                     ["...ggggg","..gwwwwwg",".gwTTTTwwg","gwwTgggTwg","gwwg...gWg",".gg....gWg",".......gg"] :
                     who==Tewi ?
-                    ["...gggg","..gwwwwg",".gwwTTwwg","gwwTTTTwg","gwTTggTwg","gwTg.ggwg","gwwg..gWg",".gg....g"] :
-                    [".....gg","....gwwg","....gwTg","...gwTwg","...gwTwg","..gwTwg","..gwTwg",".gwwWg",".gWgg","ggg"];
-                int top = Math.Max(0, y+(flop?2:who==Tewi?0:-2)+(side==1?Settle:0));
+                    ["..gggg",".gwwwwg","gwwwwwWg","gwWwwwWg","gWggwwwwg","gg.gwwwwg","...gwwwwg","....gwwWg",".....gWWg","......gg"] :
+                    ["..ggg",".gwwwgg",".gTTRwwg",".gTRggWg",".gRTg.gg","gTRwg","gTRg","gWwg","gWg","ggg"];
+                int top = Math.Max(0, y+(flop?2:who==Tewi?1:-2)+(side==1?Settle:0));
                 for(int j=0;j<rows.Length;j++)
                     for(int u=0;u<rows[j].Length;u++)
                     {
                         char c=rows[j][u];
                         if(c!='.') Dot(root+outer*(u-1+(j<4?tilt:0)),top+j,c);
                     }
-                if(who==Reisen) Art(root-2,y+5,".gggg","gwwwg",".bbb");
+                if(who==Reisen) Art(root-2,y+5,".ggg","gwWg",".ggg");
                 else Art(root-2,y+6,".gwwg","gwwwg",".ggg");
             }
+        }
+
+        void Trousers(int u, int v)
+        {
+            // Both cuffs follow the feet used by Legs(), including the crossing stride.
+            // Paint a complete far leg before the near one so the seals overlap naturally.
+            bool full = who == Mokou;
+            int start = v+8;
+            for(int i=1;i>=0;i--)
+            {
+                Point foot = i==0 ? leftFoot : rightFoot;
+                int hip = u+2+i*7;
+                int end = full ? foot.Y-1 : Math.Min(start+6,foot.Y-3);
+                int span = Math.Max(1,end-start);
+                int Center(int j) => hip + (int)Math.Round((foot.X-hip)*(j-start)/(double)span);
+                for(int j=start;j<=end;j++)
+                {
+                    int width = j==end ? 2 : j==start || j==end-1 ? 3 : 4;
+                    int tx = Center(j);
+                    for(int k=-width;k<=width;k++)
+                    {
+                        char ink = Math.Abs(k)==width ? 'V' : j>=end-1 || k==width-1 ? 'v'
+                            : k==1-width && j<end-3 ? 'C' : 'c';
+                        if(!full) ink = ink switch {'V'=>'V','v'=>'5','C'=>'7',_=>'6'};
+                        Dot(tx+k,j,ink);
+                    }
+                }
+                if (!full) continue;
+                // White paper, red writing. Stagger the two pairs on the folds.
+                int high=start+2-i, low=end-4+i;
+                Art(Center(high)-2,high,i==0?"www.":".www",i==0?"wrw.":".wrw",
+                    i==0?".wRw":"wRw.",i==0?".www":"www.");
+                if(low>=high+4)
+                    Art(Center(low)-2+i,low,i==0?".www":"www.",i==0?"wwrw":"wrww",i==0?"www.":".www");
+            }
+        }
+
+        void EirinDress(int x, int y, int u, int v)
+        {
+            // Reverse the split at the belt. Keep each existing fold and edge.
+            for (int j=0;j<=9;j++)
+            for (int col=x+10;col<x+20;col++)
+            {
+                ref char ink = ref pixels[col,y+j];
+                ink = ink switch { 'C'=>'A','c'=>'a','v'=>'j','V'=>'j',_=>ink };
+            }
+            Art(u,v+2,"jaawwwwwwccV","jaaawwwvcccV","jaaajwvvvvvV","jAaaawccCccV","jaaaawcccccV",
+                "jaaajwccccvV","gWWwwwwwwWWg");
+            Art(x+3,y+4,"..w..Cw....w..w","...CC...w...A..","w.C.w......w.A.",".w.....w......w");
+            Art(x+1,y+8,"vVVvVVvccaaaKKjKKj","vVVVVVvccaajjKKKKK","vVVvVVvvcaajjKjKjK",
+                "gwwwwWwwWWwwwWwwwg",".gWggwWggWwgWggWg");
         }
 
         void NightDress(int x,int y,int u,int v)
@@ -178,57 +243,55 @@ static partial class CastArt
             {
                 case Suika:
                     Shirt();
-                    Art(x+2,y+7,"yyYyyYyyyyYyyyYy","cvcvvvvvvvcvvvcv","ggwwWWwwWWwwWWgg");
+                    Art(x+2,y+6,"..w..w....w..w..",".ww..ww..ww..ww.","wWw.wwWwwWww.wWw","RvrRvrRvrRvrRvrr");
                     Art(u,v+7,"jAAaaajaaaaj","jjaaaaajaajj");
                     break;
                 case Wriggle: case Mokou:
                     Shirt();
-                    Art(u,v+7,"VvvvvvyyvvvV","VcccccYycccV","VcccvvccccvV");
-                    if(who==Mokou) Art(u+1,v+2,"cwwwwwwwwc","cwwwwwwwwc","cwwwwwwwwc","vCwwwwwwCv","vcCwwwwCcv","vccCwwCccv");
-                    for (int i=0;i<2;i++)
-                    {
-                        int legx = (Air? i==0?10+N:17+N:Step?i==0?16+N*4:20-N*4:15+5*i);
-                        int end = who==Wriggle ? 33+Offset : Air?37:Sit?38:39;
-                        for(int j=v+9;j<=end;j++)
-                        {
-                            int mid = u+3+i*5;
-                            int tx = mid+(legx-mid)*(j-v-8)/(end-v-8);
-                            Art(tx-3,j,j==end ? "VvvvvvV" : j==end-1 || j==end-2 ? "VccCccV" : "VvcCccV");
-                            if(who==Mokou && j==end-3) Art(tx+(i==0?-2:0),j-1,"ww","wR","ww");
-                        }
-                    }
+                    Trousers(u,v);
+                    if(who==Mokou)
+                        Art(u,v+2,"vcwwWwwWwwcv","wcwwwwwwwwcw","wcwwwgwwwwcw","wcwwwwwwwwcw",
+                            "wcwwwgwwwwcw","WvWWWWWWWWvW","VgccccccccgV","VvvvccvccvvV");
+                    else Art(u,v+7,"V5555555555V","V6666776666V");
                     break;
                 case Mystia:
-                    Art(x+4,y+2,"...gwwwwg","..gwwwwwwg",".gwwwwwwwwg",".gWwwwwwwwg","gWWwwwwwwWwg","gWWWwwwwwWWg",".ggwwggwwgg");
-                    Art(u+2,v+3,"vWwyywWv","vwWyyWwv",".vWwwWv");
+                    Art(x+1,y+5,".a..a...a....a..a","aAaaAaccaAccaAaaAa",".aa..aaAaaAaa..aa","..a....aa.a....a");
+                    Art(u+2,v+3,"AawwwwaA","aAaaaaAa",".aaAAaa.","...aa");
                     break;
                 case Keine:
                     Art(u,v+2,".wwgwwwwgww",".wwgaaagwww","..wgaajgww","..wgaajgww","..wgaajgww","..ggjaajgg");
-                    Art(x+2,y+7,"WwwwwwwwwwwwwwWw","ggwwggwwggwwggww");
+                    Art(x+1,y+6,".ww..ww...ww..ww.",".WW..WW...WW..WW.","vvvvvvvvvvvvvvvvvv",
+                        "wwWWwwWwwwwWwwWWww","gwwggwwgwwgwwggwwg");
                     break;
                 case Tewi:
                     Art(u+4,v+2,".ll.","lttl",".ty.",".tt.","..t.");
                     Art(x+1,y+8,"WwwWWwwWWwwWWwwWWw","ggwggwwggwwggwwggg");
                     break;
                 case Reisen:
-                    Art(x+2,y+4,".gWwwWwwWwwWwwg",".gWwwWwwWwwWwwg","gWwwWwwWwwWwwWWg","gWwwWwwWwwWwwWWg","ggWggWggWggWggWg");
+                    Art(x+1,y+4,"..gWwwWwwWwwWwwg","..gWwwWwwWwwWwwg",".gWwwWwwwWwwWwwWg",".gWwwWwwwWwwWwwWg",
+                        "gWwwWwwwwWwwwWwwWg","gWwwWwwwwWwwwWwwWg",".ggWggWggWggWggWg","..ggg..ggg..ggg");
                     Art(u+1,v+2,"vwwwaawwwv","vcWaaaWwcv","vccwRrwccv",".vccRrccv",".vccRyccv",".vccyyccv",".vvyccyvv");
                     break;
                 case Eirin:
-                    for(int j=0;j<8;j++) Art(x+9,y+j,"jaaaaaj","jaAAaaj");
-                    Art(u+4,v+2,"vwwwwaaj","vwwwaaaj","cvwvaaaj","ccvvaaaj","ccvvaaaj","gggggggg");
-                    Art(x+4,y+5,".w......w","www....www",".w......w");
+                    EirinDress(x,y,u,v);
                     break;
                 case Kaguya:
-                    for (int j=2;j<=10;j++) Art(x+3,y+j,"jaaaaaaAaaaaaj");
-                    Art(x+3,y+6,"..w........w..",".wyw..w...wyw.","..w..wyw...w..","......w.......");
-                    Art(u,v+6,"jyyyyyyyyyyj","jAaaaaaaaaAj","jjjjaaaajjjj");
+                    for (int j=2;j<=13;j++)
+                    {
+                        int inset=Math.Max(0,5-j/2);
+                        for (int k=inset;k<20-inset;k++)
+                            Dot(x+k,y+j,j==13?(k is <2 or >17?'g':k%3==1?'w':'W'):j==12?'w':
+                                k==inset||k==19-inset||k%6==0?'j':k%6==1?'A':'a');
+                    }
+                    Art(x+2,y+5,"...y........y...",".ty.....t..yty..","..y..y.....tyt..",
+                        ".tyyy....tt...y.","..y...y..tyt.yty","..yt.yty..y...y.",".t....y.........");
+                    Art(u+2,v+2,"wWw..wWw","WwwwWwwW","..wWWw..","..W..W..",".w.ww.w.","..WwwW..");
                     break;
             }
         }
 
-        void Gourd(int x,int y) => Art(x,y,"..rr","..tt",".tyyt","tyYYyt","tyyyyt",".rrRr",
-            ".tyyt","tyYyyt","tyyyyt","tttytt",".tttt");
+        void Gourd(int x,int y) => Art(x,y,"..rr","..tt",".VCCV","VCcccv","VcccvV",".rrRr",
+            ".VCCV","VCwwcv","VcwRcv","VvwwvV",".VVVV");
         void Fire(int x,int y) => Art(x,y,"...R","..Rt","..RttR",".RtyytR","RtyYyyt","RtYYYyt",".Rtyyt","..RRR");
         void Carrot(int x,int y) => Art(x,y,"..l.l","...ll",".ttytt","tyYYtt","tyytt",".ttt",".tt","t");
         void Vial(int x,int y,char color)
