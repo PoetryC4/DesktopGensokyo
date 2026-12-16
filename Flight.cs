@@ -28,7 +28,9 @@ sealed class Flight(int kind, int? seed = null)
     public double Age { get; private set; }
     double duration, untilLanding, hello, untilShow, fromX, fromY, toX, toY;
     bool walked, walkOnArrival;
-    public bool Busy => State is not (Pose.Idle or Pose.Think or Pose.Hover or Pose.Stand or Pose.Rest or Pose.Nap);
+    public bool OnStage { get; private set; }
+    public Accent Prop { get; private set; }
+    public bool Busy => OnStage || State is not (Pose.Idle or Pose.Think or Pose.Hover or Pose.Stand or Pose.Rest or Pose.Nap);
     public bool Gone => State == Pose.Depart && Age >= duration;
     public Func<Pose>? ChooseAction;
     // Queried once per decision, never per frame. A visit has a fixed endpoint even if a friend moves.
@@ -38,7 +40,7 @@ sealed class Flight(int kind, int? seed = null)
     const int MaxFlightX = 256, MaxFlightY = 72, MaxWalk = 160;
     const int LandingRange = 312, MaxLandingStep = 240;
     int faceOnArrival;
-    bool HasDestination => State is Pose.Cruise or Pose.Approach or Pose.Walk;
+    bool HasDestination => !OnStage && State is Pose.Cruise or Pose.Approach or Pose.Walk;
     (double x, double y) MeetingPoint => HasDestination ? (toX, toY) : (B.X, B.Y);
     double quietPhase;
     public double LandingSlot { get; set; } = kind == 0 ? .34 : .66;
@@ -53,7 +55,17 @@ sealed class Flight(int kind, int? seed = null)
     Rectangle screen;
     double dashRemaining;
     int brakeBeat;
-    public int Frame => Animations.Frame(State, Age + (State is Pose.Idle or Pose.Stand ? quietPhase : 0));
+    public int Frame => Animations.Frame(State, Age + (!OnStage && State is Pose.Idle or Pose.Stand ? quietPhase : 0));
+
+    public void PlayCue(Cue cue)
+    {
+        Enter(cue.Pose);
+        B.X = cue.X; B.Y = cue.Y; B.Direction = cue.Face;
+        Age = cue.Beat * .1;
+        OnStage = true; Prop = cue.Fx;
+        untilShow = 70;
+    }
+    public void EndScene() { if (OnStage) Idle(); }
 
     // Select the pace once at departure, keeping the line and the stride constant.
     double TravelTime(double distance, double baseSpeed)
@@ -111,6 +123,7 @@ sealed class Flight(int kind, int? seed = null)
     }
     void Enter(Pose state, double seconds = 1)
     {
+        OnStage = false; Prop = Accent.None;
         State = state; Age = 0; duration = seconds;
         fromX = B.X; fromY = B.Y;
         if (state is not (Pose.Land or Pose.Rest or Pose.Nap or Pose.Stand or Pose.Walk)) B.Ground = null;
@@ -297,6 +310,7 @@ sealed class Flight(int kind, int? seed = null)
     }
     public void Tick(List<Edge> lines, Rectangle area, double dt, bool friend, bool busy = false)
     {
+        if (OnStage) return; // The shared beat owns movement, including the dash and the pause.
         screen = area; Age += dt; hello -= dt; untilShow -= dt;
         if (B.Ground == null) untilLanding -= dt;
         double t = Age + 1e-9 >= duration ? 1 : Age / duration;

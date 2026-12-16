@@ -158,7 +158,7 @@ sealed partial class Colony : ApplicationContext
             arrival = now + (replace ? .1 : rng.Next(2, 6));
             return;
         }
-        if (pets.Count >= limit || pets.Count >= target && invited < 0 || now < arrival) return;
+        if (stories.Playing || pets.Count >= limit || pets.Count >= target && invited < 0 || now < arrival) return;
         int next = invited >= 0 ? invited : climate.Pick(Roster.Ids.Where(k => k != previous && pets.All(p => p.Id != k)), rng);
         if (next >= 0 && pets.All(p => p.Id != next)) Add(next, null);
         invited = -1;

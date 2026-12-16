@@ -14,6 +14,8 @@ static class Checks
         {
             Climate.Check(Check);
             StageChecks(Check);
+            ChaseChecks(Check);
+            StoryChecks(Check);
             Edge a = new(11, 100, 500, 220);
             var parts = Desktop.Clip(a, [new Rectangle(210, 100, 90, 180)]).ToArray();
             Check(parts.Length == 2 && !parts.Any(e => e.Holds(240)), "overlap");
@@ -283,12 +285,16 @@ static class Checks
                 for (int i = 0; i < 40 && !world.Execute("status").Contains("监护人模式"); i++) Sim(1, 3);
                 Check(world.Execute("status").Contains("监护人模式") && world.Pets.Count == 2, "duo stage");
                 Sim(16, 3);
-                Check(world.Pets.Any(v => v.Id == 4 && v.F.State == Pose.Treasure), "duo answer");
+                Check(world.Pets.Any(v => v.Id == 4 && v.F.State == Pose.Treasure && v.F.OnStage), "duo answer");
                 world.Execute("tea");
                 for (int i = 0; i < 45 && !world.Execute("status").Contains("红魔馆下午茶"); i++) Sim(1, 3);
                 Check(world.Execute("status").Contains("红魔馆下午茶") && world.Pets.Count == 3, "tea stage");
                 Sim(16, 3);
-                Check(world.Pets.Any(v => v.Id == 8 && v.F.State == Pose.Treasure), "tea served");
+                Check(world.Pets.Any(v => v.Id == 8 && v.F.State == Pose.Treasure && v.F.OnStage), "tea served");
+                Sim(15, 3);
+                Check(world.Pets.All(v => v.F.OnStage && v.F.Prop != Accent.None) && world.Pets.Single(v => v.Id == 8).Top < world.Pets.Single(v => v.Id == 9).Top - 80, "tea interception above sisters");
+                Sim(45, 3);
+                Check(world.Pets.All(v => !v.F.OnStage && v.F.Prop == Accent.None), "tea cast released");
                 world.Execute("limit 1"); Sim(14);
                 world.Execute("summon cirno"); Sim(65, 1); // Wait out the 2–4s arrival spacing before forcing expiry.
                 Check(world.Pets.Count == 1 && world.Pets[0].Id == 4, "summon at capacity");
@@ -325,6 +331,88 @@ static class Checks
         }
         catch (Exception e) { log.Add(e.ToString()); return 1; }
         finally { File.WriteAllLines("checks.log", log); }
+    }
+    static void StoryChecks(Action<bool, string> check)
+    {
+        var area = Screen.PrimaryScreen!.WorkingArea;
+        int x = area.Left + area.Width / 2 - 72, y = area.Top + area.Height / 2 + 52;
+        using var thief = new Pet(1);
+        using var librarian = new Pet(6);
+        using var obstacle = new Pet(3);
+        var climate = new Climate();
+        var story = new Stories();
+        List<Pet> pets = [thief, librarian];
+        void Place(Pet p, int dx)
+        {
+            p.Spawn([]); p.B.X = x + dx; p.B.Y = y; p.Remaining = 30;
+        }
+        Place(thief, 0); Place(librarian, -96);
+        double now = 0;
+        void Tick(int count, int[]? manual = null)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                now += .1; story.Tick(pets, now, .1, 3, climate, true, i == 0 ? manual : null);
+                foreach (var p in pets) p.F.Tick([], area, .1, false, story.Playing);
+            }
+        }
+        climate.Tick(new DateTime(2026, 12, 16, 23, 0, 0), 0);
+        Tick(51); check(!story.Playing, "quiet hours suppress chases");
+        climate.Tick(new DateTime(2026, 12, 16, 12, 0, 0), 0);
+        Tick(39); check(!story.Playing, "wait for proximity");
+        Tick(2); check(story.Playing && thief.F.OnStage && librarian.F.OnStage, "automatic pursuit");
+        Tick(21);
+        check(thief.B.X > x + 130 && librarian.B.X > x - 75 && thief.F.Prop == Accent.Book, "leader gets a head start");
+        var stop = librarian.B.X;
+        thief.F.Hold(true); Tick(1);
+        check(!story.Playing && thief.F.State == Pose.Swing && !librarian.F.OnStage && librarian.B.X == stop && librarian.F.Prop == Accent.None, "grab stops moving partner in place");
+        Place(thief, 0); Place(librarian, -96); Tick(50);
+        check(!story.Playing, "chase cooldown");
+        Tick(1, [6, 1]); check(thief.F.OnStage, "reverse order manual replay");
+        Tick(65); check(!story.Playing && pets.All(v => v.Idle && v.F.Prop == Accent.None), "chase returns to idle");
+        Place(thief, 0); Place(librarian, -96); Place(obstacle, 0); pets.Add(obstacle);
+        Tick(1, [1, 6]); check(story.Playing && !thief.F.OnStage && thief.F.State == Pose.Treasure, "blocked route uses compact story");
+        Tick(16); check(!story.Playing && thief.F.State == Pose.Trick, "compact second cue");
+    }
+
+    static void ChaseChecks(Action<bool, string> check)
+    {
+        var area = new Rectangle(-1200, 0, 1200, 900);
+        foreach (var score in Chase.All)
+        {
+            var teams = score.Parts.Select(p => p.Id).ToArray();
+            check(Chase.Find(teams.Reverse()) == score && (teams.Length == 3 || Stories.Has(teams[0], teams[1])), score.Title + " reverse lookup");
+            foreach (int sign in new[] { -1, 1 })
+            {
+                Point[] starts = teams.Select((_, i) => new Point(-600 - sign * i * 96, 600)).ToArray();
+                var rows = Performance.Arrange(score, area, starts, []);
+                if (rows == null || rows[0].Length != score.Length) throw new Exception("missed chase " + score.Title);
+                for (int i = 0; i < teams.Length; i++)
+                {
+                    var actor = new Flight(teams[i], 499);
+                    actor.Spawn(area);
+                    for (int t = 0; t < score.Length; t++)
+                    {
+                        var c = rows[i][t]; actor.PlayCue(c); actor.Tick([], area, .04, false);
+                        if (!actor.Busy || !actor.OnStage || actor.B.X != c.X || actor.B.Y != c.Y || actor.Frame != Animations.Frame(c.Pose, c.Beat * .1))
+                            throw new Exception("motion drift " + score.Title);
+                        var d = Stages.Sample(teams[i], c.Pose, actor.Frame, actor.Age, c.Face < 0);
+                        if (c.Fx != Accent.None)
+                        {
+                            if (d.Overlay != null) throw new Exception("overlapping props " + score.Title);
+                            if (Props.Apply(d, c.Fx, actor.Age, c.Face < 0).Overlay == null) throw new Exception("missing trail");
+                        }
+                    }
+                    actor.EndScene();
+                    if (actor.State != Pose.Idle || actor.OnStage || actor.Prop != Accent.None) throw new Exception("stale chase state");
+                }
+                check(rows.All(r => r.Max(c => c.X) - r.Min(c => c.X) > 180), score.Title + " chase " + sign);
+                var corner = teams.Select((_, i) => new Point((sign > 0 ? -40 : -1160) - sign * i * 96, 92)).ToArray();
+                var edge = Performance.Arrange(score, area, corner, []);
+                check(edge != null && Performance.Safe(edge, area, []), score.Title + " corner " + sign);
+                check(Performance.Arrange(score, area, starts, [starts[0]]) == null, score.Title + " blocked fallback " + sign);
+            }
+        }
     }
     static void IdleChecks(Rectangle area, Action<bool, string> check)
     {

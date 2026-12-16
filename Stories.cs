@@ -1,4 +1,4 @@
-// One exchange at a time. A second cue only runs while everyone is still playing the first.
+// Keep the original two-cue exchange as a compact alternative for crowded spots.
 sealed class Stories
 {
     internal record Duo(string Name, Pose First, Pose Reply, Pose EndA, Pose EndB);
@@ -18,19 +18,35 @@ sealed class Stories
     };
     static (int, int) Key(int a, int b) => (Math.Min(a, b), Math.Max(a, b));
     public static bool Has(int a, int b) => scripts.ContainsKey(Key(a, b));
-    public static string List => string.Join("　", scripts.Keys.Select(k => Roster.Names[k.Item1] + "+" + Roster.Names[k.Item2]));
+    public static string List => "★ 含追逐演出\n" + string.Join("　", scripts.Keys.Select(k =>
+        (Chase.Find([k.Item1, k.Item2]) != null ? "★" : "") + Roster.Names[k.Item1] + "+" + Roster.Names[k.Item2]));
     readonly Dictionary<(int, int), double> near = new(), cooldown = new();
     readonly List<(Pet actor, Pose start, Pose end)> cast = [];
     double secondCue, nextTea, nextStory;
+    Performance? performance;
+    double opening;
+    int lastBeat;
     public string Name { get; private set; } = "";
-    public bool Playing => cast.Count > 0;
-    public void Cancel() { cast.Clear(); Name = ""; near.Clear(); }
+    public bool Playing => performance != null || cast.Count > 0;
+    public void Cancel()
+    {
+        performance?.Stop(); performance = null;
+        cast.Clear(); Name = ""; near.Clear();
+    }
+    bool Begin(Pet[] members, List<Pet> pets, double now)
+    {
+        performance = Performance.Prepare(members, pets);
+        if (performance == null) return false;
+        opening = now; lastBeat = 0;
+        performance.Apply(0);
+        return true;
+    }
     void Play(Pet p, Pose start, Pose end)
     {
         p.Perform(start);
         cast.Add((p, start, end));
     }
-    void Exchange(Pet a, Pet b, double now)
+    void Exchange(Pet a, Pet b, double now, List<Pet> pets)
     {
         if (a.Id > b.Id) (a, b) = (b, a);
         var key = (a.Id, b.Id);
@@ -38,12 +54,17 @@ sealed class Stories
         a.B.Direction = a.B.X < b.B.X ? 1 : -1;
         b.B.Direction = -a.B.Direction;
         Name = story.Name;
-        Play(a, story.First, story.EndA); Play(b, story.Reply, story.EndB);
+        if (!Begin([a, b], pets, now))
+        {
+            Play(a, story.First, story.EndA); Play(b, story.Reply, story.EndB);
+        }
         cooldown[key] = now + Random.Shared.Next(90, 181);
     }
-    void Tea(IEnumerable<Pet> guests, double now, int limit)
+    void Tea(Pet[] guests, double now, int limit, List<Pet> pets)
     {
         Name = "红魔馆下午茶";
+        nextTea = now + (limit <= 3 ? 1800 : Random.Shared.Next(201, 301));
+        if (Begin(guests, pets, now)) return;
         foreach (var p in guests)
         {
             var (initial, end) = p.Id switch
@@ -57,11 +78,17 @@ sealed class Stories
             };
             Play(p, initial, end);
         }
-        nextTea = now + (limit <= 3 ? 1800 : Random.Shared.Next(201, 301));
     }
 
     public void Tick(List<Pet> pets, double now, double dt, int limit, Climate climate, bool canPlay, int[]? request)
     {
+        if (performance != null)
+        {
+            int beat = (int)((now - opening) * 10 + 1e-7);
+            if (!performance.Intact || beat >= performance.Length) { Cancel(); return; }
+            if (beat != lastBeat) performance.Apply(lastBeat = beat);
+            return;
+        }
         if (Playing)
         {
             if (cast.Any(c => !c.actor.Free || c.actor.IsDisposed || c.actor.F.State != c.start)) { Cancel(); return; }
@@ -75,8 +102,8 @@ sealed class Stories
         if (request != null)
         {
             var group = request.Select(id => pets.First(p => p.Id == id)).ToArray();
-            if (group.Length == 2) Exchange(group[0], group[1], now);
-            else Tea(group, now, limit);
+            if (group.Length == 2) Exchange(group[0], group[1], now, pets);
+            else Tea(group, now, limit, pets);
         }
         else
         {
@@ -84,7 +111,7 @@ sealed class Stories
             var group = pets.Where(p => p.Id >= 5 && p.Idle && p.F.Age > 5 && p.Remaining > 5 &&
                 (limit > 3 || p.B.Y >= p.ScreenArea.Top + .75 * p.ScreenArea.Height)).ToArray();
             if (canPlay && group.Length >= 3 && now >= nextTea && (climate.TeaTime || group.All(p => p.F.Age >= 12)))
-                Tea(group, now, limit);
+                Tea(group, now, limit, pets);
             else foreach (var key in scripts.Keys)
             {
                 var a = pets.FirstOrDefault(p => p.Id == key.Item1);
@@ -96,7 +123,7 @@ sealed class Stories
                     continue;
                 }
                 near[key] = near.GetValueOrDefault(key) + dt;
-                if (canPlay && near[key] >= 4) { Exchange(a, b, now); break; }
+                if (canPlay && near[key] >= 4) { Exchange(a, b, now, pets); break; }
             }
         }
         if (Playing) { secondCue = now + 1.55; nextStory = now + 90; near.Clear(); }

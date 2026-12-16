@@ -45,8 +45,8 @@ sealed partial class Colony
             case "help": case "帮助": return """
                 cast  名单    summon 琪露诺  点名    next  换一位    status  状态
                 mode quiet / normal / lively    limit 1–8    auto  恢复随机
-                weather auto / sun / rain / snow / breeze    tea  红魔馆下午茶
-                link  双人列表    link 大妖精 琪露诺  演一遍
+                weather auto / sun / rain / snow / breeze    切换天气
+                link  双人列表    link 魔理沙 小恶魔  追书    tea  追方糖
                 move  短飞    walk  散步    rest  小憩    fly  起飞    recall  召回
                 solo / duo  固定阵容    lines  碰撞线    hide / show  隐藏或恢复
                 act special / trick / treasure / skill / flourish / dash  演一次

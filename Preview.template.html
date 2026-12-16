@@ -91,6 +91,18 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 .cel .overlay{position:absolute;max-width:none;pointer-events:none}
 .cel .overlay[hidden]{display:none}
 @media(max-width:585px){.stage.wide{grid-template-columns:1fr;gap:16px}}
+#plays{display:flex;align-items:center;gap:6px;overflow-x:auto;white-space:nowrap;margin-bottom:9px}
+#plays span{color:#ffacbe;font-size:12px;margin-right:6px}
+#plays button{font-size:13px;background:#37263e;color:#f2dfe8;border:1px solid #65445b;padding:6px 12px}
+#plays button:hover,#plays button[aria-pressed=true]{color:#ffe6d7;background:#653649;border-color:#ff9ca7}
+#ensemble,#summary,.story .actor{display:none}
+.stage.story{display:flex;flex-direction:column;justify-content:center;padding:0;gap:0}
+.story #ensemble{display:block;position:relative;flex:1;width:100%;min-height:325px;pointer-events:none}
+#ensemble img{position:absolute;image-rendering:pixelated}
+.story #summary{display:block;margin:0 12px 16px;font-size:14px;color:#fff1db;background:#211a36ed;text-align:center;border:1px solid #564669;border-radius:7px;padding:9px 14px}
+.story #ensemble img[hidden],.tools[hidden]{display:none}
+#timeline.dense button{padding:0;min-width:0;flex:1}
+@media(max-width:585px){.story #ensemble{min-height:220px}.story #summary{font-size:12px}#timeline.dense{gap:1px}}
 </style>
 </head>
 <body>
@@ -106,6 +118,7 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 </header>
 <div id="castbar"><div><button id="left" aria-pressed="true">更换左侧</button> <button id="right" aria-pressed="false">更换右侧</button></div><span>选择头像替换角色，点击已上场的另一位可交换位置</span></div>
 <nav id="cast" aria-label="角色名册"></nav>
+<nav id="plays" aria-label="追逐小剧场"><span>追逐小剧场</span></nav>
 <nav id="visits" aria-label="来访绘卷"><span>来访绘卷</span></nav>
 <nav id="reel" aria-label="特效点播"><span>特效点播</span></nav>
 <div class="layout">
@@ -134,6 +147,7 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 <path fill="#dd926e" d="M398 245h4v9h-4zM355 266h6v10h-6zM439 266h6v10h-6z"/>
 </g>
 </svg>
+<div id="ensemble"></div><div id="summary"></div>
 <article class="actor"><div class="cel"><img alt="博丽灵梦" draggable="false"></div><div class="caption"><div class="role">博丽灵梦</div><div class="action"></div></div></article>
 <article class="actor"><div class="cel"><img alt="雾雨魔理沙" draggable="false"></div><div class="caption"><div class="role">雾雨魔理沙</div><div class="action"></div></div></article>
 </div>
@@ -144,11 +158,11 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 <button id="next" title="下一拍 (→)" aria-label="下一拍"><svg viewBox="0 0 16 16"><path d="M12 2h2v12h-2zM2 2l9 6-9 6z"/></svg></button>
 </div><div id="counter"></div></div>
 <nav id="timeline" aria-label="按拍定位"></nav>
-<div class="scale"><span>0 ms</span><span>每格 100 ms · 格内数字为帧号</span><span id="length"></span></div>
+<div class="scale"><span>0 ms</span><span id="hint">每格 100 ms · 格内数字为帧号</span><span id="length"></span></div>
 </div></section>
 <aside><div class="sidehead"><h2>动作目录</h2><small id="count"></small></div>
 <nav id="actions" aria-label="选择动作"></nav>
-<p class="note">来访绘卷会依次播放现身和离场。点选头像或动作可退出轮播。时间轴中的星号表示这一拍只显示特效。</p>
+<p class="note">小剧场标题旁是调试台点播命令。来访绘卷会依次播放现身和离场。点选头像或动作可退出轮播。时间轴中的星号表示这一拍只显示特效。</p>
 </aside>
 </div>
 <footer><span><kbd>空格</kbd> 播放 / 暂停　　 <kbd>←</kbd> <kbd>→</kbd> 逐拍查看</span><span>点击时间轴可停在指定的一拍</span></footer>
@@ -173,7 +187,7 @@ reel.forEach(([title,k,key],i)=>{
   b.onclick=()=>{
     focusMode(i!==0);
     if(i){if(pair[1]===k)pair.reverse();else pair[0]=k;select(clips.find(c=>c.key===key))}
-    else select(clip);
+    else select(story?byKey.get('Idle'):clip);
   };$('reel').append(b);
 });
 function visit(arriving){
@@ -186,7 +200,53 @@ function visit(arriving){
   b.onclick=()=>{tour=i;group=Math.max(0,i-1);visit(true)};
   $('visits').append(b);
 });
+const shorts=__SCENES__, props=__PROPS__;
+const byKey = new Map(clips.map(c=>[c.key,c]));
+let story=null,box;
+const players=Array.from({length:3},()=>[0,1].map(()=>{
+  const img=document.createElement('img');img.draggable=false;img.alt='';
+  $('ensemble').append(img);return img;
+}));
+shorts.forEach((s,i)=>{
+  const b=document.createElement('button');b.textContent=s.Title;b.title=s.Command;
+  b.onclick=()=>chooseStory(s);$('plays').append(b);
+});
+function chooseStory(s){
+  focusMode(false);tour=-1;story=s;
+  [pair[0],pair[1]]=s.ids;
+  const all=s.tracks.flat(), xs=all.map(p=>p.X), ys=all.map(p=>p.Y);
+  const l=Math.min(...xs)-86,r=Math.max(...xs)+86,t=Math.min(...ys)-118,b=Math.max(...ys)+46;
+  box={x:(l+r)/2,y:(t+b)/2,w:r-l,h:b-t};
+  $('summary').textContent=s.Caption;
+  select({label:s.Title,key:s.Command,sequence:Array.from({length:s.Length},(_,i)=>i),effects:[]},false,true);
+}
+function paintStory(){
+  const el=$('ensemble'), w=el.clientWidth, h=el.clientHeight;
+  const fit=Math.min(w/box.w,h/box.h), z=fit<.5?fit:Math.floor(fit*2)/2;
+  function paint(img,url,p,width,ax,ay){
+    img.hidden=!url;if(!url)return;
+    if(img.getAttribute('src')!==url)img.src=url;
+    img.style.width=width*z+'px';
+    img.style.left=Math.round(w/2+(p.X-box.x-(p.Face<0?width-ax:ax))*z)+'px';
+    img.style.top=Math.round(h/2+(p.Y-box.y-ay)*z)+'px';
+    img.style.transform=p.Face<0?'scaleX(-1)':'none';
+  }
+  players.forEach(([body,fx],i)=>{
+    const id=story.ids[i];
+    if(id==null){body.hidden=fx.hidden=true;return}
+    const p=story.tracks[i][beat], c=byKey.get(p.key);
+    const e=c.effects[id], track=e?.stage, k=p.Beat%c.sequence.length;
+    const cel=track?track.Body[k]:p.frame;
+    paint(body,cel==='-'?null:c.frames[id][+cel],p,72,36,88);
+    const light=track?.Light[k], overlay=p.fx==='None'?track:props.canvas;
+    const url=p.fx!=='None'?props.frames[p.fx][p.Beat%3]:light&&light!=='-'?e.layers[+light]:null;
+    paint(fx,url,p,overlay?.Width,overlay?.AnchorX,overlay?.AnchorY);
+  });
+  $('counter').textContent=pad(beat+1)+' / '+pad(story.Length)+' 拍　'+beat*100+' ms';
+  [...$('timeline').children].forEach((b,i)=>b.setAttribute('aria-current',String(i===beat)));
+}
 function draw(){
+  if(story){paintStory();return}
   const tracks=pair.map(k=>clip.effects[k]?.stage);
   const active=focus?tracks.slice(0,1):tracks;
   stage.classList.toggle('wide',active.some(Boolean));
@@ -242,7 +302,12 @@ function play(run){
   $('play').querySelector('span').textContent=run?'暂停':'播放';
 }
 function seek(pos){play(false);beat=(pos+clip.sequence.length)%clip.sequence.length;draw()}
-function select(c,inTour=false){
+function select(c,inTour=false,inStory=false){
+  if(!inStory)story=null;
+  stage.classList.toggle('story',inStory);
+  stage.closest('.viewer').querySelector('.tools').hidden=inStory;
+  $('hint').textContent=inStory?'每格 100 ms · 点击定位':'每格 100 ms · 格内数字为帧号';
+  [...$('plays').querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-pressed',String(story===shorts[i])));
   if(!inTour)tour=-1;
   hold=0;
   [...$('visits').querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tour)));
@@ -257,18 +322,20 @@ function select(c,inTour=false){
   $('timeline').replaceChildren(...beats.map((n,i)=>{
     const b=document.createElement('button');b.textContent=Number.isNaN(n)?'✦':n+1;
     b.title='第 '+(i+1)+' 拍 · '+(i*100)+' ms · '+(Number.isNaN(n)?'仅特效':'第 '+(n+1)+' 帧');
+    if(story)b.title='第 '+(i+1)+' 拍 · '+(i*100)+' ms';
     b.setAttribute('aria-label',b.title);b.onclick=()=>seek(i);return b;
   }));
   draw();play(true);
 }
 function updateNames(){
-  [...$('reel').children].slice(1).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===0?!focus&&tour<0:focus&&pair[0]===reel[i][1]&&clip.key===reel[i][2])));
+  [...$('reel').children].slice(1).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===0?!focus&&tour<0&&!story:focus&&pair[0]===reel[i][1]&&clip.key===reel[i][2])));
   names.forEach((el,i)=>{
     actors[i].alt=roster[pair[i]];
     el.previousElementSibling.textContent=roster[pair[i]];
-    el.textContent=clip.names[pair[i]];
+    el.textContent=story?'':clip.names[pair[i]];
   });
   [...$('cast').children].forEach((b,i)=>{
+    if(story){b.dataset.slot=story.ids.indexOf(i);b.setAttribute('aria-pressed',String(story.ids.includes(i)));return}
     b.dataset.slot=pair.indexOf(i);
     b.setAttribute('aria-pressed',String(pair.includes(i)));
   });
@@ -286,7 +353,7 @@ roster.forEach((name,i)=>{
   b.onclick=()=>{
     focusMode(false);
     if(pair[1-slot]===i)pair.reverse();else pair[slot]=i;
-    select(clip);setSlot(1-slot);
+    select(story?byKey.get('Idle'):clip);setSlot(1-slot);
   };
   $('cast').append(b);
 });
@@ -306,7 +373,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(beat+(e.key==='ArrowLeft'?-1:1))}
 });
 window.addEventListener('resize',draw);
-tour=0;visit(true);
+chooseStory(shorts[0]);
 </script>
 </body>
 </html>

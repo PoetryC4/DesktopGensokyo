@@ -1,0 +1,99 @@
+// Small shared props are exported once, just like character cels.
+static class Props
+{
+    static readonly Dictionary<(Accent, int, bool), Bitmap> frames = new();
+    static IEnumerable<Accent> All => Enum.GetValues<Accent>().Where(a => a != Accent.None);
+    static string FileName(Accent a, int f) => Path.Combine("Sprites", "Ensemble", a.ToString(), $"{f:00}.png");
+    internal static readonly Stage Canvas = new(176, 132, 104, 110, "000", "012");
+    public static void Export()
+    {
+        foreach (var a in All) for (int f = 0; f < 3; f++)
+        {
+            string file = FileName(a, f);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            using var image = StageArt.Prop(a, f);
+            image.Save(file, System.Drawing.Imaging.ImageFormat.Png);
+        }
+    }
+    public static void Load()
+    {
+        foreach (var a in All) for (int f = 0; f < 3; f++)
+        {
+            string file = Path.Combine(AppContext.BaseDirectory, FileName(a, f));
+            using var source = new Bitmap(file);
+            if (source.Width != Canvas.Width || source.Height != Canvas.Height) throw new InvalidDataException(file);
+            frames[(a, f, false)] = new Bitmap(source);
+            var left = new Bitmap(source);
+            left.RotateFlip(RotateFlipType.RotateNoneFlipX);
+            frames[(a, f, true)] = left;
+        }
+    }
+    public static Drawing Apply(Drawing drawing, Accent a, double age, bool flip)
+    {
+        var image = frames[(a, (int)(age * 10 + 1e-7) % 3, flip)];
+        return drawing with { Overlay = image, Anchor = Canvas.Anchor(flip) };
+    }
+    public static object Preview() => new
+    {
+        canvas = Canvas,
+        frames = All.ToDictionary(a => a.ToString(), a => Enumerable.Range(0, 3).Select(f =>
+            "data:image/png;base64," + Convert.ToBase64String(File.ReadAllBytes(FileName(a, f)))))
+    };
+}
+
+static partial class StageArt
+{
+    public static Bitmap Prop(Accent a, int f)
+    {
+        var ink = new Ink(Props.Canvas, f);
+        ink.FlightProp(a);
+        return ink.Image;
+    }
+    sealed partial class Ink
+    {
+        public void FlightProp(Accent a)
+        {
+            int drift = 3 * f;
+            if (a is Accent.Stars or Accent.Book or Accent.Wind or Accent.Sugar)
+            {
+                Line(-21 - drift, 7, -32 - drift, 7, a == Accent.Wind ? Ice : Gold);
+                Line(-18 - drift, -5, -24 - drift, -5, White);
+                Line(-26 - drift, 0, -38 - drift, 0, Lilac);
+            }
+            switch (a)
+            {
+                case Accent.Book:
+                    Stamp(5, 4 + f % 2, ".dddddddddd", "drRRRRRRRrd", "drRgggggRrd", "drRgRwgRgRd", "drRgggggRrd", "drRRRRRRRrd", "drrrrrrrrrd", "dsswwwwwwsd", ".dddddddddd");
+                    Stamp(-27 - drift, -9 + f, ".swww", "wwww.", ".ws..");
+                    break;
+                case Accent.Wind:
+                    Arc(-19 - drift, 14, 6, 3, 40, 210, Ice, 8);
+                    Star(-36 - drift, -8, 1, Cyan); break;
+                case Accent.Stars:
+                    Star(-20 - drift, -8, 3, Gold); Star(-33 - drift, 12, 2, Ice); Star(-20, 11, 1, Rose); break;
+                case Accent.Hearts:
+                    for (int i = 0; i < 2; i++) Stamp(-22 - i * 13 - drift, -14 + i * 14 - f, ".RR.RR.", "RwRRRRR", "RRRRRRR", ".RRRRR.", "..rrr..", "...r...");
+                    Star(-19, -19, 1, Silk); break;
+                case Accent.Frost:
+                    Line(-44, 21, 11, 21, Cyan); Line(-25 - drift, 20, 7, 20, Ice);
+                    for (int i = 0; i < 3; i++) Gem(-17 - i * 10 - drift, 17 - i * 2, 2 + i % 2, Blue);
+                    Snowflake(-22 - drift, 3, 4); break;
+                case Accent.Watch:
+                    Arc(0, 0, 26, 26, f * 40, 230 + f * 40, Ice, 5);
+                    Arc(0, 0, 28, 28, 0, 360, Gold, 30);
+                    for (int i = -1; i <= 1; i++)
+                    {
+                        Line(-34 + drift, i * 15, -12, i * 15, Cyan);
+                        Line(12, i * 15, 24 + drift, i * 15, White);
+                    }
+                    Star(19, -17, 3, Gold); break;
+                case Accent.Sugar:
+                    Stamp(7, 5 - f % 2, "..ssssss.", ".swwwwwsi", "swwwwwsii", "swwwwwsii", "swwwwwsii", "swwwwwsic", "swwwwwsc.", ".iiiiic..");
+                    Star(18, 4 - f, 2, Cream); break;
+                case Accent.Alarm:
+                    Stamp(13, -28 + (f == 1 ? 2 : 0), ".rrrr.", "rggggr", "rggggr", ".rggr.", ".rggr.", ".rggr.", "..rr..", "......", ".rggr.", "..rr..");
+                    Line(20, -19, 23 + f, -23, Gold); Line(21, -16, 25, -17, White); break;
+            }
+        }
+    }
+}

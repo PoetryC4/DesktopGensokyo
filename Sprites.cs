@@ -76,6 +76,7 @@ static class Sprites
             frames.Add((k, pose, f, false), new Bitmap(png));
         }
         Stages.Load();
+        Props.Load();
     }
     public static void Export()
     {
@@ -87,6 +88,7 @@ static class Sprites
             cel.Save(file, System.Drawing.Imaging.ImageFormat.Png);
         }
         Stages.Export();
+        Props.Export();
     }
     public static void Preview()
     {
@@ -104,6 +106,28 @@ static class Sprites
                 sequence = info.Beats.Select(c => c - '0')
             };
         });
-        File.WriteAllText("Preview.html", File.ReadAllText("Preview.template.html").Replace("__ROSTER__", JsonSerializer.Serialize(Roster.Names)).Replace("__CLIPS__", JsonSerializer.Serialize(clips)));
+        var scenes = Chase.All.Select(s => new
+        {
+            s.Title,
+            s.Command,
+            s.Caption,
+            s.Length,
+            ids = s.Parts.Select(part => part.Id),
+            tracks = s.Frames().Select(row => row.Select(c => new
+            {
+                c.X,
+                c.Y,
+                c.Face,
+                c.Beat,
+                key = c.Pose.ToString(),
+                fx = c.Fx.ToString(),
+                frame = Animations.Frame(c.Pose, c.Beat * .1)
+            }))
+        });
+        File.WriteAllText("Preview.html", File.ReadAllText("Preview.template.html")
+            .Replace("__ROSTER__", JsonSerializer.Serialize(Roster.Names))
+            .Replace("__SCENES__", JsonSerializer.Serialize(scenes))
+            .Replace("__PROPS__", JsonSerializer.Serialize(Props.Preview()))
+            .Replace("__CLIPS__", JsonSerializer.Serialize(clips)));
     }
 }

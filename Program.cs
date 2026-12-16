@@ -73,7 +73,7 @@ class Pet : Glass
     public bool Leaving => F.State == Pose.Depart;
     internal double Remaining;
     public bool Free => !held && !Leaving;
-    public bool Idle => Free && F.State is Pose.Idle or Pose.Think;
+    public bool Idle => Free && !F.OnStage && F.State is Pose.Idle or Pose.Think;
     public void Perform(Pose pose, bool fromIdle = false) => F.Perform(pose, Area, fromIdle);
     Point offset, last, origin;
     long stamp;
@@ -171,6 +171,8 @@ class Pet : Glass
             if (Math.Abs(travel) > (goesLeft ? left : right) && goesLeft == (left < right)) flip = !flip;
         }
         var drawing = Stages.Sample(kind, pose, preview.HasValue ? Animations.Frame(pose, age) : F.Frame, age, flip);
+        if (!preview.HasValue && F.Prop != Accent.None)
+            drawing = Props.Apply(drawing, F.Prop, age, flip);
         if (frame != drawing.Body) { frame = drawing.Body; Invalidate(); }
         if (drawing.Shift != Point.Empty)
         {
