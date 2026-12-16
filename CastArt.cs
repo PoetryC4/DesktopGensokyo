@@ -1,5 +1,5 @@
-// TH06 cels. All drawing here runs at export time on the same 36 x 44 grid as PixelArt.
-static class CastArt
+// Shared TH06 / TH07 cels. All drawing here runs at export time on the same 36 x 44 grid as PixelArt.
+static partial class CastArt
 {
     const int Rumia = 2, Dai = 3, Cirno = 4, Meiling = 5, Koakuma = 6, Patchouli = 7,
         Sakuya = 8, Remilia = 9, Flandre = 10;
@@ -14,12 +14,23 @@ static class CastArt
         [0xffd1ff,0xc289e8,0x8b61c6,0x513e88, 0xffeeff,0xecd4fc,0xc6a2e7,0x7a569e, 0xff9fc8,0xda4b84,0x933965,0xae65cf,0x5a3382],
         [0xf7ffff,0xcbd2ef,0x93a0c8,0x4d5880, 0x8b9dee,0x545aae,0x403e85,0x2a295a, 0xb5ffe8,0x35c395,0x137171,0x5ccdfa,0x36519f],
         [0xd8e8ff,0x9eaff6,0x7079cc,0x3c4188, 0xfff7f4,0xffcddb,0xe798b8,0x9c506c, 0xff949c,0xe73c53,0x901843,0xf54158,0x952552],
-        [0xfff5ac,0xffd352,0xee983c,0xa34a39, 0xff907b,0xf24c48,0xc82a44,0x852040, 0xfffdba,0xffd442,0xb46640,0xf53955,0x982150]
+        [0xfff5ac,0xffd352,0xee983c,0xa34a39, 0xff907b,0xf24c48,0xc82a44,0x852040, 0xfffdba,0xffd442,0xb46640,0xf53955,0x982150],
+        [0xfff1ff,0xcebdff,0x9986dc,0x554587, 0xadb1fa,0x6466ba,0x444a99,0x292d6a, 0xe5fffa,0x93e1ed,0x5282be,0xb798fb,0x61429f],
+        [0xe8ae77,0x9c5939,0x693640,0x391d30, 0xff8e71,0xe64644,0x9f283e,0x621635, 0x86eeaf,0x32a06b,0x125457,0xffc74d,0x8a3f22],
+        [0xfffac6,0xffda6d,0xe89c42,0xa65336, 0x91d4ff,0x5383df,0x3752aa,0x2c336e, 0xffafb6,0xea475b,0x8f214b,0x78cdff,0x3b57b0],
+        [0xffffbf,0xffdc70,0xeda44a,0xa86441, 0xffffff,0xfff4f1,0xded8f7,0x877eb3, 0xfcb8c3,0xef6681,0x9d3552,0x83d8ed,0x417dab],
+        [0xfff8bc,0xefc568,0xbf7b3d,0x774239, 0x65678e,0x33344f,0x28243f,0x1b162d, 0xffb283,0xe96054,0x962d44,0xdb9370,0x963142],
+        [0xfffeff,0xe5e3f6,0xb0adcc,0x645684, 0xffffff,0xffedf4,0xe9b2d2,0x935d91, 0x92f4ff,0x479fec,0x355393,0x80daff,0x4363b9],
+        [0xffca8c,0xc37346,0x8c403c,0x51293d, 0xff958b,0xe54a5a,0xaa2d4c,0x741e3e, 0xfcfdab,0xf5b638,0xaa5426,0xcd87db,0x6c4097],
+        [0xffffff,0xe2efff,0x9caec5,0x556280, 0x7ee9c7,0x32a284,0x266965,0x15394c, 0x7e7893,0x3e3857,0x201f3a,0x60e6ba,0x377765],
+        [0xffecfa,0xffb3d7,0xe685b4,0x944e83, 0xc2e8ff,0x92b2f1,0x5f75c3,0x414385, 0xffc9df,0xef6aa3,0x993a7a,0xf288b6,0x96417b],
+        [0xfff9c5,0xffde78,0xec9e40,0x995039, 0xf4f1fe,0xe0dcf3,0x9fa7db,0x4c518d, 0x748bed,0x435bb5,0x2f326e,0xffc44a,0xb26c32],
+        [0xfffaca,0xffdb77,0xd99445,0x975337, 0xd0a3f2,0x9657be,0x633687,0x412969, 0xffb7cf,0xdc487a,0x96244d,0xd896ee,0x783690]
     ];
 
     public static Bitmap Paint(int id, Pose p, int f) => new Cel(id, p, f).Paint();
 
-    sealed class Cel(int who, Pose pose, int frame)
+    sealed partial class Cel(int who, Pose pose, int frame)
     {
         readonly char[,] pixels = new char[36, 44];
         int N => frame - 1;
@@ -32,7 +43,7 @@ static class CastArt
         bool Alarm => pose is Pose.Fall or Pose.Shock or Pose.Toss;
         bool Sit => pose is Pose.Land or Pose.Rest or Pose.Nap or Pose.Look;
         bool Still => pose is Pose.Idle or Pose.Stand or Pose.Think;
-        bool Fairy => who is Dai or Cirno;
+        bool Fairy => who is Dai or Cirno or Lily;
         bool Acting => pose is Pose.Special or Pose.Trick or Pose.Skill or Pose.Treasure or Pose.Flourish;
         int Offset => pose switch
         {
@@ -56,11 +67,13 @@ static class CastArt
             Pose.Swing => N * 2,
             Pose.Recover => N,
             Pose.Toss => -2,
-            Pose.Trick when who == Rumia => 2 * N,
+            Pose.Flourish when who == Yuyuko => N * 2,
+            Pose.Trick when who is Rumia or Chen => 2 * N,
             _ => 0
         };
         bool Bow => (who, pose) is (Meiling, Pose.Special) or (Sakuya, Pose.Flourish)
-            or (Patchouli, Pose.Treasure);
+            or (Patchouli, Pose.Treasure) or (Chen, Pose.Treasure) or (Letty, Pose.Skill)
+            or (Yukari, Pose.Trick) or (Ran, Pose.Skill) or (Youmu, Pose.Trick);
         int HeadY => Offset + (pose == Pose.Look ? frame : pose == Pose.Nap ? 1 :
             Bow && frame == 1 ? 2 : who == Cirno && pose == Pose.Trick && frame == 0 ? 1 : 0);
         bool Shut => Still && (frame == 2 || pose == Pose.Idle && frame == 1 && who is Meiling or Remilia) || pose is Pose.Nap or Pose.Wave ||
@@ -235,6 +248,7 @@ static class CastArt
                 Art(u + 4, v + 2, "jAAj", ".aa", "jaa", "jaAa", ".jj");
             else if (who != Meiling)
                 Art(u + 3, v + 2, "ja..aj", "jAaaAj", "jjAAjj", "..jj");
+            if (who >= Letty) SpringDress(x,y,u,v);
             if (who == Cirno) Art(u + 4, v + 2, "rRRr", ".RR", "rRR", "rRTR", ".rr");
         }
 
@@ -268,6 +282,7 @@ static class CastArt
 
         void BackLocks()
         {
+            if (who >= Letty) { SpringBack(); return; }
             if (who == Meiling) { MeilingHair(); return; }
             if (who is not (Koakuma or Patchouli)) return;
             int x = 6 + HeadX;
@@ -330,14 +345,21 @@ static class CastArt
                 // Individual fringe patterns against the same rounded cheek line.
                 switch (who)
                 {
+                    case Chen:
+                    case Alice:
+                    case Yuyuko:
                     case Rumia:
                     case Flandre:
                         Art(x + 8, y + 6, "dhhhhhhh", "hdhhhhhd", "hhddhhd", "dhhddd", "pdhhds", "spdds", "ssps");
                         break;
+                    case Lunasa:
+                    case Ran:
+                    case Yukari:
                     case Sakuya:
                     case Meiling:
                         Art(x + 6, y + 6, "hhhdhdhhhh", "hhdhdhdhhh", "ddhdhdhdhh", "dhddpdhdhd", "ddspspdhdd", "pssssspdd", "sssssssp");
                         break;
+                    case Youmu:
                     case Koakuma:
                     case Patchouli:
                         Art(x + 5, y + 6, "hhhdhhhhdhhh", "hhdhhhhdhhhh", "hhdhhhdhhhhd", "ddddddhddddd", "spppppdppppp", "sssssspsssss", "ssssssssssss");
@@ -378,6 +400,7 @@ static class CastArt
 
         void Hat(int x, int y)
         {
+            if (who >= Letty) { SpringHat(x,y); return; }
             switch (who)
             {
                 case Rumia:
@@ -439,7 +462,7 @@ static class CastArt
 
         void Arm(int x, int y, int tx, int ty)
         {
-            bool longSleeve = who is Rumia or Koakuma or Patchouli;
+            bool longSleeve = who is Rumia or Koakuma or Patchouli or Letty or Lunasa or Merlin or Lyrica or Yuyuko or Ran or Yukari;
             bool horizontal = Math.Abs(tx - x) > Math.Abs(ty - y);
             string inks = longSleeve ? "Vccv" : "ops";
             for (int i = 0; i < inks.Length; ++i)
@@ -538,6 +561,7 @@ static class CastArt
         void Arms()
         {
             int y = Offset;
+            if (who >= Letty && (pose == Pose.Idle || Acting)) { SpringArms(); return; }
             if (Still) { QuietArms(); return; }
             if (Side)
             {
@@ -625,7 +649,7 @@ static class CastArt
         {
             BackLocks(); Wings(); Legs(); Dress(); Head();
             if (who == Flandre) Wings(prisms: true);
-            Arms(); Marks();
+            Arms(); if(who>=Letty) SpringDetails(); Marks();
             var cel = new Bitmap(72, 88);
             for (int y = 0; y < 44; ++y) for (int x = 0; x < 36; ++x)
             {

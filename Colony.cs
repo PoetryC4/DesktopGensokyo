@@ -36,7 +36,9 @@ sealed partial class Colony : ApplicationContext
     readonly Stopwatch watch = Stopwatch.StartNew();
     double last, now, arrival, scanTime, previewStart, nextShow;
     List<Edge> cache = [];
-    int target = 2, limit = 3, previous = -1, invited = -1;
+    const int MaxVisitors = 6;
+    bool lively;
+    int target, limit = MaxVisitors, previous = -1, invited = -1;
     int[]? fixedCast, request;
     Pose? preview;
     internal bool KeyAvailable => shortcut.Registered;
@@ -51,10 +53,11 @@ sealed partial class Colony : ApplicationContext
         tray.DoubleClick += (_, _) => console.Toggle();
         if (!shortcut.Registered) tray.ShowBalloonTip(4000, "快捷键已占用", "双击托盘图标可打开调试台。", ToolTipIcon.Info);
         timer.Tick += (_, _) => Tick();
+        target = RollCrowd();
         Tick();
         timer.Start();
     }
-    int MinCrowd => limit switch { <= 2 => limit, 3 => 2, <= 5 => 3, _ => 5 };
+    int MinCrowd => lively ? 5 : limit switch { <= 2 => limit, 3 => 2, _ => 3 };
     int RollCrowd() => rng.Next(MinCrowd, limit + 1);
 
     Point Spot(int id, int[]? group)
@@ -119,7 +122,7 @@ sealed partial class Colony : ApplicationContext
         p.Spawn(cache, where); p.Show();
         arrival = now + (group != null ? .35 : rng.Next(2, 5));
     }
-    int ShowInterval => limit <= 3 ? 60 : limit <= 5 ? 30 : 6;
+    int ShowInterval => lively ? 6 : limit <= 3 ? 60 : 30;
     void Rotate(double dt)
     {
         foreach (var p in pets.Where(p => p.F.Gone).ToArray())
@@ -159,7 +162,10 @@ sealed partial class Colony : ApplicationContext
             return;
         }
         if (stories.Playing || pets.Count >= limit || pets.Count >= target && invited < 0 || now < arrival) return;
-        int next = invited >= 0 ? invited : climate.Pick(Roster.Ids.Where(k => k != previous && pets.All(p => p.Id != k)), rng);
+        int next = invited;
+        if (next < 0 && !climate.Quiet && pets.Count >= 2 && rng.Next(4) == 0)
+            next = Stories.MissingPartner(pets.Select(p => p.Id), previous);
+        if (next < 0) next = climate.Pick(Roster.Ids.Where(k => k != previous && pets.All(p => p.Id != k)), rng);
         if (next >= 0 && pets.All(p => p.Id != next)) Add(next, null);
         invited = -1;
     }

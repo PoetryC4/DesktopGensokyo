@@ -79,7 +79,7 @@ sealed class Flight(int kind, int? seed = null)
     public void Perform(Pose pose, Rectangle area, bool fromIdle = false)
     {
         screen = area;
-        if ((CanPerform(pose) && pose != Pose.Dash) || pose == Pose.Think)
+        if ((CanPerform(pose) && pose != Pose.Dash) || pose is Pose.Think or Pose.Wave)
         {
             if (fromIdle) IdleAction(pose);
             else Enter(pose, Animations.Duration(pose));

@@ -29,10 +29,11 @@ sealed partial class Colony
         }
         return (pin ? "固定阵容 · " : "即将联动 · ") + string.Join("　", ids.Select(k => Roster.Names[k]));
     }
-    string SetLimit(int value)
+    string SetLimit(int value, bool active = false)
     {
         Automatic();
         limit = value;
+        lively = active;
         target = RollCrowd();
         return $"随机来访 · {MinCrowd}～{limit} 人，上限 {limit} · 多余角色将在离场动画后退下";
     }
@@ -44,9 +45,10 @@ sealed partial class Colony
         {
             case "help": case "帮助": return """
                 cast  名单    summon 琪露诺  点名    next  换一位    status  状态
-                mode quiet / normal / lively    limit 1–8    auto  恢复随机
+                mode quiet / normal / lively    limit 1–6    auto  恢复随机
                 weather auto / sun / rain / snow / breeze    切换天气
                 link  双人列表    link 魔理沙 小恶魔  追书    tea  追方糖
+                concert  骚灵三重奏    family  八云一家
                 move  短飞    walk  散步    rest  小憩    fly  起飞    recall  召回
                 solo / duo  固定阵容    lines  碰撞线    hide / show  隐藏或恢复
                 act special / trick / treasure / skill / flourish / dash  演一次
@@ -66,12 +68,12 @@ sealed partial class Colony
                 return arg switch
                 {
                     "quiet" or "安静" => SetLimit(3),
-                    "normal" or "标准" => SetLimit(5),
-                    "lively" or "热闹" => SetLimit(8),
+                    "normal" or "标准" => SetLimit(MaxVisitors),
+                    "lively" or "热闹" => SetLimit(MaxVisitors, true),
                     _ => "mode quiet / normal / lively"
                 };
             case "limit":
-                return int.TryParse(arg, out var value) && value >= 1 && value <= 8 ? SetLimit(value) : "limit 1–8";
+                return int.TryParse(arg, out var value) && value >= 1 && value <= MaxVisitors ? SetLimit(value) : "limit 1–6";
             case "weather":
             case "天气":
                 if (arg.Length == 0) return climate.Status;
@@ -94,6 +96,8 @@ sealed partial class Colony
             case "auto": Automatic(); return "恢复随机来访";
             case "solo": return Group([0], true);
             case "duo": return Group([0, 1], true);
+            case "concert": return Group([15, 16, 17]);
+            case "family": return Group([12, 20, 21]);
             case "tea": return Group([8, 9, 10]);
             case "link":
                 int a = Roster.Find(arg), b = Roster.Find(tokens.ElementAtOrDefault(2) ?? "");

@@ -25,6 +25,11 @@ static partial class StageArt
     public static Bitmap Paint(Stage stage, int id, Pose pose, int f)
     {
         var ink = new Ink(stage, f);
+        if (id >= 11)
+        {
+            ink.Spring(id, pose);
+            return ink.Image;
+        }
         if (pose is Pose.Arrive or Pose.Depart)
         {
             ink.Visit(id, pose == Pose.Arrive);

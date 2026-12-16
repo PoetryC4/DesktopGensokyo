@@ -22,7 +22,9 @@ sealed record Part(int Id, params Mark[] Marks)
 }
 sealed record Chase(string Title, string Caption, int Length, params Part[] Parts)
 {
-    public string Command => Parts.Length == 3 ? "tea" : "link " + string.Join(" ", Parts.Select(p => Roster.Names[p.Id]));
+    public string Command => Parts.Length == 3
+        ? Parts[0].Id switch { 15 => "concert", 12 => "family", _ => "tea" }
+        : "link " + string.Join(" ", Parts.Select(p => Roster.Names[p.Id]));
     public Cue[][] Frames() => Parts.Select(p => Enumerable.Range(0, Length).Select(p.At).ToArray()).ToArray();
     public static Chase? Find(IEnumerable<int> ids)
     {
@@ -82,6 +84,33 @@ sealed record Chase(string Title, string Caption, int Length, params Part[] Part
             new(8, new(0,-192,0,Special),new(15,-192,0,Treasure), new(21,-192,0,Cruise,1,Watch),
                 new(25,-160,-128,Dash,1,Watch),new(31,144,-128,Cruise,1,Watch),
                 new(36,346,-128,Cruise,-1,Watch),new(40,346,0,Cruise,-1),new(43,312,0,Skill,-1),
-                new(53,312,0,Treasure,-1)))
+                new(53,312,0,Treasure,-1))),
+        new("春追着冬跑", "莉莉白一路撒花。蕾蒂滑出一串冰晶，回头发现肩头也落了一朵春花。", 67,
+            new(11, new(0,0,0,Skill,-1),new(9,0,0,Shock,-1,Alarm),
+                new(14,0,0,Dash,1,Frost),new(21,154,-52,Cruise,1,Frost),new(27,276,-52,Cruise,1,Frost),
+                new(31,310,0,Look,-1),new(40,310,0,Special,-1),new(61,310,0,Think,-1)),
+            new(14, new(0,-96,0,Special),new(18,-96,0,Dash,1,Hearts),new(25,58,-20,Cruise,1,Hearts),
+                new(32,198,0,Cruise),new(35,214,0,Flourish),new(44,214,0,Special))),
+        new("梳毛大作战", "一看见梳子，橙拔腿就跑。蓝拿出了油豆腐，橙马上停下来洗脸。", 65,
+            new(12,new(0,0,0,Trick,-1),new(9,0,0,Shock,-1,Alarm),new(13,0,0,Dash,1,Wind),
+                new(20,168,-92,Cruise),new(24,252,0,Cruise),new(26,266,0,Look,-1),
+                new(37,266,0,Cruise,-1,Hearts),new(42,198,0,Skill,-1),new(53,198,0,Treasure,-1)),
+            new(20,new(0,-96,0,Treasure),new(17,-96,0,Dash,1,Wind),new(25,96,0,Cruise),
+                new(27,108,0,Flourish),new(45,108,0,Treasure,1,Hearts))),
+        new("骚灵三重奏", "露娜萨抬弓领拍，梅露兰抢进半拍，莉莉卡踩着键盘赶上。三条旋律在空中汇合。", 77,
+            new(15,new(0,0,0,Trick,-1),new(12,0,0,Special,-1),new(29,0,0,Cruise),
+                new(35,108,-94,Cruise),new(41,216,0,Special,-1),new(62,216,0,Flourish,-1),new(69,216,0,Wave,-1)),
+            new(16,new(0,-96,0,Skill),new(10,-96,0,Special),new(29,-96,0,Cruise),
+                new(37,48,-94,Cruise),new(41,120,-56,Special),new(62,120,-56,Hover),new(69,120,0,Wave)),
+            new(17,new(0,-192,0,Trick),new(18,-192,0,Special),new(29,-192,0,Treasure),
+                new(39,-12,-94,Treasure),new(41,24,0,Special),new(62,24,0,Trick),new(69,24,0,Wave))),
+        new("八云一家", "橙追着逗猫棒跑，蓝在后面追橙。紫合上扇子，从队首的隙间伸出一只手。", 74,
+            new(12,new(0,0,0,Flourish),new(14,0,0,Dash,1,Hearts),new(20,132,-72,Cruise),
+                new(26,252,0,Shock,1,Alarm),new(31,252,0,Cruise,-1),new(35,216,0,Skill,-1),
+                new(52,216,0,Treasure,-1,Hearts),new(64,216,0,Nap,-1)),
+            new(20,new(0,-96,0,Think),new(15,-96,0,Shock,1,Alarm),new(18,-96,0,Dash,1,Wind),
+                new(27,102,0,Cruise),new(30,120,0,Flourish),new(47,120,0,Treasure),new(62,120,0,Skill)),
+            new(21,new(0,-192,0,Trick),new(12,-192,0,Special),new(24,340,0,Flourish,-1,None,true),
+                new(36,340,0,Cruise,-1),new(39,312,0,Treasure,-1),new(56,312,0,Trick,-1)))
     ];
 }

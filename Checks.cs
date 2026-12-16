@@ -215,7 +215,7 @@ static class Checks
             Check(changes is >= 99 and <= 101, "10 fps hold " + changes);
             foreach (var pose in Enum.GetValues<Pose>()) for (int k = 0; k < Roster.Count; k++) for (int i = 0; i < Sprites.Count; i++)
                 if (Sprites.Frame(k, pose, i, false).Size != new Size(72, 88)) throw new Exception("cel size");
-            Check(Animations.Poses.Count() == 31 && Roster.Count == 11, "1023 cels");
+            Check(Animations.Poses.Count() == 31 && Roster.Count == 22, "2046 cels");
             foreach (var k in Roster.Ids)
             {
                 var visitor = new Flight(k);
@@ -241,6 +241,10 @@ static class Checks
             var world = new Colony();
             try
             {
+                Check(world.Execute("status").Contains("/6") && world.Execute("limit 7") == "limit 1–6" &&
+                    world.Execute("limit 8") == "limit 1–6" && world.Execute("limit 6").Contains("3～6"), "default and hard cap six");
+                Check(Roster.Find("橙")==12 && Roster.Find("蓝")==20 && Roster.Find("紫")==21 &&
+                    Roster.Ids.All(k => Roster.Find(Roster.Keys[k]) == k && Roster.Find(Roster.Names[k]) == k), "all names and aliases");
                 Check(world.Execute("speed 8").Contains("8") && world.Execute("speed 99").Contains("4"), "speed");
                 Check(world.Execute("pose shock").Contains("Shock") && world.Execute("status").Contains("Shock"), "pose command");
                 world.Execute("pose auto");
@@ -270,7 +274,7 @@ static class Checks
                 world.Panel.Toggle(); Check(!world.Panel.Visible, "console hides");
                 // Drive the real visit scheduler and invocations with a simulated wall clock.
                 var daytime = new DateTime(2026, 6, 4, 12, 0, 0);
-                void Sim(int frames, int cap = 8)
+                void Sim(int frames, int cap = 6)
                 {
                     for (int i = 0; i < frames; i++)
                     {
@@ -281,6 +285,7 @@ static class Checks
                     }
                 }
                 Check(world.Execute("weather snow").Contains("雪") && world.Execute("weather auto").Contains("随机"), "manual weather");
+                world.Execute("mode quiet");
                 world.Execute("link 大妖精 琪露诺");
                 for (int i = 0; i < 40 && !world.Execute("status").Contains("监护人模式"); i++) Sim(1, 3);
                 Check(world.Execute("status").Contains("监护人模式") && world.Pets.Count == 2, "duo stage");
@@ -295,6 +300,18 @@ static class Checks
                 Check(world.Pets.All(v => v.F.OnStage && v.F.Prop != Accent.None) && world.Pets.Single(v => v.Id == 8).Top < world.Pets.Single(v => v.Id == 9).Top - 80, "tea interception above sisters");
                 Sim(45, 3);
                 Check(world.Pets.All(v => !v.F.OnStage && v.F.Prop == Accent.None), "tea cast released");
+                foreach (var (command, name) in new[] { ("concert","骚灵三重奏"), ("family","八云一家") })
+                {
+                    world.Execute(command);
+                    for (int i=0; i<55 && !world.Execute("status").Contains(name); i++) Sim(1,3);
+                    Check(world.Execute("status").Contains(name) && world.Pets.Count==3 &&
+                        world.Pets.All(p=>p.F.OnStage), command + " enters");
+                    Sim(46,3);
+                    Check(world.Pets.All(p=>p.F.OnStage && (command!="concert" || p.F.State==Pose.Special)),
+                        command + " ensemble");
+                    Sim(35,3);
+                    Check(world.Pets.All(p=>!p.F.OnStage && p.F.Prop==Accent.None), command + " returns");
+                }
                 world.Execute("limit 1"); Sim(14);
                 world.Execute("summon cirno"); Sim(65, 1); // Wait out the 2–4s arrival spacing before forcing expiry.
                 Check(world.Pets.Count == 1 && world.Pets[0].Id == 4, "summon at capacity");
@@ -305,7 +322,18 @@ static class Checks
                 Check(old.IsDisposed && world.Pets.Count == 1 && world.Pets[0].Id != 4, "visitor replaced");
                 world.Execute("mode lively");
                 for (int i = 0; i < 235 && world.Pets.Count(v => !v.Leaving) < 5; i++) Sim(1);
-                Check(world.Pets.Count is >= 5 and <= 8, "lively crowd");
+                Check(world.Pets.Count is >= 5 and <= 6, "lively crowd");
+                int sixth = Roster.Ids.First(id => world.Pets.All(p => p.Id != id));
+                world.Execute("summon " + Roster.Keys[sixth]);
+                for (int i=0; i<80 && !world.Pets.Any(p=>p.Id==sixth); i++) Sim(1);
+                Check(world.Pets.Count==6 && world.Pets.Any(p=>p.Id==sixth), "six simultaneous visitors");
+                int seventh = Roster.Ids.First(id => world.Pets.All(p => p.Id != id));
+                world.Execute("summon " + Roster.Keys[seventh]);
+                Sim(1);
+                Check(world.Pets.Count==6 && world.Pets.Any(p=>p.Leaving) && world.Pets.All(p=>p.Id!=seventh),
+                    "seventh visitor waits for departure");
+                Sim(16);
+                Check(world.Pets.Count==6 && world.Pets.Any(p=>p.Id==seventh), "six after invitation");
                 world.Execute("mode quiet"); Sim(14);
                 Check(world.Pets.Count <= 3, "lower cap with exits");
                 world.Execute("duo"); Sim(42, 3);
@@ -316,13 +344,13 @@ static class Checks
                 Check(world.Pets.Count <= 3, "rotation at quiet cap");
                 world.Execute("mode normal");
                 // Count active guests between visits. The cap also applies during staggered exits.
-                for (int i = 0; i < 170 && world.Pets.Count(v => !v.Leaving) < 3; i++) Sim(1, 5);
-                Check(world.Pets.Count(v => !v.Leaving) >= 3 && world.Pets.Count <= 5, "standard crowd");
+                for (int i = 0; i < 170 && world.Pets.Count(v => !v.Leaving) < 3; i++) Sim(1, 6);
+                Check(world.Pets.Count(v => !v.Leaving) >= 3 && world.Pets.Count <= 6, "standard crowd");
                 world.Execute("link 美铃 咲夜");
-                for (int i = 0; i < 35 && !world.Execute("status").Contains("摸鱼执法"); i++) Sim(1, 5);
+                for (int i = 0; i < 35 && !world.Execute("status").Contains("摸鱼执法"); i++) Sim(1, 6);
                 Check(world.Execute("status").Contains("摸鱼执法"), "linked first cue");
                 var guard = world.Pets.Single(v => v.Id == 5);
-                guard.F.Hold(true); Sim(20, 5);
+                guard.F.Hold(true); Sim(20, 6);
                 Check(guard.F.State == Pose.Swing && !world.Execute("status").Contains("摸鱼执法"), "grab interrupts linked cue");
                 guard.F.Release(false);
             }
@@ -373,6 +401,36 @@ static class Checks
         Place(thief, 0); Place(librarian, -96); Place(obstacle, 0); pets.Add(obstacle);
         Tick(1, [1, 6]); check(story.Playing && !thief.F.OnStage && thief.F.State == Pose.Treasure, "blocked route uses compact story");
         Tick(16); check(!story.Playing && thief.F.State == Pose.Trick, "compact second cue");
+
+        check(Stories.MissingPartner([12,21],-1)==20 && Stories.MissingPartner([17,16],-1)==15 &&
+            Stories.MissingPartner([17,16],15)==-1 && Stories.MissingPartner([11,12,17],-1)==-1, "complete a trio without repeats");
+        using var violin = new Pet(15);
+        using var brass = new Pet(16);
+        using var keys = new Pet(17);
+        story = new Stories();
+        pets = [keys, violin, brass];
+        Place(violin,96); Place(brass,0); Place(keys,-96);
+        Tick(43);
+        check(story.Name=="骚灵三重奏" && pets.All(p=>p.F.OnStage), "natural concert before duo or tea");
+        keys.F.Hold(true); Tick(1);
+        check(!story.Playing && !brass.F.OnStage && !violin.F.OnStage, "concert interrupted");
+
+        // Force every compact scene, even pairs that normally use a chase.
+        foreach (int a in Roster.Ids) foreach (int b in Roster.Ids.Where(b => b > a && Stories.Has(a,b)))
+        {
+            using var first = new Pet(a);
+            using var second = new Pet(b);
+            pets = [first, second, obstacle];
+            story = new Stories();
+            Place(first, 0); Place(second, -96); Place(obstacle, 0);
+            Tick(1, [a,b]);
+            if (!story.Playing || first.F.OnStage || second.F.OnStage)
+                throw new Exception($"expected compact story {a}/{b}");
+            Tick(16);
+            if (story.Playing || first.F.Age > .2 || second.F.Age > .2) throw new Exception($"missing second cue {a}/{b}");
+            Tick(50);
+            check(first.F.State == Pose.Idle && second.F.State == Pose.Idle, $"compact cast returns {a}/{b}");
+        }
     }
 
     static void ChaseChecks(Action<bool, string> check)

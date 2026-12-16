@@ -94,13 +94,20 @@ sealed class Climate
             2 => Night ? 1.8 : Day ? .55 : 1,
             3 or 4 => (Night ? .5 : 1) * (season switch { Season.Summer => 1.5, Season.Winter => 1.4, Season.Spring => .9, _ => .8 }),
             >= 5 and <= 10 => (Night ? 1.4 : Day ? .6 : 1) * (season == Season.Winter ? 1.1 : 1),
+            11 => season switch { Season.Winter => 1.9, Season.Summer => .3, _ => .8 },
+            12 => period is Period.Dawn or Period.Dusk ? 1.6 : 1,
+            14 => season switch { Season.Spring => 2, Season.Winter => .35, _ => .9 },
+            15 or 16 or 17 => period == Period.Dusk ? 1.45 : Quiet ? .65 : 1,
+            18 or 19 => season == Season.Spring ? 1.6 : 1,
+            20 => period == Period.Dawn ? 1.5 : 1,
+            21 => Night ? 1.8 : Day ? .6 : 1,
             _ => 1
         };
         rate *= (Weather, id) switch
         {
-            (Pose.Snow, 4) => 1.4,
-            (Pose.Rain, 6 or 7 or 9) => 1.3,
-            (Pose.Breeze, 3) => 1.2,
+            (Pose.Snow, 4 or 11) => 1.4,
+            (Pose.Rain, 6 or 7 or 9 or 13) => 1.3,
+            (Pose.Breeze, 3 or 14 or 19) => 1.2,
             (Pose.Sun, 9 or 10) when Day => .8,
             _ => 1
         };
@@ -136,6 +143,14 @@ sealed class Climate
         8 => action is Pose.Treasure or Pose.Skill or Pose.Flourish,
         9 => action is Pose.Skill or Pose.Flourish,
         10 => action is Pose.Treasure,
+        11 or 12 => action is Pose.Skill or Pose.Trick,
+        13 or 20 => action is Pose.Trick or Pose.Treasure or Pose.Skill,
+        14 or 19 => action is Pose.Skill or Pose.Flourish,
+        15 => action is Pose.Treasure or Pose.Flourish,
+        16 => action == Pose.Treasure,
+        17 => action == Pose.Skill,
+        18 => action is Pose.Trick or Pose.Skill,
+        21 => action is Pose.Trick or Pose.Skill,
         _ => action == Pose.Skill
     };
 
@@ -162,6 +177,20 @@ sealed class Climate
             (9, Pose.Treasure) => Halloween ? 2 : Night ? 1.5 : Day ? .4 : 1,
             (9, Pose.Skill) when TeaTime => 1.8,
             (10, Pose.Flourish) => Halloween ? 2 : Night ? 1.4 : Day ? .3 : 1,
+            (11, Pose.Special) => Weather == Pose.Snow ? 2 : season == Season.Winter ? 1.6 : .3,
+            (11, Pose.Trick) => season == Season.Summer ? .2 : season == Season.Autumn ? .5 : 1,
+            (11, Pose.Skill) => season == Season.Spring ? 1.8 : season == Season.Summer ? .5 : 1,
+            (12, Pose.Trick) when period == Period.Dawn => 1.2,
+            (12, Pose.Treasure) when Day => 1.7,
+            (12, Pose.Flourish) when period == Period.Dusk => 1.4,
+            (13, Pose.Trick) or (18, Pose.Skill) or (19, Pose.Trick) when TeaTime => 1.8,
+            (13, Pose.Treasure) or (15, Pose.Skill) when Weather == Pose.Rain => 1.6,
+            (14, Pose.Special) or (19, Pose.Special) when season == Season.Spring => 1.8,
+            (15, Pose.Special) or (17, Pose.Special) when period == Period.Dusk => 1.6,
+            (16, Pose.Special) when period == Period.Dawn => 1.8,
+            (18, Pose.Treasure) when Weather == Pose.Breeze => 1.7,
+            (20, Pose.Treasure) when period == Period.Dawn => 1.3,
+            (21, Pose.Trick) when Day => 2,
             _ => 1
         };
     }
@@ -195,7 +224,7 @@ sealed class Climate
             check(c.period == period && c.Quiet == quiet, $"local clock {hour:D2}:{minute:D2}");
         }
         var rng = new Random(32);
-        check(Enumerable.Range(0, 11).All(id => Enumerable.Range(0, 100).All(_ =>
+        check(Roster.Ids.All(id => Enumerable.Range(0, 100).All(_ =>
         {
             var action = c.PickAction(id, rng);
             return action == c.Reaction || Subtle(id, action);

@@ -14,7 +14,21 @@ sealed class Stories
         [(6, 7)] = new("主人与使魔", Pose.Trick, Pose.Treasure, Pose.Flourish, Pose.Trick),
         [(7, 9)] = new("图书馆午后", Pose.Trick, Pose.Flourish, Pose.Flourish, Pose.Skill),
         [(8, 9)] = new("大小姐的日常", Pose.Flourish, Pose.Special, Pose.Treasure, Pose.Skill),
-        [(9, 10)] = new("姐妹时间", Pose.Flourish, Pose.Treasure, Pose.Treasure, Pose.Flourish)
+        [(9, 10)] = new("姐妹时间", Pose.Flourish, Pose.Treasure, Pose.Treasure, Pose.Flourish),
+        [(1, 13)] = new("人偶的借书证", Pose.Treasure, Pose.Special, Pose.Trick, Pose.Flourish),
+        [(3, 14)] = new("交换花环", Pose.Flourish, Pose.Trick, Pose.Wave, Pose.Flourish),
+        [(4, 11)] = new("雪人的老师", Pose.Trick, Pose.Trick, Pose.Flourish, Pose.Flourish),
+        [(7, 13)] = new("图书馆茶会", Pose.Trick, Pose.Trick, Pose.Flourish, Pose.Treasure),
+        [(8, 18)] = new("谁先扫完", Pose.Special, Pose.Treasure, Pose.Flourish, Pose.Wave),
+        [(11, 14)] = new("春追着冬跑", Pose.Skill, Pose.Treasure, Pose.Trick, Pose.Special),
+        [(12, 20)] = new("梳毛大作战", Pose.Trick, Pose.Flourish, Pose.Skill, Pose.Treasure),
+        [(12, 21)] = new("隙间逗猫", Pose.Flourish, Pose.Flourish, Pose.Treasure, Pose.Trick),
+        [(15, 16)] = new("抢拍了", Pose.Trick, Pose.Skill, Pose.Treasure, Pose.Treasure),
+        [(15, 17)] = new("弓弦与黑白键", Pose.Trick, Pose.Flourish, Pose.Special, Pose.Special),
+        [(16, 17)] = new("号角滑音", Pose.Trick, Pose.Trick, Pose.Treasure, Pose.Treasure),
+        [(18, 19)] = new("最后一串团子", Pose.Skill, Pose.Trick, Pose.Think, Pose.Flourish),
+        [(19, 21)] = new("隙间偷樱饼", Pose.Trick, Pose.Flourish, Pose.Skill, Pose.Skill),
+        [(20, 21)] = new("叫主人起床", Pose.Trick, Pose.Trick, Pose.Skill, Pose.Flourish)
     };
     static (int, int) Key(int a, int b) => (Math.Min(a, b), Math.Max(a, b));
     public static bool Has(int a, int b) => scripts.ContainsKey(Key(a, b));
@@ -22,7 +36,19 @@ sealed class Stories
         (Chase.Find([k.Item1, k.Item2]) != null ? "★" : "") + Roster.Names[k.Item1] + "+" + Roster.Names[k.Item2]));
     readonly Dictionary<(int, int), double> near = new(), cooldown = new();
     readonly List<(Pet actor, Pose start, Pose end)> cast = [];
-    double secondCue, nextTea, nextStory;
+    double secondCue, nextTea, nextStory, nextTrio;
+    static readonly int[][] Trios = Chase.All.Where(s => s.Parts.Length == 3 && s.Command != "tea")
+        .Select(s => s.Parts.Select(p => p.Id).ToArray()).ToArray();
+    internal static int MissingPartner(IEnumerable<int> available, int previous)
+    {
+        var present = available.ToHashSet();
+        foreach (var ids in Trios)
+        {
+            var absent = ids.Where(id => !present.Contains(id)).ToArray();
+            if (absent.Length == 1 && absent[0] != previous) return absent[0];
+        }
+        return -1;
+    }
     Performance? performance;
     double opening;
     int lastBeat;
@@ -80,6 +106,37 @@ sealed class Stories
         }
     }
 
+    void Trio(Pet[] group, double now, List<Pet> pets)
+    {
+        Name = Chase.Find(group.Select(p => p.Id))!.Title;
+        nextTrio = now + 210;
+        if (Begin(group, pets, now)) return;
+        foreach (var p in group)
+        {
+            var (start, end) = p.Id switch
+            {
+                12 => (Pose.Flourish, Pose.Treasure),
+                20 => (Pose.Flourish, Pose.Treasure),
+                21 => (Pose.Flourish, Pose.Trick),
+                _ => (Pose.Trick, Pose.Special)
+            };
+            Play(p, start, end);
+        }
+    }
+    bool TryTrio(List<Pet> pets, double now)
+    {
+        if (now < nextTrio || pets.Count < 3) return false;
+        foreach (var ids in Trios)
+        {
+            // Give the trio a downbeat just before the 4 s pair cue.
+            var group = pets.Where(p => ids.Contains(p.Id) && p.Idle && p.F.Age >= 3.8 && p.Remaining > 10).ToArray();
+            if (group.Length != 3 || group.Any(p => p.ScreenArea != group[0].ScreenArea ||
+                group.Any(q => double.Hypot(p.B.X-q.B.X, p.B.Y-q.B.Y) > 300))) continue;
+            Trio(group, now, pets);
+            return true;
+        }
+        return false;
+    }
     public void Tick(List<Pet> pets, double now, double dt, int limit, Climate climate, bool canPlay, int[]? request)
     {
         if (performance != null)
@@ -103,16 +160,18 @@ sealed class Stories
         {
             var group = request.Select(id => pets.First(p => p.Id == id)).ToArray();
             if (group.Length == 2) Exchange(group[0], group[1], now, pets);
+            else if (Trios.Any(ids => ids.Order().SequenceEqual(request.Order()))) Trio(group, now, pets);
             else Tea(group, now, limit, pets);
         }
         else
         {
             if (climate.Quiet || now < nextStory) { near.Clear(); return; }
-            var group = pets.Where(p => p.Id >= 5 && p.Idle && p.F.Age > 5 && p.Remaining > 5 &&
+            var group = pets.Where(p => p.Id is >= 5 and <= 10 && p.Idle && p.F.Age > 5 && p.Remaining > 5 &&
                 (limit > 3 || p.B.Y >= p.ScreenArea.Top + .75 * p.ScreenArea.Height)).ToArray();
-            if (canPlay && group.Length >= 3 && now >= nextTea && (climate.TeaTime || group.All(p => p.F.Age >= 12)))
+            bool performing = canPlay && TryTrio(pets, now);
+            if (!performing && canPlay && group.Length >= 3 && now >= nextTea && (climate.TeaTime || group.All(p => p.F.Age >= 12)))
                 Tea(group, now, limit, pets);
-            else foreach (var key in scripts.Keys)
+            else if (!performing) foreach (var key in scripts.Keys)
             {
                 var a = pets.FirstOrDefault(p => p.Id == key.Item1);
                 var b = pets.FirstOrDefault(p => p.Id == key.Item2);

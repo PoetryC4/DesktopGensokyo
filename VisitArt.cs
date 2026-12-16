@@ -21,6 +21,27 @@ static partial class StageArt
         Pair(2, 140, 128, 70, "000011112222", "00011112222-");
         Pair(4, 160, 148, 80, "000111222222", "000011122---");
         Pair(8, 148, 140, 74, "000011222222", "0000111222--");
+        for (int id = 11; id <= 21; id++)
+        {
+            int[]? inY = id switch
+            {
+                11 or 13 => [-44,-36,-28,-20,-12,-4,2,2,0,0,0,0],
+                12 => [22,6,-8,-18,-24,-22,-16,-8,0,4,0,0],
+                14 or 18 or 19 => [36,26,16,6,-4,-8,-6,-4,0,0,0,0],
+                15 or 16 or 17 => [8,4,0,-4,-8,-6,-4,-2,0,0,0,0],
+                _ => null
+            };
+            int[]? inX = id switch
+            {
+                12 => [-90,-80,-70,-60,-50,-40,-30,-20,-10,-2,0,0],
+                14 or 18 => [-54,-48,-42,-36,-30,-24,-18,-12,-6,0,0,0],
+                15 or 16 or 17 => [-32,-28,-24,-20,-16,-12,-8,-4,0,0,0,0],
+                _ => null
+            };
+            Pair(id,192,176,96,"000011222222","00000112222-",inX,inY,
+                inX?.Reverse().Select(x => -x).ToArray(), inY?.Reverse().ToArray());
+            Tracks[(id,Pose.Special)] = Track(208,184,104,136,"00111222",3,2,2,2,2,2,2,3);
+        }
     }
 
     // Keep the common idle cel exactly at the join. The two other cels are
@@ -33,6 +54,7 @@ static partial class StageArt
         if (id == 1) return PixelArt.Ride(phase == 1);
         var ink = new Ink(new Stage(72, 88, 36, 88, "", ""), frame);
         if (id == 9) ink.Bat(enter ? phase == 0 : phase == 1);
+        else if (id >= 11 && phase == 0) ink.SpringToken(id, 0, 0);
         else if (phase == 0) ink.Emblem(id, enter);
         else
         {
@@ -175,6 +197,8 @@ static partial class StageArt
                     0 => (u + v + 44) % 7 < 2 ? Gold : enter ? Silk : Red,
                     4 => (u - v + 44) % 13 < 3 ? White : (u + v + 44) % 11 < 4 ? Ice : Cyan,
                     8 => (v + 22) % 4 == 1 ? Ice : (v + 22) % 4 == 2 ? Blue : 0x889bda,
+                    >= 11 when (u + 2*v + 66) % 6 == 0 => White,
+                    >= 11 when v > (enter ? 1 : -6) => SpringColor(id),
                     _ => normal
                 };
                 Dot(u, v, color);

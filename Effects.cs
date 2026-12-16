@@ -1,12 +1,20 @@
 static class Roster
 {
-    public static readonly string[] Keys = ["Reimu", "Marisa", "Rumia", "Daiyousei", "Cirno", "Meiling", "Koakuma", "Patchouli", "Sakuya", "Remilia", "Flandre"];
-    public static readonly string[] Names = ["博丽灵梦", "雾雨魔理沙", "露米娅", "大妖精", "琪露诺", "红美铃", "小恶魔", "帕秋莉", "十六夜咲夜", "蕾米莉亚", "芙兰朵露"];
+    public static readonly string[] Keys = ["Reimu", "Marisa", "Rumia", "Daiyousei", "Cirno", "Meiling", "Koakuma", "Patchouli", "Sakuya", "Remilia", "Flandre",
+        "Letty", "Chen", "Alice", "LilyWhite", "Lunasa", "Merlin", "Lyrica", "Youmu", "Yuyuko", "Ran", "Yukari"];
+    public static readonly string[] Names = ["博丽灵梦", "雾雨魔理沙", "露米娅", "大妖精", "琪露诺", "红美铃", "小恶魔", "帕秋莉", "十六夜咲夜", "蕾米莉亚", "芙兰朵露",
+        "蕾蒂", "橙", "爱丽丝", "莉莉白", "露娜萨", "梅露兰", "莉莉卡", "魂魄妖梦", "西行寺幽幽子", "八云蓝", "八云紫"];
     public static int Count => Keys.Length;
-    static readonly string[] Hobbies = ["捧茶看热气", "瓶中的星屑", "逗小黑团", "串雏菊", "捏冰兔", "落叶与瞌睡", "夹好书签", "翻一页书", "校准怀表", "哄睡小蝙蝠", "搭水晶积木"];
+    static readonly string[] Hobbies = ["捧茶看热气", "瓶中的星屑", "逗小黑团", "串雏菊", "捏冰兔", "落叶与瞌睡", "夹好书签", "翻一页书", "校准怀表", "哄睡小蝙蝠", "搭水晶积木",
+        "掌心白雾", "舔爪洗脸", "整理人偶丝带", "数花瓣", "调弦", "擦拭号嘴", "试一个和弦", "抱住半灵", "端详樱饼", "核对算筹", "扇后小憩"];
     public static IEnumerable<int> Ids => Enumerable.Range(0, Count);
     public static int Find(string arg)
     {
+        int exact = Array.IndexOf(Names, arg);
+        if (exact >= 0) return exact;
+        if (arg == "蓝") return 20;
+        if (arg == "紫") return 21;
+        if (arg == "lily") return 14;
         if (arg.Length < 2) return -1;
         return Ids.FirstOrDefault(k => Keys[k].Equals(arg, StringComparison.OrdinalIgnoreCase) || Names[k].Contains(arg), -1);
     }
@@ -27,14 +35,20 @@ static class Roster
         [2] = ("黑团探头", "熄灯啦"),
         [4] = ("破冰而出", "碎冰乘风"),
         [8] = ("拨动时针", "偷走一秒"),
-        [9] = ("月下小蝙蝠", "化蝠归巢")
+        [9] = ("月下小蝙蝠", "化蝠归巢"),
+        [11] = ("雪绒落肩", "随雪归眠"), [12] = ("猫掌一跃", "两尾一闪"),
+        [13] = ("提线登场", "人偶谢幕"), [14] = ("春风送信", "花间远行"),
+        [15] = ("弱起小节", "余韵"), [16] = ("金色前奏", "休止符"), [17] = ("踏键而来", "琶音消散"),
+        [18] = ("半灵引路", "追上半灵"), [19] = ("蝶影成形", "归于樱海"),
+        [20] = ("九尾结印", "符纸归阵"), [21] = ("隙间探身", "合上隙间")
     };
 }
 
 // This is an export-time cel compositor. No shader, interpolation or runtime resampling.
 static class Effects
 {
-    static readonly int[] Accent = [0xfa6459, 0xffc457, 0xad7aed, 0x84e591, 0x63d7ff, 0x43d9a8, 0xf66585, 0xe799f8, 0x98b6fa, 0xef629d, 0xff8e4f];
+    static readonly int[] Accent = [0xfa6459, 0xffc457, 0xad7aed, 0x84e591, 0x63d7ff, 0x43d9a8, 0xf66585, 0xe799f8, 0x98b6fa, 0xef629d, 0xff8e4f,
+        0xa5ddff,0xff7861,0x86caff,0xffc8e0,0xfdd98a,0x9beeff,0xff94a9,0xb5ffdf,0xffb8e4,0xffdd78,0xc694ff];
     public static Bitmap Paint(int id, Pose p, int f)
     {
         if (p is Pose.Arrive or Pose.Depart && Roster.Visits.ContainsKey(id))
