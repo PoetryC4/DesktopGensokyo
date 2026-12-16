@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>桌上幻想乡 · 红魔乡与妖妖梦</title>
+<title>桌上幻想乡 · 萃梦想与永夜抄</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--gold:#f5ce8e;--paper:#fff1d9;--rose:#ff9999;--line:#49405c;--stage:#1f1b32;--size:3}
@@ -65,7 +65,9 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 #cast{display:grid;grid-template-columns:repeat(11,minmax(82px,1fr));gap:5px;margin:0 0 14px;overflow-x:auto;padding:1px 1px 4px}
 #cast button{background:#2b233c;display:grid;justify-items:center;padding:7px 1px;font-size:13px;gap:5px;color:#d9cde5}
 #cast button[hidden]{display:none}
-#chapters{display:flex;gap:5px}
+#chapters{display:flex;gap:5px;flex-wrap:wrap}
+#cast[data-page="0"]{grid-template-columns:repeat(9,minmax(86px,1fr))}
+@media(max-width:950px){#castbar{flex-wrap:wrap}}
 #cast img{image-rendering:pixelated;width:72px;height:88px}
 #cast button:hover{background:#49334e}
 #cast [aria-pressed=true]{border-color:var(--rose);background:#522c43;color:#ffe6e4}
@@ -116,10 +118,10 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 <path fill="#f4cb8b" d="M1 5h46v4H1zM21 13h6v8h-6zM7 39h10v4H7zM31 39h10v4H31z"/>
 <path fill="#f57e80" d="M4 9h40v4H4zM9 13h6v26H9zM33 13h6v26h-6zM4 20h40v4H4z"/>
 <path fill="#ffdab3" d="M12 27h4v4h-4zM16 29h4v4h-4zM20 31h8v4h-8zM28 29h4v4h-4zM32 27h4v4h-4z"/>
-</svg><div><h1>桌上幻想乡</h1><p class="sub">红魔乡 × 妖妖梦　/　22 人动作绘卷</p></div>
-</div><div class="status">TH06 + TH07　·　离线预览　·　人物 72 × 88 px</div>
+</svg><div><h1>桌上幻想乡</h1><p class="sub">红魔乡 · 妖妖梦 · 萃梦想 · 永夜抄　/　31 人动作绘卷</p></div>
+</div><div class="status">TH06 — TH08　·　离线预览　·　人物 72 × 88 px</div>
 </header>
-<div id="castbar"><div id="chapters"><button aria-pressed="true">妖妖梦</button><button aria-pressed="false">红魔乡</button><button aria-pressed="false">全员</button></div><div><button id="left" aria-pressed="true">更换左侧</button> <button id="right" aria-pressed="false">更换右侧</button></div><span>选择头像替换角色，点击已上场的另一位可交换位置</span></div>
+<div id="castbar"><div id="chapters"><button aria-pressed="true">萃梦想 ＋ 永夜抄</button><button aria-pressed="false">妖妖梦</button><button aria-pressed="false">红魔乡</button><button aria-pressed="false">全员</button></div><div><button id="left" aria-pressed="true">更换左侧</button> <button id="right" aria-pressed="false">更换右侧</button></div><span>选择头像替换角色，点击已上场的另一位可交换位置</span></div>
 <nav id="cast" aria-label="角色名册"></nav>
 <nav id="plays" aria-label="联动小剧场"><span>联动小剧场</span></nav>
 <nav id="visits" aria-label="来访绘卷"><span>来访绘卷</span></nav>
@@ -173,7 +175,8 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 <script>
 const clips = __CLIPS__, roster = __ROSTER__;
 const pair=[1,9]; let slot=0,focus=false;
-const duos=[[11,14],[12,20],[13,17],[15,16],[18,19],[21,0],[1,9],[0,2],[4,8]];
+const chapterFor=id=>id>=22?0:id>=11?1:2;
+const duos=[[22,24],[23,25],[26,27],[28,29],[29,30],[11,14],[12,20],[13,17],[15,16],[18,19],[21,0],[1,9],[0,2],[4,8]];
 let tour=-1,group=0,hold=0;
 const $=id=>document.getElementById(id);
 const actors=[...document.querySelectorAll('.actor img')],names=[...document.querySelectorAll('.action')];
@@ -181,7 +184,7 @@ const pad=n=>String(n).padStart(2,'0');
 let clip,beat=0,timer=0;
 const stage=document.querySelector('.stage');
 const overlays=actors.map(a=>{const img=document.createElement('img');img.className='overlay';img.hidden=true;img.alt='';a.after(img);return img});
-const reel=[['双人对照'],...roster.slice(11).map((_,i)=>[clips.find(c=>c.key==='Special').names[i+11],i+11,'Special']),['八卦炉',1,'Special'],['红晶爆裂',10,'Trick'],['银色花',8,'Trick'],['御币祓除',0,'Special'],['冰晶回旋',4,'Skill'],['七曜轮盘',7,'Special'],['彩光莲华',5,'Treasure']];
+const reel=[['双人对照'],...roster.map((_,id)=>id).filter(id=>id>=11).sort((a,b)=>chapterFor(a)-chapterFor(b)).map(id=>[clips.find(c=>c.key==='Special').names[id],id,'Special']),['八卦炉',1,'Special'],['红晶爆裂',10,'Trick'],['银色花',8,'Trick'],['御币祓除',0,'Special'],['冰晶回旋',4,'Skill'],['七曜轮盘',7,'Special'],['彩光莲华',5,'Treasure']];
 function focusMode(on) {
   focus=on;stage.classList.toggle('focus',focus);
 }
@@ -189,14 +192,14 @@ reel.forEach(([title,k,key],i)=>{
   const b=document.createElement('button');b.textContent=title;
   b.onclick=()=>{
     focusMode(i!==0);
-    if(i){if(chapter!==2)showChapter(k>=11?0:1);if(pair[1]===k)pair.reverse();else pair[0]=k;select(clips.find(c=>c.key===key))}
+    if(i){if(chapter!==3)showChapter(chapterFor(k));if(pair[1]===k)pair.reverse();else pair[0]=k;select(clips.find(c=>c.key===key))}
     else select(story?byKey.get('Idle'):clip);
   };$('reel').append(b);
 });
 function visit(arriving){
   focusMode(false);
   [pair[0],pair[1]]=duos[group];
-  if(chapter!==2)showChapter(pair[0]>=11?0:1);
+  if(chapter!==3)showChapter(chapterFor(pair[0]));
   select(clips.find(c=>c.key===(arriving?'Arrive':'Depart')),true);
 }
 ['来访轮播',...duos.map(ids=>ids.map(id=>roster[id]).join(' × '))].forEach((name,i)=>{
@@ -205,7 +208,7 @@ function visit(arriving){
   $('visits').append(b);
 });
 const shorts=__SCENES__, props=__PROPS__;
-shorts.sort((a,b)=>Number(b.ids.some(id=>id>=11))-Number(a.ids.some(id=>id>=11)));
+shorts.sort((a,b)=>chapterFor(Math.max(...a.ids))-chapterFor(Math.max(...b.ids)));
 const byKey = new Map(clips.map(c=>[c.key,c]));
 let story=null,box;
 const players=Array.from({length:3},()=>[0,1].map(()=>{
@@ -218,10 +221,10 @@ shorts.forEach((s,i)=>{
 });
 function chooseStory(s){
   focusMode(false);tour=-1;story=s;
-  if(chapter!==2) showChapter(s.ids[0]>=11 ? 0 : 1);
+  if(chapter!==3) showChapter(chapterFor(Math.max(...s.ids)));
   [pair[0],pair[1]]=s.ids;
   const all=s.tracks.flat(), xs=all.map(p=>p.X), ys=all.map(p=>p.Y);
-  const l=Math.min(...xs)-108,r=Math.max(...xs)+108,t=Math.min(...ys)-140,b=Math.max(...ys)+54;
+  const l=Math.min(...xs)-116,r=Math.max(...xs)+116,t=Math.min(...ys)-144,b=Math.max(...ys)+56;
   box={x:(l+r)/2,y:(t+b)/2,w:r-l,h:b-t};
   $('summary').textContent=s.Caption;
   select({label:s.Title,key:s.Command,sequence:Array.from({length:s.Length},(_,i)=>i),effects:[]},false,true);
@@ -355,8 +358,9 @@ $('left').onclick=()=>setSlot(0); $('right').onclick=()=>setSlot(1);
 let chapter=0;
 function showChapter(index){
   chapter=index;
+  $('cast').dataset.page=index;
   [...$('chapters').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
-  [...$('cast').children].forEach((b,i)=>b.hidden=index!==2 && (index===0 ? i<11 : i>=11));
+  [...$('cast').children].forEach((b,i)=>b.hidden=index!==3 && chapterFor(i)!==index);
   $('cast').scrollLeft=0;
 }
 [...$('chapters').children].forEach((b,i)=>b.onclick=()=>showChapter(i));
@@ -387,7 +391,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(beat+(e.key==='ArrowLeft'?-1:1))}
 });
 window.addEventListener('resize',draw);
-chooseStory(shorts.find(s=>s.Command==='concert'));
+chooseStory(shorts.find(s=>s.Command==='market'));
 </script>
 </body>
 </html>

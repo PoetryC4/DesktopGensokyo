@@ -69,35 +69,9 @@ sealed partial class Colony : ApplicationContext
             int step = Math.Min(96, (a.Width - 72) / Math.Max(1, group.Length - 1));
             return new Point(a.Left + a.Width / 2 + (2 * index - group.Length + 1) * step / 2, a.Top + (int)(a.Height * .81));
         }
-        // A new visitor can arrive a short flight away, close enough to meet this visit.
-        var company = pets.Where(p => p.Idle && p.ScreenArea == a).OrderBy(_ => rng.Next()).ToArray();
-        foreach (var friend in company)
-        {
-            bool pair = Stories.Has(id, friend.Id);
-            if (rng.Next(100) >= (pair ? 70 : 42)) continue;
-            int distance = pair && rng.Next(2) == 0 ? 98 : rng.Next(166, 221);
-            int direction = friend.B.X > a.Left + a.Width / 2 ? -1 : 1;
-            foreach (int sign in new[] { direction, -direction })
-            {
-                int x = (int)friend.B.X + sign * distance;
-                int y = Math.Clamp((int)friend.B.Y + (distance == 98 ? 0 : rng.Next(-32, 33)), a.Top + 88, a.Bottom);
-                if (x >= a.Left + 36 && x <= a.Right - 36 && pets.All(p => Math.Abs(p.B.X - x) >= 84 || Math.Abs(p.B.Y - y) >= 96))
-                    return new(x, y);
-            }
-        }
-        var point = Point.Empty;
-        double best = -1;
-        for (int i = 0; i < 32; i++)
-        {
-            int x = rng.Next(a.Left + 50, a.Right - 50);
-            int y = rng.Next(a.Top + 100, a.Bottom - 24);
-            if (Math.Abs(x - (a.Left + a.Width / 2)) < a.Width * .27 && y < a.Top + a.Height * .75)
-                y = a.Bottom - rng.Next(26, Math.Max(27, a.Height / 4));
-            double nearest = pets.Select(p => double.Hypot(p.B.X - x, p.B.Y - y)).DefaultIfEmpty(500).Min();
-            if (nearest > best) { point = new(x, y); best = nearest; }
-            if (best > 164) break;
-        }
-        return point;
+        var visitors = pets.Where(p=>p.ScreenArea == a).Select(p=>new Arrivals.Visitor(
+            new Point((int)Math.Round(p.B.X),(int)Math.Round(p.B.Y)), p.Idle, Stories.Has(id,p.Id))).ToArray();
+        return Arrivals.Pick(a, visitors, rng);
     }
     void Add(int id, int[]? group)
     {
@@ -193,7 +167,10 @@ sealed partial class Colony : ApplicationContext
             Rotate(dt);
             if (weather != climate.Reaction && climate.Reaction is Pose cue && request == null && pets.All(p => !p.F.Busy))
                 pets.FirstOrDefault(p => p.Idle && p.Remaining > 4)?.Perform(cue, fromIdle: true);
-            bool ready = request != null && request.All(k => pets.Any(p => p.Id == k && p.Idle));
+            // Guests from the previous cast still occupy their spots for the
+            // entire exit. Do not plan a chase around a disappearing bystander.
+            bool ready = request != null && pets.Count == request.Length &&
+                request.All(k => pets.Any(p => p.Id == k && p.Idle));
             if (ready || request == null)
             {
                 bool playing = stories.Playing;

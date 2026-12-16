@@ -13,6 +13,7 @@ static class Checks
         try
         {
             Climate.Check(Check);
+            ArrivalChecks(Check);
             StageChecks(Check);
             ChaseChecks(Check);
             StoryChecks(Check);
@@ -222,7 +223,7 @@ static class Checks
                 for (int i = 0; i < count; i++)
                     if (Sprites.Frame(k, pose, i, false).Size != new Size(72, 88)) throw new Exception("cel size");
             }
-            Check(Animations.Poses.Count() == 31 && Roster.Count == 22 && totalCels == 2050, "2050 cels");
+            Check(Animations.Poses.Count() == 31 && Roster.Count == 31 && totalCels == 2887, "2887 cels");
             SpringChecks(Check);
             foreach (var k in Roster.Ids)
             {
@@ -308,7 +309,13 @@ static class Checks
                 Check(world.Pets.All(v => v.F.OnStage && v.F.Prop != Accent.None) && world.Pets.Single(v => v.Id == 8).Top < world.Pets.Single(v => v.Id == 9).Top - 80, "tea interception above sisters");
                 Sim(45, 3);
                 Check(world.Pets.All(v => !v.F.OnStage && v.F.Prop == Accent.None), "tea cast released");
-                foreach (var (command, name) in new[] { ("concert","骚灵三重奏"), ("family","八云一家") })
+                // Two actors already on screen can arrive in the same tick the third leaves.
+                world.Execute("link 蕾米 芙兰");
+                for (int i=0;i<20 && !world.Execute("status").Contains("姐妹时间");i++) Sim(1,3);
+                Check(world.Execute("status").Contains("姐妹时间") && world.Pets.Count==2 &&
+                    world.Pets.All(p=>!p.Leaving), "duo waits for last tea guest to leave");
+                foreach (var (command, name) in new[] { ("concert","骚灵三重奏"), ("family","八云一家"),
+                    ("market","萤火夜市"), ("clinic","兔子工坊") })
                 {
                     world.Execute(command);
                     for (int i=0; i<55 && !world.Execute("status").Contains(name); i++) Sim(1,3);
@@ -368,6 +375,43 @@ static class Checks
         catch (Exception e) { log.Add(e.ToString()); return 1; }
         finally { File.WriteAllLines("checks.log", log); }
     }
+    static void ArrivalChecks(Action<bool,string> check)
+    {
+        var random = new Random(795);
+        foreach (Rectangle area in new Rectangle[] { new(0,0,1920,1040), new(-1366,-68,1366,728), new(28,0,900,1500) })
+        {
+            int band = Arrivals.Band(area), edges=0, middle=0;
+            int[] sides = new int[4];
+            const int trials=10000;
+            for(int i=0;i<trials;i++)
+            {
+                var p=Arrivals.Pick(area,[],random);
+                int[] d=[p.X-36-area.Left,area.Right-p.X-36,p.Y-88-area.Top,area.Bottom-p.Y];
+                if(d.Min()<0) throw new Exception("spawn outside work area");
+                if(d.Min()<=band) { edges++; sides[Array.IndexOf(d,d.Min())]++; }
+                if(Math.Abs(p.X-area.Left-area.Width/2)<area.Width/4 &&
+                    Math.Abs(p.Y-44-area.Top-area.Height/2)<area.Height/4) middle++;
+            }
+            check(edges is >8700 and <9750 && middle is >100 and <700 && sides.All(n=>n>1400),
+                $"edges {area.Width}x{area.Height}: {edges}/{trials}, middle {middle}, LRTB {string.Join('/',sides)}");
+            int social=0, near=0;
+            for(int k=0;k<400;k++)
+            {
+                List<Arrivals.Visitor> crowd=[new(new(area.Left+area.Width/2,area.Top+area.Height/2),true,true)];
+                for(int j=1;j<6;j++)
+                {
+                    var p=Arrivals.Pick(area,crowd.ToArray(),random);
+                    if(Arrivals.Margin(area,p)<0 || crowd.Any(v=>Math.Abs(v.Feet.X-p.X)<84 && Math.Abs(v.Feet.Y-p.Y)<96))
+                        throw new Exception("blocked visitor");
+                    if(Arrivals.Margin(area,p)<=band) social++;
+                    if(crowd.Any(v=>double.Hypot(v.Feet.X-p.X,v.Feet.Y-p.Y)<120)) near++;
+                    crowd.Add(new(p,true,true));
+                }
+            }
+            check(social>1680 && near>150,$"six visitors {area.Width}: {social}/2000 edges, {near} near");
+        }
+    }
+
     static void SpringChecks(Action<bool,string> check)
     {
         var idle = Animations.Info(Pose.Idle).Beats;

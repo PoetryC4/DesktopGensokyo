@@ -44,6 +44,26 @@ static partial class StageArt
             // Keep Youmu's full silhouette on the first and last holds.
             Tracks[(id,Pose.Special)] = id == 18 ? solo with { Light = "0" + solo.Light[1..^2] + "77" } : solo;
         }
+        for(int id=22;id<=30;id++)
+        {
+            int[]? dx = id switch
+            {
+                23 or 24 => [-64,-56,-48,-40,-32,-24,-16,-8,-2,0,0,0],
+                26 => [-46,-40,-34,-28,-22,-16,-10,-4,0,0,0,0],
+                _ => null
+            };
+            int[]? dy = id switch
+            {
+                22 or 29 or 30 => [36,28,20,12,6,2,0,0,0,0,0,0],
+                23 or 24 => [10,6,2,-2,-6,-10,-8,-6,-4,0,0,0],
+                26 => [22,4,-12,-24,-28,-24,-12,0,6,2,0,0],
+                27 => [-54,-44,-34,-24,-14,-4,4,6,2,0,0,0],
+                _ => null
+            };
+            Pair(id,192,176,96,"000011222222","00000112222-",dx,dy,
+                dx?.Reverse().Select(v=>-v).ToArray(),dy?.Reverse().ToArray());
+            Tracks[(id,Pose.Special)] = Track(224,192,112,140,"00111222",3,2,2,2,2,2,2,3);
+        }
     }
 
     // Keep the common idle cel exactly at the join. The two other cels are
@@ -56,6 +76,7 @@ static partial class StageArt
         if (id == 1) return PixelArt.Ride(phase == 1);
         var ink = new Ink(new Stage(72, 88, 36, 88, "", ""), frame);
         if (id == 9) ink.Bat(enter ? phase == 0 : phase == 1);
+        else if (id >= 22 && phase == 0) ink.NightToken(id, 0, 0);
         else if (id >= 11 && phase == 0) ink.SpringToken(id, 0, 0);
         else if (phase == 0) ink.Emblem(id, enter);
         else
@@ -200,6 +221,7 @@ static partial class StageArt
                     4 => (u - v + 44) % 13 < 3 ? White : (u + v + 44) % 11 < 4 ? Ice : Cyan,
                     8 => (v + 22) % 4 == 1 ? Ice : (v + 22) % 4 == 2 ? Blue : 0x889bda,
                     >= 11 when (u + 2*v + 66) % 6 == 0 => White,
+                    >= 22 when v > (enter ? 1 : -6) => NightColor(id),
                     >= 11 when v > (enter ? 1 : -6) => SpringColor(id),
                     _ => normal
                 };

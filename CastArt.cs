@@ -1,4 +1,4 @@
-// Shared TH06 / TH07 cels. All drawing here runs at export time on the same 36 x 44 grid as PixelArt.
+// Shared cast cels. All drawing here runs at export time on the same 36 x 44 grid as PixelArt.
 static partial class CastArt
 {
     const int Rumia = 2, Dai = 3, Cirno = 4, Meiling = 5, Koakuma = 6, Patchouli = 7,
@@ -25,7 +25,16 @@ static partial class CastArt
         [0xffffff,0xe2efff,0x9caec5,0x556280, 0x7ee9c7,0x32a284,0x266965,0x15394c, 0x7e7893,0x3e3857,0x201f3a,0x60e6ba,0x377765],
         [0xffecfa,0xffb3d7,0xe685b4,0x944e83, 0xc2e8ff,0x92b2f1,0x5f75c3,0x414385, 0xffc9df,0xef6aa3,0x993a7a,0xf288b6,0x96417b],
         [0xfff9c5,0xffde78,0xec9e40,0x995039, 0xf4f1fe,0xe0dcf3,0x9fa7db,0x4c518d, 0x748bed,0x435bb5,0x2f326e,0xffc44a,0xb26c32],
-        [0xfffaca,0xffdb77,0xd99445,0x975337, 0xd0a3f2,0x9657be,0x633687,0x412969, 0xffb7cf,0xdc487a,0x96244d,0xd896ee,0x783690]
+        [0xfffaca,0xffdb77,0xd99445,0x975337, 0xd0a3f2,0x9657be,0x633687,0x412969, 0xffb7cf,0xdc487a,0x96244d,0xd896ee,0x783690],
+        [0xffe490,0xffad48,0xe17129,0x8b3432, 0xe5bafb,0x9665c0,0x5f438e,0x38244e, 0xff9c99,0xe04045,0x84274d,0xffad35,0x953527],
+        [0xc9ffa1,0x65cd77,0x349165,0x175054, 0x7494b2,0x3b446a,0x282c4b,0x191931, 0xffb487,0xe84045,0x78244a,0x91e472,0x367356],
+        [0xffdbed,0xff9dc6,0xce659e,0x7f3468, 0xb36ca8,0x783e85,0x502d68,0x352343, 0xffdd7d,0xff914a,0xab433a,0xff8bb2,0xa03955],
+        [0xf8ffff,0xbdd7f5,0x7294d5,0x425487, 0x82c3ed,0x456bc0,0x343f89,0x252957, 0xff9393,0xe44851,0x8f2851,0x75aaff,0x4657a7],
+        [0x98829b,0x52425e,0x362c45,0x201825, 0xfff6fa,0xffb5c9,0xd56f9e,0x763855, 0xffd996,0xff9237,0xae4338,0xff767c,0x9c2b4d],
+        [0xfce1ff,0xc0a3f3,0x876bcb,0x4a3978, 0xa1a9da,0x424777,0x2e2958,0x1b1937, 0xffa6ac,0xe24260,0x8f2249,0xff535e,0xaf153b],
+        [0xffffff,0xdbeafa,0x98b2d8,0x475786, 0x91acfe,0x4361b5,0x304180,0x25275d, 0xffaeac,0xd9455f,0x812449,0x8caaff,0x374497],
+        [0x9785ab,0x483a63,0x302341,0x1e1733, 0xffe1f6,0xfb91bd,0xd14780,0x792b5d, 0xff8976,0xd7354e,0x771d43,0xd76d9b,0x822c63],
+        [0xffffff,0xece6ff,0xb6b6e6,0x565887, 0xff939b,0xd64b51,0x9f2f47,0x641e3c, 0xfff9fb,0xe1deff,0x8388c1,0xff5e46,0xac2e37]
     ];
 
     public static Bitmap Paint(int id, Pose p, int f) =>
@@ -68,14 +77,18 @@ static partial class CastArt
             Pose.Swing => N * 2,
             Pose.Recover => N,
             Pose.Toss => -2,
+            Pose.Skill when who == Suika => 2 * N,
+            Pose.Treasure when who == Kaguya => 2 * N,
             Pose.Flourish when who == Yuyuko => N * 2,
             Pose.Trick when who is Rumia or Chen => 2 * N,
             _ => 0
         };
         bool Bow => (who, pose) is (Meiling, Pose.Special) or (Sakuya, Pose.Flourish)
             or (Patchouli, Pose.Treasure) or (Chen, Pose.Treasure) or (Letty, Pose.Skill)
-            or (Yukari, Pose.Trick) or (Ran, Pose.Skill) or (Youmu, Pose.Trick);
-        int HeadY => Offset + (pose == Pose.Look ? frame : pose == Pose.Nap ? 1 :
+            or (Yukari, Pose.Trick) or (Ran, Pose.Skill) or (Youmu, Pose.Trick)
+            or (Keine, Pose.Treasure) or (Reisen, Pose.Trick) or (Kaguya, Pose.Treasure)
+            or (Wriggle, Pose.Skill) or (Tewi, Pose.Skill);
+        int HeadY => Offset + (who is Tewi or Reisen ? 2 : 0) + (pose == Pose.Look ? frame : pose == Pose.Nap ? 1 :
             Bow && frame == 1 ? 2 : who == Cirno && pose == Pose.Trick && frame == 0 ? 1 : 0);
         bool Shut => Still && (frame == 2 || pose == Pose.Idle && frame == 1 && who is Meiling or Remilia) || pose is Pose.Nap or Pose.Wave ||
             pose is Pose.Land or Pose.Sun && frame == 1 ||
@@ -205,7 +218,7 @@ static partial class CastArt
         {
             int y = Offset + (Sit ? 22 : 25);
             int x = Air ? 6 : Step ? 9 : 8;
-            Art(x, y,
+            if (who is not (Wriggle or Mokou)) Art(x, y,
                 ".....VvccccccvV",
                 "....VvcccvccvcvV",
                 "...VvccCcvccvcvvV",
@@ -235,7 +248,7 @@ static partial class CastArt
                     ".gwwwwwwwWg", ".gwwwwwwwwWg", "gwwwwwwwwwWg", ".gWWwwwwWWg", "..gwWgWgWg");
                 Art(x - 2, y, "gWg", "gwwgg", ".gWwwgg", "..gWgg", ".gWg", ".gg");
             }
-            if (Air) Art(2, y + 4 + N, ".....VVv", "...VVccv", ".VVcccv", "VvvvvV", "gwWVV", ".gg");
+            if (Air && who is not (Wriggle or Mokou)) Art(2, y + 4 + N, ".....VVv", "...VVccv", ".VVcccv", "VvvvvV", "gwWVV", ".gg");
             int u = Side ? 14 : 12, v = 19 + Offset;
             Art(u, v, ".VgooSSoogV", "gWwwgWWgwwWg", "WvWWwggwWWvW", "VccvgwwgvccV",
                 ".VccvvvvccV", ".VvccccccvV", ".VvccccccvV", ".VvvvvvvvvV", ".VvccccccvV");
@@ -249,7 +262,8 @@ static partial class CastArt
                 Art(u + 4, v + 2, "jAAj", ".aa", "jaa", "jaAa", ".jj");
             else if (who != Meiling)
                 Art(u + 3, v + 2, "ja..aj", "jAaaAj", "jjAAjj", "..jj");
-            if (who >= Letty) SpringDress(x,y,u,v);
+            if (who >= Suika) NightDress(x,y,u,v);
+            else if (who >= Letty) SpringDress(x,y,u,v);
             if (who == Cirno) Art(u + 4, v + 2, "rRRr", ".RR", "rRR", "rRTR", ".rr");
         }
 
@@ -283,6 +297,7 @@ static partial class CastArt
 
         void BackLocks()
         {
+            if (who >= Suika) { NightBack(); return; }
             if (who >= Letty) { SpringBack(); return; }
             if (who == Meiling) { MeilingHair(); return; }
             if (who is not (Koakuma or Patchouli)) return;
@@ -346,6 +361,8 @@ static partial class CastArt
                 // Individual fringe patterns against the same rounded cheek line.
                 switch (who)
                 {
+                    case Mystia:
+                    case Suika:
                     case Chen:
                     case Alice:
                     case Yuyuko:
@@ -353,6 +370,9 @@ static partial class CastArt
                     case Flandre:
                         Art(x + 8, y + 6, "dhhhhhhh", "hdhhhhhd", "hhddhhd", "dhhddd", "pdhhds", "spdds", "ssps");
                         break;
+                    case Mokou:
+                    case Eirin:
+                    case Wriggle:
                     case Lunasa:
                     case Ran:
                     case Yukari:
@@ -360,6 +380,8 @@ static partial class CastArt
                     case Meiling:
                         Art(x + 6, y + 6, "hhhdhdhhhh", "hhdhdhdhhh", "ddhdhdhdhh", "dhddpdhdhd", "ddspspdhdd", "pssssspdd", "sssssssp");
                         break;
+                    case Kaguya:
+                    case Tewi:
                     case Youmu:
                     case Koakuma:
                     case Patchouli:
@@ -401,6 +423,7 @@ static partial class CastArt
 
         void Hat(int x, int y)
         {
+            if (who >= Suika) { NightHat(x,y); return; }
             if (who >= Letty) { SpringHat(x,y); return; }
             switch (who)
             {
@@ -463,7 +486,7 @@ static partial class CastArt
 
         void Arm(int x, int y, int tx, int ty)
         {
-            bool longSleeve = who is Rumia or Koakuma or Patchouli or Letty or Lunasa or Merlin or Lyrica or Yuyuko or Ran or Yukari;
+            bool longSleeve = who is Rumia or Koakuma or Patchouli or Letty or Lunasa or Merlin or Lyrica or Yuyuko or Ran or Yukari or Keine or Reisen or Eirin or Kaguya;
             bool horizontal = Math.Abs(tx - x) > Math.Abs(ty - y);
             string inks = longSleeve ? "Vccv" : "ops";
             for (int i = 0; i < inks.Length; ++i)
@@ -562,6 +585,7 @@ static partial class CastArt
         void Arms()
         {
             int y = Offset;
+            if (who >= Suika && (pose == Pose.Idle || Acting)) { NightArms(); return; }
             if (who >= Letty && (pose == Pose.Idle || Acting)) { SpringArms(); return; }
             if (Still) { QuietArms(); return; }
             if (Side)
@@ -623,6 +647,11 @@ static partial class CastArt
 
         int Ink(char c) => c switch
         {
+            'h' when Hakutaku => 0xc2f5da,
+            'd' when Hakutaku => 0x60b9a0,
+            'c' when Hakutaku => 0x39a77d,
+            'v' when Hakutaku => 0x23705c,
+            'V' when Hakutaku => 0x1c4552,
             's' => 0xffe6de,
             'o' => 0xc15d55,
             'p' or 'S' => 0xffb39c,
@@ -650,7 +679,10 @@ static partial class CastArt
         {
             BackLocks(); Wings(); Legs(); Dress(); Head();
             if (who == Flandre) Wings(prisms: true);
-            Arms(); if(who>=Letty) SpringDetails(); Marks();
+            Arms();
+            if (who>=Suika) NightDetails();
+            else if (who>=Letty) SpringDetails();
+            Marks();
             var cel = new Bitmap(72, 88);
             for (int y = 0; y < 44; ++y) for (int x = 0; x < 36; ++x)
             {

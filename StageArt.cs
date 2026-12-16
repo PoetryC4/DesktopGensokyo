@@ -25,6 +25,11 @@ static partial class StageArt
     public static Bitmap Paint(Stage stage, int id, Pose pose, int f)
     {
         var ink = new Ink(stage, f);
+        if (id >= 22)
+        {
+            ink.MoonScene(id, pose);
+            return ink.Image;
+        }
         if (id >= 11)
         {
             ink.Spring(id, pose);

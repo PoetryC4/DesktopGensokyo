@@ -23,7 +23,7 @@ sealed record Part(int Id, params Mark[] Marks)
 sealed record Chase(string Title, string Caption, int Length, params Part[] Parts)
 {
     public string Command => Parts.Length == 3
-        ? Parts[0].Id switch { 15 => "concert", 12 => "family", _ => "tea" }
+        ? Parts[0].Id switch { 15 => "concert", 12 => "family", 24 => "market", 26 => "clinic", _ => "tea" }
         : "link " + string.Join(" ", Parts.Select(p => Roster.Names[p.Id]));
     public Cue[][] Frames() => Parts.Select(p => Enumerable.Range(0, Length).Select(p.At).ToArray()).ToArray();
     public static Chase? Find(IEnumerable<int> ids)
@@ -111,6 +111,40 @@ sealed record Chase(string Title, string Caption, int Length, params Part[] Part
             new(20,new(0,-96,0,Think),new(15,-96,0,Shock,1,Alarm),new(18,-96,0,Dash,1,Wind),
                 new(27,102,0,Cruise),new(30,120,0,Flourish),new(47,120,0,Treasure),new(62,120,0,Skill)),
             new(21,new(0,-192,0,Trick),new(12,-192,0,Special),new(24,340,0,Flourish,-1,None,true),
-                new(36,340,0,Cruise,-1),new(39,312,0,Treasure,-1),new(56,312,0,Trick,-1)))
+                new(36,340,0,Cruise,-1),new(39,312,0,Treasure,-1),new(56,312,0,Trick,-1))),
+        new("永夜追月", "辉夜抛出五难题，妹红振翅追来。两人错身飞过，最后拿烤红薯换了块月饼。", 78,
+            new(29,new(0,0,0,Special,-1),new(18,0,0,Skill,-1),new(24,0,0,Dash,1,Stars),
+                new(34,240,0,Cruise),new(39,270,-124,Look,-1),new(42,270,-124,Cruise,-1,Stars),
+                new(53,-16,-124,Cruise,-1),new(58,-42,0,Think),new(62,-42,0,Flourish)),
+            new(30,new(0,-96,0,Think),new(8,-96,0,Special),new(28,-96,0,Dash,1,Wind),
+                new(38,144,0,Cruise),new(43,244,0,Shock,-1,Alarm),new(48,244,0,Cruise,-1),
+                new(57,64,0,Look,-1),new(62,54,0,Flourish,-1))),
+        new("胡萝卜失踪案", "帝叼着胡萝卜蹦走，铃仙循着波纹追上来。帝把胡萝卜藏到背后，开始装乖。", 67,
+            new(26,new(0,0,0,Flourish,-1),new(12,0,0,Dash,1,Stars),new(17,110,-92,Cruise),
+                new(22,220,0,Cruise),new(25,266,-64,Cruise),new(28,296,0,Look,-1),
+                new(34,296,0,Trick,-1),new(49,296,0,Skill,-1,Hearts)),
+            new(27,new(0,-96,0,Treasure),new(9,-96,0,Shock,1,Alarm),new(16,-96,0,Dash,1,Wind),
+                new(27,124,-50,Cruise),new(32,200,0,Special),new(53,200,0,Trick))),
+        new("最后一串烤鳗", "幽幽子伸手再要一串，夜雀卷起摊布开溜。明明已经飞了半条街，客人还拿着扇子在身后等。", 71,
+            new(24,new(0,0,0,Special,-1),new(16,0,0,Shock,-1,Alarm),new(21,0,0,Treasure,-1),
+                new(28,0,0,Dash,1,Wind),new(37,216,-96,Cruise),new(41,282,0,Look,-1),
+                new(47,282,0,Skill,-1),new(55,282,0,Flourish,-1)),
+            new(19,new(0,-96,0,Trick),new(16,-96,0,Flourish),new(31,-96,0,Cruise,1,Hearts),
+                new(40,120,-96,Cruise,1,Hearts),new(45,186,0,Flourish),new(55,186,0,Trick))),
+        new("萤火夜市", "莉格露点起萤灯，夜雀推着小摊换个地方开张。萃香追着香味跑，差一点飞过了头。", 76,
+            new(24,new(0,0,0,Trick,-1),new(13,0,0,Treasure,-1),new(21,0,0,Cruise),
+                new(30,180,-46,Cruise),new(35,250,0,Special,-1),new(56,250,0,Flourish,-1)),
+            new(23,new(0,-96,0,Special),new(21,-96,0,Cruise),new(30,84,-116,Cruise),
+                new(35,154,-116,Special),new(56,154,-116,Hover),new(63,154,0,Treasure)),
+            new(22,new(0,-192,0,Trick),new(21,-192,0,Shock,1,Alarm),new(24,-192,0,Dash,1,Wind),
+                new(33,24,0,Cruise),new(37,92,0,Shock),new(41,92,0,Cruise,-1),
+                new(46,58,0,Special),new(67,58,0,Trick))),
+        new("兔子工坊", "永琳刚摆好药瓶，帝就把胡萝卜混了进去。铃仙追出去一圈，回来还得接着捣药。", 75,
+            new(26,new(0,0,0,Flourish,-1),new(14,0,0,Dash,1,Stars),new(19,120,-84,Cruise),
+                new(24,240,0,Look,-1),new(35,240,0,Skill,-1),new(54,240,0,Treasure,-1)),
+            new(27,new(0,-96,0,Treasure),new(12,-96,0,Shock,1,Alarm),new(17,-96,0,Dash,1,Wind),
+                new(27,144,0,Trick),new(42,144,0,Treasure),new(62,144,0,Flourish,-1)),
+            new(28,new(0,-192,0,Special),new(22,-192,0,Cruise),new(32,-12,-42,Cruise),
+                new(36,48,0,Treasure),new(52,48,0,Special)))
     ];
 }

@@ -28,7 +28,23 @@ sealed class Stories
         [(16, 17)] = new("号角滑音", Pose.Trick, Pose.Trick, Pose.Treasure, Pose.Treasure),
         [(18, 19)] = new("最后一串团子", Pose.Skill, Pose.Trick, Pose.Think, Pose.Flourish),
         [(19, 21)] = new("隙间偷樱饼", Pose.Trick, Pose.Flourish, Pose.Skill, Pose.Skill),
-        [(20, 21)] = new("叫主人起床", Pose.Trick, Pose.Trick, Pose.Skill, Pose.Flourish)
+        [(20, 21)] = new("叫主人起床", Pose.Trick, Pose.Trick, Pose.Skill, Pose.Flourish),
+        [(0, 22)] = new("神社借碗", Pose.Treasure, Pose.Trick, Pose.Skill, Pose.Special),
+        [(21, 22)] = new("宴会搭档", Pose.Treasure, Pose.Special, Pose.Flourish, Pose.Trick),
+        [(22, 24)] = new("深夜酒友", Pose.Trick, Pose.Special, Pose.Skill, Pose.Trick),
+        [(4, 23)] = new("萤火与冰", Pose.Trick, Pose.Skill, Pose.Treasure, Pose.Special),
+        [(23, 24)] = new("夜行双人组", Pose.Special, Pose.Special, Pose.Treasure, Pose.Flourish),
+        [(19, 24)] = new("最后一串烤鳗", Pose.Trick, Pose.Special, Pose.Flourish, Pose.Treasure),
+        [(25, 30)] = new("竹林巡夜", Pose.Trick, Pose.Treasure, Pose.Flourish, Pose.Flourish),
+        [(4, 25)] = new("重做算术题", Pose.Special, Pose.Skill, Pose.Think, Pose.Flourish),
+        [(26, 27)] = new("胡萝卜失踪案", Pose.Flourish, Pose.Trick, Pose.Skill, Pose.Treasure),
+        [(26, 28)] = new("打工兔", Pose.Skill, Pose.Flourish, Pose.Trick, Pose.Treasure),
+        [(27, 28)] = new("师徒配药", Pose.Treasure, Pose.Special, Pose.Flourish, Pose.Flourish),
+        [(28, 29)] = new("公主与军师", Pose.Treasure, Pose.Trick, Pose.Flourish, Pose.Flourish),
+        [(28, 30)] = new("药师的微笑", Pose.Treasure, Pose.Trick, Pose.Special, Pose.Think),
+        [(29, 30)] = new("永夜追月", Pose.Special, Pose.Special, Pose.Flourish, Pose.Flourish),
+        [(17, 24)] = new("即兴伴奏", Pose.Special, Pose.Trick, Pose.Flourish, Pose.Skill),
+        [(12, 26)] = new("猫兔捉迷藏", Pose.Trick, Pose.Trick, Pose.Flourish, Pose.Special)
     };
     static (int, int) Key(int a, int b) => (Math.Min(a, b), Math.Max(a, b));
     public static bool Has(int a, int b) => scripts.ContainsKey(Key(a, b));
@@ -118,6 +134,12 @@ sealed class Stories
                 12 => (Pose.Flourish, Pose.Treasure),
                 20 => (Pose.Flourish, Pose.Treasure),
                 21 => (Pose.Flourish, Pose.Trick),
+                22 => (Pose.Trick, Pose.Special),
+                23 => (Pose.Special, Pose.Treasure),
+                24 => (Pose.Special, Pose.Flourish),
+                26 => (Pose.Flourish, Pose.Skill),
+                27 => (Pose.Trick, Pose.Treasure),
+                28 => (Pose.Treasure, Pose.Special),
                 _ => (Pose.Trick, Pose.Special)
             };
             Play(p, start, end);

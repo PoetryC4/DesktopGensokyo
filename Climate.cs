@@ -9,6 +9,9 @@ sealed class Climate
     static readonly string[] Periods = ["清晨", "白天", "傍晚", "夜晚"];
     readonly Random weatherRandom;
     DateTime now, due;
+    readonly System.Globalization.ChineseLunisolarCalendar lunar = new();
+    bool moonDays;
+    bool Moonlit => moonDays && Night;
     Season season;
     Period period;
     Pose sampled;
@@ -48,6 +51,9 @@ sealed class Climate
 
     public void Tick(DateTime local, double dt)
     {
+        if(local.Date != now.Date)
+            moonDays = local >= lunar.MinSupportedDateTime && local <= lunar.MaxSupportedDateTime
+                && lunar.GetDayOfMonth(local) is 15 or 16;
         now = local;
         period = local.Hour switch { < 5 => Period.Night, < 8 => Period.Dawn, < 17 => Period.Day, < 20 => Period.Dusk, _ => Period.Night };
         Season current = (Season)(local.Month % 12 / 3);
@@ -66,6 +72,7 @@ sealed class Climate
         {
             string sky = Weather switch { Pose.Sun => Night ? "晴夜" : "晴天", Pose.Rain => "雨天", Pose.Snow => "雪天", _ => "微风" };
             string festival = NewYear ? " · 新年" : Halloween ? " · 万圣节" : "";
+            if (Moonlit) festival += " · 望月夜";
             return $"{now:HH:mm} · {Seasons[(int)season]}季 · {Periods[(int)period]} · {sky}（{(manual == null ? "随机" : "指定")}）{festival}{(Quiet ? " · 夜间勿扰" : "")}";
         }
     }
@@ -101,6 +108,13 @@ sealed class Climate
             18 or 19 => season == Season.Spring ? 1.6 : 1,
             20 => period == Period.Dawn ? 1.5 : 1,
             21 => Night ? 1.8 : Day ? .6 : 1,
+            22 => NewYear ? 2 : period == Period.Dusk ? 1.6 : 1,
+            23 => Night ? (season is Season.Summer or Season.Autumn ? 2 : 1.45) : Day ? .55 : 1,
+            24 => (Night || period == Period.Dusk ? 1.7 : .65) * (Weather == Pose.Rain ? .65 : 1),
+            25 => Moonlit ? 1.8 : Day ? 1.3 : 1,
+            26 => Day ? 1.25 : .9,
+            27 or 28 or 29 => Moonlit ? 2 : Night ? 1.35 : 1,
+            30 => Night ? 1.4 : 1,
             _ => 1
         };
         rate *= (Weather, id) switch
@@ -151,6 +165,11 @@ sealed class Climate
         17 => action == Pose.Skill,
         18 => action is Pose.Trick or Pose.Skill,
         21 => action is Pose.Trick or Pose.Skill,
+        22 or 29 => action is Pose.Trick or Pose.Treasure,
+        23 or 26 or 27 => action is Pose.Trick or Pose.Treasure or Pose.Flourish,
+        24 or 25 => action == Pose.Flourish,
+        28 => action is Pose.Skill or Pose.Flourish,
+        30 => action is Pose.Treasure or Pose.Flourish,
         _ => action == Pose.Skill
     };
 
@@ -191,6 +210,18 @@ sealed class Climate
             (18, Pose.Treasure) when Weather == Pose.Breeze => 1.7,
             (20, Pose.Treasure) when period == Period.Dawn => 1.3,
             (21, Pose.Trick) when Day => 2,
+            (22, Pose.Special) => (NewYear || Halloween ? 2 : 1) * (period == Period.Dusk ? 1.6 : 1),
+            (23, Pose.Special) => Night ? 2 : Day ? .3 : 1,
+            (23, Pose.Treasure) when period == Period.Dusk => 1.3,
+            (24, Pose.Special) => (Day ? .4 : Night || period == Period.Dusk ? 1.7 : 1) *
+                (season is Season.Autumn or Season.Winter ? 1.2 : 1) * (Weather == Pose.Rain ? .5 : 1),
+            (25, Pose.Trick) when Moonlit => 2.5,
+            (25, Pose.Skill) when Day => 1.5,
+            (26, Pose.Treasure) when NewYear => 2,
+            (27, Pose.Special) or (28, Pose.Skill) or (29, Pose.Treasure) when Moonlit => 1.5,
+            (29, Pose.Trick) => Night ? 1.8 : period == Period.Dawn ? .3 : 1,
+            (30, Pose.Special) when Night => Moonlit ? 1.68 : 1.4,
+            (30, Pose.Treasure) when season == Season.Autumn => 1.2,
             _ => 1
         };
     }
@@ -252,5 +283,13 @@ sealed class Climate
         check(held is >= 480 and <= 1080 && c.remaining == held - 1, "weather held across frames");
         c.Tick(c.now.AddSeconds(held), held);
         check(c.remaining is >= 480 and <= 1080, "weather next interval");
+        var midMonth = Enumerable.Range(0,31).Select(n=>date.AddDays(n).AddHours(21))
+            .First(d=>c.lunar.GetDayOfMonth(d)==15);
+        c.Tick(midMonth,0);
+        check(c.Moonlit && c.ActionWeight(25,Pose.Trick)==2.5 && c.ActionWeight(23,Pose.Special)==2, "moonlit actions");
+        c.Tick(midMonth.AddHours(2),0);
+        check(c.Quiet && c.ActionWeight(29,Pose.Trick)==1.8 && c.ActionWeight(30,Pose.Special)==0, "quiet moonlit night");
+        c.Tick(midMonth.AddDays(2),0);
+        check(!c.Moonlit && c.ActionWeight(25,Pose.Trick)==1, "local date refresh");
     }
 }

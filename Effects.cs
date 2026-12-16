@@ -1,17 +1,24 @@
 static class Roster
 {
     public static readonly string[] Keys = ["Reimu", "Marisa", "Rumia", "Daiyousei", "Cirno", "Meiling", "Koakuma", "Patchouli", "Sakuya", "Remilia", "Flandre",
-        "Letty", "Chen", "Alice", "LilyWhite", "Lunasa", "Merlin", "Lyrica", "Youmu", "Yuyuko", "Ran", "Yukari"];
+        "Letty", "Chen", "Alice", "LilyWhite", "Lunasa", "Merlin", "Lyrica", "Youmu", "Yuyuko", "Ran", "Yukari",
+        "Suika", "Wriggle", "Mystia", "Keine", "Tewi", "Reisen", "Eirin", "Kaguya", "Mokou"];
     public static readonly string[] Names = ["博丽灵梦", "雾雨魔理沙", "露米娅", "大妖精", "琪露诺", "红美铃", "小恶魔", "帕秋莉", "十六夜咲夜", "蕾米莉亚", "芙兰朵露",
-        "蕾蒂", "橙", "爱丽丝", "莉莉白", "露娜萨", "梅露兰", "莉莉卡", "魂魄妖梦", "西行寺幽幽子", "八云蓝", "八云紫"];
+        "蕾蒂", "橙", "爱丽丝", "莉莉白", "露娜萨", "梅露兰", "莉莉卡", "魂魄妖梦", "西行寺幽幽子", "八云蓝", "八云紫",
+        "伊吹萃香", "莉格露", "米斯蒂娅", "上白泽慧音", "因幡帝", "铃仙", "八意永琳", "蓬莱山辉夜", "藤原妹红"];
     public static int Count => Keys.Length;
     static readonly string[] Hobbies = ["捧茶看热气", "瓶中的星屑", "逗小黑团", "串雏菊", "捏冰兔", "落叶与瞌睡", "夹好书签", "翻一页书", "校准怀表", "哄睡小蝙蝠", "搭水晶积木",
-        "掌心白雾", "舔爪洗脸", "整理人偶丝带", "数花瓣", "调弦", "擦拭号嘴", "试一个和弦", "抱住半灵", "端详樱饼", "核对算筹", "扇后小憩"];
+        "掌心白雾", "舔爪洗脸", "整理人偶丝带", "数花瓣", "调弦", "擦拭号嘴", "试一个和弦", "抱住半灵", "端详樱饼", "核对算筹", "扇后小憩",
+        "抱着葫芦打盹", "指尖的萤火", "数竹签", "批改作业", "藏好一根胡萝卜", "整理兔耳", "比对药瓶", "掌机存档", "捧一簇暖火"];
     public static IEnumerable<int> Ids => Enumerable.Range(0, Count);
     public static int Find(string arg)
     {
         int exact = Array.IndexOf(Names, arg);
         if (exact >= 0) return exact;
+        if (arg == "帝") return 26;
+        if (arg is "铃仙·优昙华院·因幡" or "优昙华" or "udonge") return 27;
+        if (arg is "米斯蒂娅·萝蕾拉" or "夜雀" or "小碎骨") return 24;
+        if (arg == "莉格露·奈特巴格") return 23;
         if (arg == "蓝") return 20;
         if (arg == "紫") return 21;
         if (arg == "lily") return 14;
@@ -40,7 +47,12 @@ static class Roster
         [13] = ("提线登场", "人偶谢幕"), [14] = ("春风送信", "花间远行"),
         [15] = ("弱起小节", "余韵"), [16] = ("金色前奏", "休止符"), [17] = ("踏键而来", "琶音消散"),
         [18] = ("半灵引路", "追上半灵"), [19] = ("蝶影成形", "归于樱海"),
-        [20] = ("九尾结印", "符纸归阵"), [21] = ("隙间探身", "合上隙间")
+        [20] = ("九尾结印", "符纸归阵"), [21] = ("隙间探身", "合上隙间"),
+        [22] = ("雾中酒香", "散成一团雾"), [23] = ("循光而来", "萤火归林"),
+        [24] = ("提灯开张", "卷帘打烊"), [25] = ("翻开旧卷", "合上书页"),
+        [26] = ("幸运一跳", "钻进兔洞"), [27] = ("月兔着陆", "折返信号"),
+        [28] = ("星盘显影", "星尘入瓶"), [29] = ("竹中月华", "月门合拢"),
+        [30] = ("余烬重生", "化作火羽")
     };
 }
 
@@ -48,7 +60,8 @@ static class Roster
 static class Effects
 {
     static readonly int[] Accent = [0xfa6459, 0xffc457, 0xad7aed, 0x84e591, 0x63d7ff, 0x43d9a8, 0xf66585, 0xe799f8, 0x98b6fa, 0xef629d, 0xff8e4f,
-        0xa5ddff,0xff7861,0x86caff,0xffc8e0,0xfdd98a,0x9beeff,0xff94a9,0xb5ffdf,0xffb8e4,0xffdd78,0xc694ff];
+        0xa5ddff,0xff7861,0x86caff,0xffc8e0,0xfdd98a,0x9beeff,0xff94a9,0xb5ffdf,0xffb8e4,0xffdd78,0xc694ff,
+        0xffac51,0xb3fc64,0xffaccd,0x95d6ff,0xff96ae,0xef8efa,0x80efeb,0xffb3df,0xff7147];
     public static Bitmap Paint(int id, Pose p, int f)
     {
         if (p is Pose.Arrive or Pose.Depart && Roster.Visits.ContainsKey(id))

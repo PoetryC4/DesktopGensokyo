@@ -49,6 +49,7 @@ sealed partial class Colony
                 weather auto / sun / rain / snow / breeze    切换天气
                 link  双人列表    link 魔理沙 小恶魔  追书    tea  追方糖
                 concert  骚灵三重奏    family  八云一家
+                market  萤火夜市    clinic  兔子工坊    link 辉夜 妹红  永夜追月
                 move  短飞    walk  散步    rest  小憩    fly  起飞    recall  召回
                 solo / duo  固定阵容    lines  碰撞线    hide / show  隐藏或恢复
                 act special / trick / treasure / skill / flourish / dash  演一次
@@ -98,6 +99,8 @@ sealed partial class Colony
             case "duo": return Group([0, 1], true);
             case "concert": return Group([15, 16, 17]);
             case "family": return Group([12, 20, 21]);
+            case "market": return Group([24, 23, 22]);
+            case "clinic": return Group([26, 27, 28]);
             case "tea": return Group([8, 9, 10]);
             case "link":
                 int a = Roster.Find(arg), b = Roster.Find(tokens.ElementAtOrDefault(2) ?? "");
