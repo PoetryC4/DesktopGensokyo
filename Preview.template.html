@@ -271,7 +271,7 @@ function draw(){
   const height=Math.max(44,...bounds.map(t=>t?Math.max(t.AnchorY-44-Math.min(...(t.Y||[0])),t.Height+44-t.AnchorY+Math.max(...(t.Y||[0]))):0));
   actors.forEach((a,i)=>{
     const fx=clip.effects[pair[i]],t=fx?.stage;
-    const frame=t?Number(t.Body[beat]):clip.sequence[beat];
+    const frame=t?Number(t.Body[beat]):(clip.overrides[pair[i]]??clip.sequence)[beat];
     a.style.visibility=Number.isNaN(frame)?'hidden':'visible';
     a.style.width=(72*scale)+'px';
     a.parentElement.style.height=Math.max(tour>=0?350:215,2*height*scale)+'px';
@@ -324,7 +324,7 @@ function select(c,inTour=false,inStory=false){
   $('length').textContent=(c.sequence.length*100)+' ms';
   updateNames();
   [...$('actions').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(clips[i]===c)));
-  const beats=c.effects[pair[0]]?.stage.Body.split('').map(Number) || c.sequence;
+  const beats=c.effects[pair[0]]?.stage.Body.split('').map(Number) || c.overrides?.[pair[0]] || c.sequence;
   $('timeline').replaceChildren(...beats.map((n,i)=>{
     const b=document.createElement('button');b.textContent=Number.isNaN(n)?'✦':n+1;
     b.title='第 '+(i+1)+' 拍 · '+(i*100)+' ms · '+(Number.isNaN(n)?'仅特效':'第 '+(n+1)+' 帧');

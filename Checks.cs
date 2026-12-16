@@ -158,7 +158,7 @@ static class Checks
                 if (current == Pose.Walk && state != Pose.Walk) walks[k]++;
                 if (current == Pose.Cruise && state != Pose.Cruise) { sx[k] = x; sy[k] = y; flights[k]++; }
                 if (state == Pose.Cruise) longest = Math.Max(longest, double.Hypot(aSim.B.X - sx[k], aSim.B.Y - sy[k]));
-                if (aSim.Frame is < 0 or >= Sprites.Count) throw new Exception("bad frame");
+                if (aSim.Frame < 0 || aSim.Frame >= Sprites.CelCount(k, aSim.State)) throw new Exception("bad frame");
                 if (other.Busy && aSim.Busy) throw new Exception("simultaneous autonomous actions");
             }
             Check(longest <= double.Hypot(256, 72) + 1e-6, "max cruise " + longest.ToString("F2"));
@@ -213,9 +213,17 @@ static class Checks
                 if (render) changes++;
             }
             Check(changes is >= 99 and <= 101, "10 fps hold " + changes);
-            foreach (var pose in Enum.GetValues<Pose>()) for (int k = 0; k < Roster.Count; k++) for (int i = 0; i < Sprites.Count; i++)
-                if (Sprites.Frame(k, pose, i, false).Size != new Size(72, 88)) throw new Exception("cel size");
-            Check(Animations.Poses.Count() == 31 && Roster.Count == 22, "2046 cels");
+            int totalCels = 0;
+            foreach (var pose in Animations.Poses) foreach (int k in Roster.Ids)
+            {
+                int count = Sprites.CelCount(k, pose);
+                totalCels += count;
+                if (Animations.Sequence(k,pose).Length != Animations.Info(pose).Beats.Length) throw new Exception("clip timing");
+                for (int i = 0; i < count; i++)
+                    if (Sprites.Frame(k, pose, i, false).Size != new Size(72, 88)) throw new Exception("cel size");
+            }
+            Check(Animations.Poses.Count() == 31 && Roster.Count == 22 && totalCels == 2050, "2050 cels");
+            SpringChecks(Check);
             foreach (var k in Roster.Ids)
             {
                 var visitor = new Flight(k);
@@ -360,6 +368,46 @@ static class Checks
         catch (Exception e) { log.Add(e.ToString()); return 1; }
         finally { File.WriteAllLines("checks.log", log); }
     }
+    static void SpringChecks(Action<bool,string> check)
+    {
+        var idle = Animations.Info(Pose.Idle).Beats;
+        var tails = Animations.Sequence(CastArt.Chen, Pose.Idle);
+        check(tails.Distinct().Count()==7 && tails.Select(c=>c>'2'?'0':c).SequenceEqual(idle),
+            "tail holds preserve breathing and blink");
+        var rest = Sprites.Frame(CastArt.Chen, Pose.Idle, 0, false);
+        for (int n=3; n<=6; n++)
+        {
+            var cel = Sprites.Frame(CastArt.Chen, Pose.Idle, n, false);
+            bool left=false, right=false;
+            for (int x=0;x<36;x++) for (int y=0;y<44;y++)
+            {
+                if (cel.GetPixel(2*x,2*y)==rest.GetPixel(2*x,2*y)) continue;
+                if (y<18 || y>27 || x is >=8 and <=27) throw new Exception("idle body moved with tails");
+                if (x<8) left=true; else right=true;
+            }
+            check(left && right, "independent tail cel " + n);
+        }
+        foreach (var pose in new[]{Pose.Idle, Pose.Cruise, Pose.Walk, Pose.Swing, Pose.Flourish})
+        {
+            for (int n=0; n<3; n++)
+            {
+                var hair = Sprites.Frame(19, pose, n, false);
+                for (int y=12;y<=23;y++) for (int x=10;x<=22;x++)
+                    if (hair.GetPixel(2*x,2*y).A==0) throw new Exception($"hair gap {pose} {n} at {x},{y}");
+            }
+            check(true, "continuous back hair " + pose);
+        }
+        for(int beat=0;beat<Animations.Info(Pose.Special).Beats.Length;beat++)
+        {
+            var d = Stages.Sample(18, Pose.Special, 0, beat*.1, false);
+            if (d.Overlay == null) throw new Exception("missing extended cel " + beat);
+            for (int x=18; x<=40; x++)
+                if (!Enumerable.Range(0,d.Overlay.Height/2).Any(y=>d.Overlay.GetPixel(d.Anchor.X+2*x,2*y).A>0))
+                    throw new Exception($"incomplete arc {beat} at {x}");
+        }
+        check(true, "full reach on all held frames");
+    }
+
     static void StoryChecks(Action<bool, string> check)
     {
         var area = Screen.PrimaryScreen!.WorkingArea;
@@ -452,7 +500,7 @@ static class Checks
                     for (int t = 0; t < score.Length; t++)
                     {
                         var c = rows[i][t]; actor.PlayCue(c); actor.Tick([], area, .04, false);
-                        if (!actor.Busy || !actor.OnStage || actor.B.X != c.X || actor.B.Y != c.Y || actor.Frame != Animations.Frame(c.Pose, c.Beat * .1))
+                        if (!actor.Busy || !actor.OnStage || actor.B.X != c.X || actor.B.Y != c.Y || actor.Frame != Animations.Frame(c.Pose, c.Beat * .1, teams[i]))
                             throw new Exception("motion drift " + score.Title);
                         var d = Stages.Sample(teams[i], c.Pose, actor.Frame, actor.Age, c.Face < 0);
                         if (c.Fx != Accent.None)
@@ -488,7 +536,7 @@ static class Checks
             int beats = Animations.Info(pose).Beats.Length, age = 0;
             while (f.State == pose && age < beats * 3)
             {
-                if (f.Frame != Animations.Frame(pose, (age % beats) * .1)) throw new Exception("idle phase " + pose);
+                if (f.Frame != Animations.Frame(pose, (age % beats) * .1, i % Roster.Count)) throw new Exception("idle phase " + pose);
                 f.Tick([], area, .1, false);
                 age++;
             }

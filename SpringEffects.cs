@@ -136,6 +136,19 @@ static partial class StageArt
                         Music(id,key,lift-12+R(10*Sin(key*5+f*26)));
                         break;
                     case 18:
+                        if (i==0)
+                        {
+                            // Follow the three held hand poses past the body canvas.
+                            int n = f<2 ? -1 : f<5 ? 0 : 1;
+                            for(int j=7; j<=29; j++)
+                            {
+                                int v = -1+6*n+R(j*n*.64)-Math.Max(0,j-16)/5;
+                                if(j<27) Dot(11+j,v-1,Blue);
+                                Dot(11+j,v,White);
+                                if(j<29) Dot(11+j,v+1,Mint);
+                            }
+                            Star(39,-3+25*n,2,Ice);
+                        }
                         if(i<2) Arc(0,-2,radius+3,radius-6,134+f*26+i*180,230+f*26+i*180,i==0 ? Mint : White);
                         Blossom(x,y); Line(x-4,y+3,x+1,y+1,Ice); break;
                     case 19:

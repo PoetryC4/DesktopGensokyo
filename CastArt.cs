@@ -28,9 +28,10 @@ static partial class CastArt
         [0xfffaca,0xffdb77,0xd99445,0x975337, 0xd0a3f2,0x9657be,0x633687,0x412969, 0xffb7cf,0xdc487a,0x96244d,0xd896ee,0x783690]
     ];
 
-    public static Bitmap Paint(int id, Pose p, int f) => new Cel(id, p, f).Paint();
+    public static Bitmap Paint(int id, Pose p, int f) =>
+        id == Chen && p == Pose.Idle && f >= 3 ? new Cel(id, p, 0, f).Paint() : new Cel(id, p, f).Paint();
 
-    sealed partial class Cel(int who, Pose pose, int frame)
+    sealed partial class Cel(int who, Pose pose, int frame, int tailCel = 0)
     {
         readonly char[,] pixels = new char[36, 44];
         int N => frame - 1;
@@ -341,7 +342,7 @@ static partial class CastArt
                 "..DdD..DDooooDD..DdD",
                 "...D...D......D...D");
             {
-                if (Air) Art(x - 5, y + 11 + N, "....Ddhhd", "..Ddhhhd", ".Ddhhdd", "DddDDD");
+                if (Air && who != Yuyuko) Art(x - 5, y + 11 + N, "....Ddhhd", "..Ddhhhd", ".Ddhhdd", "DddDDD");
                 // Individual fringe patterns against the same rounded cheek line.
                 switch (who)
                 {

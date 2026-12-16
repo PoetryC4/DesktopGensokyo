@@ -40,7 +40,9 @@ static partial class StageArt
             };
             Pair(id,192,176,96,"000011222222","00000112222-",inX,inY,
                 inX?.Reverse().Select(x => -x).ToArray(), inY?.Reverse().ToArray());
-            Tracks[(id,Pose.Special)] = Track(208,184,104,136,"00111222",3,2,2,2,2,2,2,3);
+            var solo = Track(208,184,104,136,"00111222",3,2,2,2,2,2,2,3);
+            // Keep Youmu's full silhouette on the first and last holds.
+            Tracks[(id,Pose.Special)] = id == 18 ? solo with { Light = "0" + solo.Light[1..^2] + "77" } : solo;
         }
     }
 

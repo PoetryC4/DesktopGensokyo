@@ -49,12 +49,16 @@ static class Animations
             index = Math.Min(index, beats.Length - 1);
         return index % beats.Length;
     }
-    public static int Frame(Pose p, double age) => Info(p).Beats[Beat(p, age)] - '0';
+    // Keep the shared nod and blink. Only the open-eyed holds get tail cels.
+    const string ChenIdle = "0000334444333111111111005556666655500220003344433300011111105566655";
+    public static string Sequence(int kind, Pose p) =>
+        kind == CastArt.Chen && p == Pose.Idle ? ChenIdle : Info(p).Beats;
+    public static int Frame(Pose p, double age, int kind) => Sequence(kind, p)[Beat(p, age)] - '0';
 }
 
 static class Sprites
 {
-    public const int Count = 3;
+    public static int CelCount(int kind, Pose pose) => Animations.Sequence(kind, pose).Max() - '0' + 1;
     static readonly Dictionary<(int, Pose, int, bool), Bitmap> frames = new();
     static string PathOf(int kind, Pose pose, int frame) =>
         Path.Combine("Sprites", Roster.Keys[kind], pose.ToString(), $"{frame:00}.png");
@@ -68,7 +72,7 @@ static class Sprites
     }
     public static void Load()
     {
-        for (int k = 0; k < Roster.Count; k++) foreach (var pose in Animations.Poses) for (int f = 0; f < Count; f++)
+        for (int k = 0; k < Roster.Count; k++) foreach (var pose in Animations.Poses) for (int f = 0; f < CelCount(k, pose); f++)
         {
             string name = Path.Combine(AppContext.BaseDirectory, PathOf(k, pose, f));
             using var png = new Bitmap(name);
@@ -80,7 +84,7 @@ static class Sprites
     }
     public static void Export()
     {
-        for (int k = 0; k < Roster.Count; k++) foreach (var pose in Animations.Poses) for (int f = 0; f < Count; f++)
+        for (int k = 0; k < Roster.Count; k++) foreach (var pose in Animations.Poses) for (int f = 0; f < CelCount(k, pose); f++)
         {
             var file = PathOf(k, pose, f);
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
@@ -101,8 +105,10 @@ static class Sprites
                 label = info.Name,
                 names = Roster.Ids.Select(k => Roster.Title(k, p)),
                 effects = Roster.Ids.Select(k => Stages.Preview(k, p)),
-                frames = Enumerable.Range(0, Roster.Count).Select(k => Enumerable.Range(0, Count).Select(f =>
+                frames = Roster.Ids.Select(k => Enumerable.Range(0, CelCount(k, p)).Select(f =>
                     "data:image/png;base64," + Convert.ToBase64String(File.ReadAllBytes(PathOf(k, p, f))))),
+                overrides = Roster.Ids.Where(k => Animations.Sequence(k,p) != info.Beats)
+                    .ToDictionary(k => k, k => Animations.Sequence(k,p).Select(c => c - '0')),
                 sequence = info.Beats.Select(c => c - '0')
             };
         });
@@ -113,7 +119,7 @@ static class Sprites
             s.Caption,
             s.Length,
             ids = s.Parts.Select(part => part.Id),
-            tracks = s.Frames().Select(row => row.Select(c => new
+            tracks = s.Frames().Select((row, index) => row.Select(c => new
             {
                 c.X,
                 c.Y,
@@ -121,7 +127,7 @@ static class Sprites
                 c.Beat,
                 key = c.Pose.ToString(),
                 fx = c.Fx.ToString(),
-                frame = Animations.Frame(c.Pose, c.Beat * .1)
+                frame = Animations.Frame(c.Pose, c.Beat * .1, s.Parts[index].Id)
             }))
         });
         File.WriteAllText("Preview.html", File.ReadAllText("Preview.template.html")

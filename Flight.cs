@@ -55,7 +55,7 @@ sealed class Flight(int kind, int? seed = null)
     Rectangle screen;
     double dashRemaining;
     int brakeBeat;
-    public int Frame => Animations.Frame(State, Age + (!OnStage && State is Pose.Idle or Pose.Stand ? quietPhase : 0));
+    public int Frame => Animations.Frame(State, Age + (!OnStage && State is Pose.Idle or Pose.Stand ? quietPhase : 0), kind);
 
     public void PlayCue(Cue cue)
     {

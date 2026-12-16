@@ -1,14 +1,103 @@
 // TH07 export cels. The 36 × 44 grid, face, limbs and foot anchors are shared with TH06.
 static partial class CastArt
 {
-    const int Letty = 11, Chen = 12, Alice = 13, Lily = 14, Lunasa = 15, Merlin = 16,
+    internal const int Chen = 12;
+    const int Letty = 11, Alice = 13, Lily = 14, Lunasa = 15, Merlin = 16,
         Lyrica = 17, Youmu = 18, Yuyuko = 19, Ran = 20, Yukari = 21;
 
     sealed partial class Cel
     {
+        // Each row is one held outline, from the hooked tip down to the skirt.
+        // The tips lead in turn. The roots stay fixed, even when she blinks.
+        void CatTails()
+        {
+            void Tail(bool right, int swing)
+            {
+                string[] rows = swing switch
+                {
+                    2 => [".....DD","....DhdD","...DddD","..DddD","..DdD",".DddD",".DhD",".DhD",".DdD"],
+                    1 => ["....DD","..DDhdD",".DdddD",".DdDD",".DdD","DddD","DhD","DhD",".DdD"],
+                    -1 => ["..DD",".DhdD","DddD","DdD","DdD",".DdD",".DhD","..DhD","..DdD"],
+                    -2 => ["",".DD","DhdD","DdD","DdD",".DddD","..DhD","..DhD","..DdD"],
+                    _ => ["...DD",".DDhdD",".DddD","DdDD","DdD","DdD",".DhD",".DhD",".DdD"]
+                };
+                int top = (right ? 18 : 19) + Offset;
+                void Row(int y, string row)
+                {
+                    for (int u=0; u<row.Length; u++)
+                        if (row[u]!='.') Dot(right ? 35-u : u, y, row[u]);
+                }
+                for (int j=0; j<rows.Length; j++) Row(top+j,rows[j]);
+                int bend = top+rows.Length;
+                Row(bend,"..DdD");
+                Row(bend+1,"..DddD");
+                Row(bend+2,"...DddDD");
+                Row(bend+3,"....DdhhddDDD");
+                Row(bend+4,".....DDddddddD");
+                Row(bend+5,".......DDDDDD");
+            }
+            int phase = tailCel switch { 3 => 1, 4 => 2, 5 => -1, 6 => -2, _ => 0 };
+            Tail(false,phase);
+            Tail(true,-phase);
+        }
+
+        void YoumuBack()
+        {
+            // The diagonal silhouette stays behind the hair, sleeves and skirt.
+            int y = Offset - (Sit ? 3 : 0);
+            int top = 10+y, end = (Air ? 32 : 37)+y;
+            int start = pose == Pose.Special ? 9 : 1;
+            for (int x=start; x<=34; x++)
+            {
+                int row = top + (int)Math.Round((end-top)*(x-1)/33.0);
+                bool band = x is 1 or 2 or 10 or 11 or 29 or 32 or 33;
+                Dot(x,row-2,'K');
+                Dot(x,row-1,band ? 'Y' : x<9 ? 'C' : 'g');
+                Dot(x,row,band ? 'y' : x<9 ? (x%2==0 ? 'w' : 'a') : 'M');
+                Dot(x,row+1,band ? 't' : 'K');
+                Dot(x,row+2,'K');
+            }
+            if (pose != Pose.Special)
+            {
+                Art(5,top+3,".....K","....KYK","...KYtK","..KYtK",".KYtK","KYtK",".KK");
+                Art(1,top-2,"KYY","Kyt","KK");
+            }
+            Art(32,end-1,".KyK","KyYK","KytK",".KK");
+        }
+
+        void YuyukoHair()
+        {
+            // One nape under both curls. Wind sweeps the bottom rows together.
+            int x = 7+HeadX;
+            for(int j=8; j<=26; j++)
+            {
+                int gust = Air ? Math.Max(0,j-12)*2/3 : 0;
+                int l = x-2 - gust + (j<12 ? (12-j)/2 : 0) - (j>=18 ? 1 : 0);
+                int r = x+22 - (Side ? Math.Max(0,j-14)/2 : 0) + (j is >=18 and <=22 ? 1 : 0);
+                if(j>22) { l+=j-22; r-=j-22; }
+                for(int u=l;u<=r;u++)
+                {
+                    int edge = Math.Min(u-l,r-u);
+                    char color = edge==0 || j==26 ? 'D' :
+                        edge==1 || edge>=7 || j>=24 ? 'd' :
+                        (j is 14 or 20) && edge is 2 or 3 ? 'H' : 'h';
+                    Dot(u,HeadY+j,color);
+                }
+            }
+            int curl = x-3-(Air ? 6 : 0);
+            Art(curl,HeadY+19,"..dhhhhd","..hHHhhhd","..hhhhhhd",".Dhhddhhd",
+                ".DhdDdhhdD","..DdhhhdD","...DdddD","....DDD");
+            if(!Side)
+                Art(x+17,HeadY+19,".dhhhhd",".dhHHhh",".dhhhhh",".dhhdhd",
+                    ".dhhdhD","DdhhhdD",".DdddD","..DDD");
+        }
+
         void SpringBack()
         {
             int n = Still ? 0 : N;
+            if (who == Youmu) { YoumuBack(); return; }
+            if (who == Yuyuko) { YuyukoHair(); return; }
+            if (who == Chen && pose == Pose.Idle) { CatTails(); return; }
             if (who == Chen)
             {
                 // The two hooked tips twitch in opposite directions.
@@ -46,9 +135,9 @@ static partial class CastArt
                     }
                 }
             }
-            if (who is Lily or Yukari or Yuyuko or Letty or Alice or Merlin)
+            if (who is Lily or Yukari or Letty or Alice or Merlin)
             {
-                int end = who is Lily or Yukari ? 33 : who == Yuyuko ? 26 : 23;
+                int end = who is Lily or Yukari ? 33 : 23;
                 for (int i = 0; i < (Side ? 1 : 2); i++)
                     for (int j = 9; j < end; j++)
                     {
@@ -108,7 +197,14 @@ static partial class CastArt
                     Art(x-1,y+9,".VcccV","VCCccV","VcccvV",".VvvV","..VV");
                     break;
                 case Youmu:
-                    Art(x+1,y+3,".......jjjjjjjj",".....jjaaaaaaaajj","....jjaajjjjjjjaaj","...jaj.........jaj","..jaj...........jaj");
+                    Art(x,y,"........DDDDDD",".....DDDhhhhhhDDD","...DDhhhhhhhhhhhhDD",
+                        "..DhhhhhhHHHHhhhhhhD","..DhhhhHHhhhhHHhhhhhD",
+                        ".DhhhhHhhhhhhhhHhhhhD",".DhhhhhhhhhhhhhhhhhhhD",
+                        "DhhhhhhhdhhhhhhhhhhhdD","DhhhhHhdhhhhhdhhHhhhdD",
+                        "DhhhHhHdhhhhdhhdhHhhhdD","DhhhhhhdhhhdhhdhhhhdhdD",
+                        "Dhhhhdd...........hdhdD",".Dhhdd............ddhdD");
+                    Art(x,y+2,"......jjjjjj",".....jaaaaaajj","....jajjjjjjaajj","...jaj......jjaaj",
+                        "...jj.........jjaaj","................jjaj","..................jj");
                     Art(x-3,y+1,"jjj......jj","jAAjj...jaaj","jaAaaajjaAaj","jaaaAajaAaaj",".jaaajAjaaj",".jjajjjjjj",
                         "..jjaj..jaj","...jaaj..jj","...jjjj");
                     break;
@@ -117,7 +213,9 @@ static partial class CastArt
                         "..VCccccccccccccccccvV",".VCccccccvvvvvvvvvvvcvV","VccvvgggggwwwwwgggggvvvV",
                         "VvgwwwwwwwwwwwwwwwwwwggV",".gWwgwwWwwgwwWwwgwwWwwg","..gg.ggggg.ggggg.ggggg");
                     Art(x+7,y,"....g","...gwg","..gwwwg",".gwrrrwg",".gwRwRwg","gwRRwRwwg","gwwwwRwwg","ggwRRwwwgg");
-                    Art(x-1,y+16,".DhhhdD","DhhHhhdD","DdhhhdD",".DdddD","..DD");
+                    Art(x-1,y+10,".hhhh",".hHhh","hhHhd","hhhhhd","hhhdhd","hhhdhd",
+                        "hhdhhd","hdhhdD","ddhhdD",".dhhdD",".dhdD","..dD");
+                    Art(x+18,y+10,"hhhh","hhHh","hhHh","dhhh","dhhh","dhhh","hdhh","hhdh","hhdh","hdd");
                     break;
                 case Ran:
                     Art(x-2,y,"..gg................gg",".gwwgg............ggwwg",".gwwwwgg.gggggggggwwwwg",
@@ -279,8 +377,16 @@ static partial class CastArt
                 case Youmu:
                     if(pose==Pose.Special)
                     {
-                        Hands(15,24,26,21+5*n); Petal(27,11+4*frame);
-                        Line(23,22+4*n,33,19+10*n,'W'); Line(24,22+4*n,34,19+10*n,'u');
+                        int h = 21+5*n;
+                        Hands(15,24,26,h);
+                        Petal(27,11+4*frame);
+                        Line(23,h-2*n,28,h+n,'K');
+                        Art(26,h-1,"ss.y","poYYy","..yt");
+                        for(int j=0;j<7;j++)
+                        {
+                            int v=h+n+(int)Math.Round(j*n*.64);
+                            Dot(29+j,v-1,'g'); Dot(29+j,v,'w'); Dot(29+j,v+1,'u');
+                        }
                     }
                     else if(pose==Pose.Treasure)
                     {

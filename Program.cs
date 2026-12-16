@@ -170,7 +170,7 @@ class Pet : Glass
             bool goesLeft = (travel < 0) != flip;
             if (Math.Abs(travel) > (goesLeft ? left : right) && goesLeft == (left < right)) flip = !flip;
         }
-        var drawing = Stages.Sample(kind, pose, preview.HasValue ? Animations.Frame(pose, age) : F.Frame, age, flip);
+        var drawing = Stages.Sample(kind, pose, preview.HasValue ? Animations.Frame(pose, age, kind) : F.Frame, age, flip);
         if (!preview.HasValue && F.Prop != Accent.None)
             drawing = Props.Apply(drawing, F.Prop, age, flip);
         if (frame != drawing.Body) { frame = drawing.Body; Invalidate(); }

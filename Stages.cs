@@ -11,12 +11,13 @@ sealed record Stage(int Width, int Height, int AnchorX, int AnchorY, string Body
     public Point Shift(int beat, bool flip) => new((flip ? -1 : 1) * (X?[beat] ?? 0), Y?[beat] ?? 0);
     public int Count => Light.Max() - '0' + 1;
     public Point Anchor(bool flip) => new(flip ? Width - AnchorX : AnchorX, AnchorY);
-    public void Validate(Pose pose, string file)
+    public void Validate(int id, Pose pose, string file)
     {
+        int count = Sprites.CelCount(id, pose);
         if (Width <= 0 || Height <= 0 || AnchorX < 0 || AnchorX > Width || AnchorY < 0 || AnchorY > Height ||
             Body == null || Light == null || Body.Length != Animations.Info(pose).Beats.Length || Light.Length != Body.Length ||
             (X != null && X.Length != Body.Length) || (Y != null && Y.Length != Body.Length) ||
-            Body.Any(c => c != '-' && (c < '0' || c >= '0' + Sprites.Count)) ||
+            Body.Any(c => c != '-' && (c < '0' || c >= '0' + count)) ||
             Light.Any(c => c != '-' && !char.IsAsciiDigit(c)) || Count <= 0)
             throw new InvalidDataException("特效锚点或持帧表有误 " + file);
     }
@@ -34,12 +35,12 @@ static class Stages
     static readonly Dictionary<(int, Pose), Animation> library = new();
     static string Folder(int id, Pose p) => Path.Combine("Sprites", Roster.Keys[id], p.ToString());
     static string FxFile(string folder, int index) => Path.Combine(folder, "fx", $"{index:00}.png");
-    static Stage? Read(string folder, Pose pose)
+    static Stage? Read(int id, string folder, Pose pose)
     {
         string file = Path.Combine(folder, "fx.json");
         if (!File.Exists(file)) return null;
         var track = JsonSerializer.Deserialize<Stage>(File.ReadAllText(file)) ?? throw new InvalidDataException(file);
-        track.Validate(pose, file);
+        track.Validate(id, pose, file);
         return track;
     }
     public static void Load()
@@ -47,7 +48,7 @@ static class Stages
         foreach (int id in Roster.Ids) foreach (var pose in Animations.Poses)
         {
             string folder = Path.Combine(AppContext.BaseDirectory, Folder(id, pose));
-            var track = Read(folder, pose);
+            var track = Read(id, folder, pose);
             if (track == null) continue;
             var frames = new Bitmap[track.Count];
             for (int j = 0; j < frames.Length; j++)
@@ -96,7 +97,7 @@ static class Stages
         foreach (var ((id, p), stage) in StageArt.Tracks)
         {
             string folder = Folder(id, p);
-            stage.Validate(p, folder);
+            stage.Validate(id, p, folder);
             Directory.CreateDirectory(Path.Combine(folder, "fx"));
             File.WriteAllText(Path.Combine(folder, "fx.json"), JsonSerializer.Serialize(stage, new JsonSerializerOptions { WriteIndented = true }));
             for (int j = 0; j < stage.Count; j++)
@@ -109,7 +110,7 @@ static class Stages
     public static object? Preview(int id, Pose pose)
     {
         string folder = Folder(id, pose);
-        var stage = Read(folder, pose);
+        var stage = Read(id, folder, pose);
         if (stage == null) return null;
         return new { stage, layers = Enumerable.Range(0, stage.Count).Select(j => "data:image/png;base64," + Convert.ToBase64String(File.ReadAllBytes(FxFile(folder, j)))) };
     }
