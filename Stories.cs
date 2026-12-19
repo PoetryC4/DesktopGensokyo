@@ -162,6 +162,8 @@ sealed class Stories
     int lastBeat;
     public string Name { get; private set; } = "";
     public bool Playing => performance != null || cast.Count > 0;
+    public void Present() => performance?.Present();
+    public bool Includes(Pet p) => p.F.OnStage || cast.Any(c => c.actor == p);
     public void Cancel()
     {
         performance?.Stop(); performance = null;

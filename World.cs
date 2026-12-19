@@ -2,6 +2,9 @@ using System.Runtime.InteropServices;
 
 record struct Edge(nint Id, int Left, int Right, int Y, bool Floor = false)
 {
+    // Clipping changes the visible ends of a ledge, not the window's motion.
+    public int? WindowLeft { get; init; }
+    public int? WindowRight { get; init; }
     public bool Holds(double x) => x >= Left && x < Right;
 }
 
@@ -28,6 +31,7 @@ static class Desktop
             {
                 var p = parts[i];
                 if (c.Left >= p.Right || c.Right <= p.Left) continue;
+                p = p with { WindowLeft = edge.WindowLeft ?? edge.Left, WindowRight = edge.WindowRight ?? edge.Right };
                 parts.RemoveAt(i);
                 if (c.Left > p.Left) parts.Add(p with { Right = c.Left });
                 if (c.Right < p.Right) parts.Add(p with { Left = c.Right });
@@ -56,7 +60,7 @@ static class Desktop
             {
                 int l = Math.Max(s.Left, r.L), right = Math.Min(s.Right, r.R);
                 if (right > l && r.T >= s.Top + 88 && r.T < s.Bottom)
-                    edges.AddRange(Clip(new(h, l, right, r.T), covers).Where(e => e.Right - e.Left >= 26));
+                    edges.AddRange(Clip(new(h, l, right, r.T) { WindowLeft = r.L, WindowRight = r.R }, covers).Where(e => e.Right - e.Left >= 26));
             }
             covers.Add(Rectangle.FromLTRB(r.L, r.T, r.R, r.B));
             return true;
@@ -70,33 +74,44 @@ class Body
     public double X, Y, Vx, Vy;
     public Edge? Ground;
     public int Direction = 1;
+    // A lost support must be reported before any gravity or landing test.
+    public bool Follow(List<Edge> edges)
+    {
+        if (Ground is not Edge prev) return false;
+        Ground = null;
+        foreach (var e in edges)
+        {
+            if (e.Id != prev.Id || e.Floor != prev.Floor || e.Y - Y > 5) continue;
+            if (e.Floor && (e.Left != prev.Left || e.Y != prev.Y)) continue;
+            int dx = (e.WindowLeft ?? e.Left) - (prev.WindowLeft ?? prev.Left);
+            int dr = (e.WindowRight ?? e.Right) - (prev.WindowRight ?? prev.Right);
+            if (dx != dr || Math.Abs(dx) > 180 || e.Floor) dx = 0;
+            // Without window bounds, several fragments cannot imply a translation.
+            if (dx != 0 && e.WindowLeft == null && edges.Any(p => p.Id == e.Id && p != e)) dx = 0;
+            if (!e.Holds(X + dx)) continue;
+            X += dx;
+            Y = e.Y;
+            Ground = e;
+            return true;
+        }
+        return false;
+    }
+
     public void Step(List<Edge> edges, double dt, double walk)
     {
         double start = Y;
-        if (Ground is Edge prev)
+        if (Follow(edges) && Ground is Edge support)
         {
-            // Follow translation but do not teleport when a platform drops away.
-            Ground = null;
-            foreach (var e in edges)
-            {
-                if (e.Id != prev.Id || (e.Floor && e.Left != prev.Left)) continue;
-                int dx = e.Left - prev.Left;
-                if (dx != e.Right - prev.Right || Math.Abs(dx) > 180) dx = 0;
-                if (!e.Holds(X + dx) || e.Y - Y > 5) continue;
-                X += dx;
-                Y = e.Y;
-                if (walk > 0 && !e.Holds(X + Direction * (walk * dt + 9))) Direction *= -1;
-                X = Math.Clamp(X + Direction * walk * dt, e.Left, e.Right - 1);
-                Ground = e;
-                return;
-            }
+            if (walk > 0 && !support.Holds(X + Direction * (walk * dt + 9))) Direction *= -1;
+            X = Math.Clamp(X + Direction * walk * dt, support.Left, support.Right - 1);
+            return;
         }
         Vy += 1850 * dt;
         X += Vx * dt;
         Y += Vy * dt;
         foreach (var e in edges)
         {
-            if (!e.Holds(X) || Vy < 0 || (!e.Floor && start > e.Y) || Y < e.Y) continue;
+            if (!e.Holds(X) || Vy < 0 || start > e.Y || Y < e.Y) continue;
             Y = e.Y;
             Ground = e;
             Vx = Vy = 0;

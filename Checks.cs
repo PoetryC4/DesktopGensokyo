@@ -42,6 +42,7 @@ static class Checks
             Check(b.Ground == a, "removed support");
             var area = new Rectangle(0, 0, 1200, 900);
             Edge floor = new(0, 0, 1200, 900, true);
+            SupportChecks(area, floor, Check);
             IdleChecks(area, Check);
             TravelChecks(area, floor, Check);
             for (int k = 0; k < 2; k++)
@@ -537,10 +538,14 @@ static class Checks
         Place(host,0);Place(guest,168);
         var rail=new Edge(293,x-160,x+220,y);
         host.B.Ground=guest.B.Ground=rail;
+        host.Show();
         var railVisit=new SeatVisit(t0,host,guest,0,true,true);
         Edge shifted=rail with{Left=rail.Left+30,Right=rail.Right+30,Y=y+2};
         check(railVisit.Advance(6,[shifted]) && host.B.Ground==shifted && guest.B.Ground==shifted &&
             host.B.X==x+30 && guest.B.X==x+102 && guest.B.Y==y+2,"moving window carries both seats");
+        check(host.OwnedForms.OfType<ChatWindow>().Count()==0,"chat art waits for the body display beat");
+        railVisit.Present();
+        check(host.OwnedForms.OfType<ChatWindow>().Any(),"chat art follows the body display beat");
         check(!railVisit.Advance(6.1,[]) && guest.F.State==Pose.Look && host.F.State==Pose.Look,"missing ledge interrupts both");
 
         var day=new DateTime(2026,6,4,13,0,0);
@@ -566,6 +571,8 @@ static class Checks
         check(world.TryVisit(yes) && world.Chat is { Beat:8,Captions:false } && reimu.B.X==x,"natural visit preserves host");
         Run(22);check(marisa.F.State==Pose.Walk && marisa.B.X<x+150 && marisa.B.X>x+72,"watch the guest approach");
         Run(30);check(world.Pets.All(p=>p.F.Seated) && world.Chat!=null,"both seated in the colony");
+        using (var observer = new Pet(7)) world.PickUp(observer);
+        check(world.Chat != null && reimu.F.OnStage && marisa.F.OnStage,"dragging an observer keeps the conversation");
         Run(94);check(world.Chat==null && world.Pets.All(p=>!p.F.OnStage),"both released");
         Seat();world.Execute("chat on");
         check(!world.TryVisit(yes) && yes.Tries==1,"cooldown blocks repeated visits");
@@ -988,10 +995,17 @@ static class Checks
         climate.Tick(new DateTime(2026, 12, 16, 12, 0, 0), 0);
         Tick(39); check(!story.Playing, "wait for proximity");
         Tick(2); check(story.Playing && thief.F.OnStage && librarian.F.OnStage, "automatic pursuit");
+        thief.Show(); librarian.Show();
         Tick(21);
+        check(thief.OwnedForms.Length == 0, "story art waits for the display beat");
+        story.Present();
+        check(thief.OwnedForms.Length == 1 && story.Includes(thief) && !story.Includes(obstacle),
+            "only participants share the stage");
         check(thief.F.OnStage && librarian.F.OnStage && (thief.B.X!=x || librarian.B.X!=x-96),"theft scene starts moving");
         var stop = librarian.B.X;
         thief.F.Hold(true); Tick(1);
+        check(thief.OwnedForms.Length == 0, "scene interruption clears foreground");
+        thief.Hide(); librarian.Hide();
         check(!story.Playing && thief.F.State == Pose.Swing && !librarian.F.OnStage && librarian.B.X == stop && !librarian.F.HiddenCue, "grab stops moving partner in place");
         Place(thief, 0); Place(librarian, -96); Tick(50);
         check(!story.Playing, "chase cooldown");
@@ -1108,7 +1122,7 @@ static class Checks
         {
             var ids=score.Ids;
             var tape=tapes[score.Key];
-            if(score.Section==Section.Crossroads)
+            if(score.Section==Section.Crossroads || score.Key is "petals" or "flowerraid" or "duet02x24" or "duet68x69")
             {
                 int overlap=0;
                 for(int i=0;i<Chase.Beats;i++)
@@ -1171,6 +1185,58 @@ static class Checks
                 check(Performance.Arrange(tape.Tracks,area,starts,[starts[0]])==null,score.Key+" clear bystander "+sign);
             }
         }
+    }
+    static void SupportChecks(Rectangle area, Edge floor, Action<bool, string> check)
+    {
+        Edge rail = new(71, 80, 300, 360);
+        var parts = Desktop.Clip(rail, [new Rectangle(180, 340, 20, 100)]).ToList();
+        var rider = new Body { X = 250, Y = rail.Y, Ground = parts[1] };
+        check(rider.Follow(parts) && rider.X == 250, "equal ledge fragments never carry a stationary sitter");
+        var moved = Desktop.Clip(rail with { Left = 100, Right = 320 }, [new Rectangle(190, 340, 40, 100)]).ToList();
+        check(rider.Follow(moved) && rider.X == 270, "follow the window, not the changing mask");
+        check(!rider.Follow([moved[0]]) && rider.X == 270 && rider.Ground == null, "occlusion breaks support");
+
+        var below = floor with { Y = 1800 };
+        var falling = new Body { X = 280, Y = 1200, Vy = 100 };
+        falling.Step([floor, below], .008, 0);
+        check(falling.Ground == null && falling.Y > 1200, "never land on upper display from below");
+        falling.Y = 1799;
+        falling.Step([floor, below], .02, 0);
+        check(falling.Ground == below && falling.Follow([floor, below]) && falling.Y == 1800, "stacked displays keep distinct floors");
+
+        Edge narrow = new(75, 200, 300, 360);
+        var guests = Enumerable.Range(0, 6).Select(i => new Flight(i, i)).ToArray();
+        for (int i = 0; i < guests.Length; i++)
+        {
+            var p = guests[i];
+            p.Spawn(area); p.B.X = 100 + i * 170; p.B.Y = 180;
+            p.Company = () => guests.Where(q => q != p).ToArray();
+            p.LandingSlot = (i + 1.0) / 7;
+        }
+        foreach (bool walk in new[] { false, true })
+        {
+            foreach (var p in guests) p.RestOn([narrow, floor], area, walk);
+            var seats = guests.Select(p => p.MeetingPoint).ToArray();
+            check(guests.All(p => p.State == Pose.Approach) && seats.Count(p => p.y == narrow.Y) == 1 &&
+                seats.SelectMany((p,i) => seats.Skip(i+1).Select(q => Math.Abs(p.x-q.x) >= 80 || Math.Abs(p.y-q.y) >= 96)).All(v => v),
+                "six separate reservations for a narrow window " + (walk ? "walk" : "rest"));
+        }
+        var actor = new Flight(0, 57);
+        actor.Spawn(area); actor.RestOn([narrow], area);
+        for (int i = 0; i < 300 && actor.B.Ground == null; i++) actor.Tick([narrow], area, .02, false);
+        actor.Tick([narrow with { Y = 367 }], area, .08, false);
+        check(actor.State == Pose.Look && actor.B.Y == 360 && actor.B.Ground == null, "a slow tick cannot skip the surprise");
+        actor.Tick([], area, .30, false);
+        check(actor.State == Pose.Shock && actor.B.Y == 360, "freeze before the fall");
+        actor.Tick([], area, .52, false); actor.Tick([], area, .05, false);
+        check(actor.State == Pose.Fall && actor.B.Y > 360, "fall only after the full reaction");
+
+        actor.B.Ground = narrow;
+        actor.PlayCue(new Cue(300, 440, 1, Pose.Walk));
+        check(actor.B.Ground == null && actor.B.Y == 440, "stage walking frees the previous support");
+        actor.PlayCue(new Cue(300, 440, 1, Pose.Grab, Hide:true));
+        actor.Hold(false);
+        check(actor.State == Pose.Grab && !actor.OnStage && !actor.HiddenCue, "grab a matching cue safely");
     }
     static void IdleChecks(Rectangle area, Action<bool, string> check)
     {

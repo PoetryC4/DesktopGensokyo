@@ -6,11 +6,18 @@ sealed class Performance(Pet[] actors,LinkTape tape,Performance.Layout layout,Re
     public int Length => layout.LeadIn+Chase.Beats;
     public bool Intact => actors.All(p=>!p.IsDisposed && p.Free && p.F.OnStage && p.ScreenArea==area);
     PlayWindow? foreground;
+    int page = -1, displayed = -1;
     public void Apply(int beat)
     {
         for(int i=0;i<actors.Length;i++) actors[i].F.PlayCue(layout.Tracks[i][beat]);
-        int page=beat-layout.LeadIn;
-        if(page<0 || !actors[0].Visible)return;
+        page=beat-layout.LeadIn;
+    }
+    // Advance the score in real time, but sample the foreground only on
+    // the same display tick as its actors, including at 4 and 16 fps.
+    public void Present()
+    {
+        if(page<0 || page==displayed || !actors[0].Visible)return;
+        displayed=page;
         foreground ??= new PlayWindow { Bounds=layout.Stage };
         foreground.Display(tape.Art[page],layout.Flip);
         if(!foreground.Visible)foreground.Show(actors[0]);

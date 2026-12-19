@@ -879,8 +879,10 @@ static partial class StageArt
         {
             int l=DNTrack(-26,(6,-42),(16,39),(23,68),(32,-39),(38,-75),(47,15),(55,-26),(63,-26));
             int r=DNTrack(26,(12,83),(20,64),(29,-8),(37,-81),(47,70),(54,34),(63,26));
-            int ly=-DNPeak(7,18,18)-DNPeak(22,35,39)-DNPeak(39,51,19);
-            int ry=-DNPeak(5,17,34)-DNPeak(20,33,17)-DNPeak(34,49,43);
+            // Give the bird the high lane through both hairpins. The skewers
+            // still travel between the actual hand positions on every beat.
+            int ly=-DNPeak(6,18,16)+DNTrack(0,(17,0),(21,10),(24,6),(27,15),(34,5),(39,10),(46,0))-DNPeak(42,51,19);
+            int ry=DNTrack(0,(5,0),(14,-34),(22,-30),(26,-20),(30,-32),(35,-35),(41,-43),(49,0));
             int facing=f is >=18 and <37?-1:1;
             Act(0,l,ly,f<6?Pose.Special:f<46?Pose.Cruise:f<53?Pose.Trick:Pose.Rest,f>=47?1:facing);
             Act(1,r,ry,f<5?Pose.Shock:f<48?Pose.Dash:f<55?Pose.Flourish:Pose.Rest,f>=48?-1:facing);

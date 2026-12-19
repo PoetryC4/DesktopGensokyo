@@ -124,6 +124,7 @@ sealed class Flight(int kind, int? seed = null)
     public void PlayCue(Cue cue)
     {
         Enter(cue.Pose);
+        B.Ground = null; // A stage walk is not attached to the previous window.
         B.X = cue.X; B.Y = cue.Y; B.Direction = cue.Face;
         Age = cue.Beat * .1;
         OnStage = SharedCue = true; overrideCel=cue.Cel; HiddenCue=cue.Hide;
@@ -244,7 +245,7 @@ sealed class Flight(int kind, int? seed = null)
     public void Hold(bool moving)
     {
         var state = moving ? Pose.Swing : Pose.Grab;
-        if (State != state) Enter(state);
+        if (State != state || OnStage) Enter(state);
     }
     public void Release(bool tap)
     {
@@ -266,22 +267,34 @@ sealed class Flight(int kind, int? seed = null)
         }
         if (!Approach(lines, area, false, walk)) Idle();
     }
+    // Manual group landings reserve each destination immediately. The closest
+    // free point is either the preferred slot or the edge of an occupied span.
+    static double FreeSeat(Edge edge, double preferred, Flight[] friends)
+    {
+        var occupied = friends.Select(p => p.MeetingPoint).Where(p => Math.Abs(p.y - edge.Y) < 96)
+            .Select(p => p.x).ToArray();
+        return occupied.SelectMany(x => new[] { x - 80, x + 80 }).Prepend(preferred)
+            .Where(x => x >= edge.Left + 40 && x <= edge.Right - 40 && occupied.All(u => Math.Abs(u - x) >= 80 - 1e-7))
+            .OrderBy(x => Math.Abs(x - preferred)).FirstOrDefault(double.NaN);
+    }
+
     bool Approach(List<Edge> lines, Rectangle area, bool local, bool walk)
     {
-        var friends = local ? Company() : [];
+        var friends = Company();
         var sites = lines.Where(e => e.Y >= area.Top + 88 && e.Y <= area.Bottom && e.Right - e.Left >= 92 &&
             e.Left >= area.Left && e.Right <= area.Right).Select(e =>
             {
                 double x = local ? Math.Clamp(B.X + (kind % 2 == 0 ? -32 : 32), e.Left + 40, e.Right - 40)
                              : Math.Clamp(e.Left + (e.Right - e.Left) * LandingSlot, e.Left + 40, e.Right - 40);
-                var companion = friends.Where(q => q.B.Ground == e).MinBy(q => Math.Abs(q.B.X - B.X));
+                if (!local) x = FreeSeat(e, x, friends);
+                var companion = local ? friends.Where(q => q.B.Ground == e).MinBy(q => Math.Abs(q.B.X - B.X)) : null;
                 if (companion != null)
                 {
                     double seat = companion.B.X + (B.X < companion.B.X ? -PersonalSpace : PersonalSpace);
                     if (seat >= e.Left + 40 && seat <= e.Right - 40) x = seat;
                 }
                 return (edge: e, x, d: double.Hypot(x - B.X, e.Y - B.Y), shared: companion != null);
-            }).Where(s => !local || s.d > LandingRange || PathClear(s.x, s.edge.Y, friends))
+            }).Where(s => double.IsFinite(s.x) && (!local || s.d > LandingRange || PathClear(s.x, s.edge.Y, friends)))
             .OrderBy(s => local && s.d > LandingRange).ThenByDescending(s => s.shared).ThenBy(s => s.edge.Floor).ThenBy(s => s.d).ToList();
         if (sites.Count == 0) return false;
         var site = sites[0];
@@ -476,12 +489,12 @@ sealed class Flight(int kind, int? seed = null)
             case Pose.Nap:
             case Pose.Stand:
             case Pose.Walk:
-                double x = B.X, y = B.Y;
-                B.Step(lines, dt, 0);
-                if (B.Ground is not Edge ground) { B.X = x; B.Y = y; Enter(Pose.Look, .30); break; }
+                double x = B.X;
+                if (!B.Follow(lines) || B.Ground is not Edge ground) { Enter(Pose.Look, .30); break; }
                 if (State == Pose.Walk)
                 {
-                    // Follow movement of the support first; add only this stride to it.
+                    // Translate the reserved endpoint with the window as well.
+                    fromX += B.X - x; toX += B.X - x; toY = ground.Y;
                     double step = Math.Abs(toX - fromX) / duration * Math.Clamp(duration - Age + dt, 0, dt);
                     double ahead = B.X + B.Direction * step;
                     if (ahead < ground.Left + 20 || ahead > ground.Right - 20) { Stand(); break; }

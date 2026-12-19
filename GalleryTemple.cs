@@ -39,7 +39,7 @@ static partial class StageArt
                 case (68,69):
                     x=DNTrack(40,(13,0),(25,-76),(41,77),(55,35));
                     y=DNTrack(9,(12,9),(24,-41),(41,-32),(55,-16));
-                    int runner=DNTrack(59,(14,44),(24,-25),(31,-25),(43,79),(55,35));
+                    int runner=DNTrack(59,(14,44),(24,-9),(31,-9),(43,79),(55,35));
                     Act(0,-d,7,f<12?Look:f<27?Skill:f<44?Shock:Hum);
                     Act(1,runner,7-DNPeak(30,47,25),f<11?Special:f<20?Shock:f<54?Dash:Look,f is >=28 and <=43?1:-1);
                     if(f is >=10 and <28)LTArc(-d+9,5,x,y,Cyan);

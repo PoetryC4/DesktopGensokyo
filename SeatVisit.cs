@@ -57,12 +57,11 @@ internal sealed class SeatVisit
         { Stop(); return false; }
         if(onEdge)
         {
-            // Match Body.Step's support rules without letting a falling edge
+            // Match Body.Follow's support rules without letting a falling edge
             // teleport either pet, or changing the independent voice timings.
             var old=host.B.Ground;
             var probe=new Body { X=host.B.X,Y=host.B.Y,Ground=old };
-            probe.Step(lines,0,0);
-            if(probe.Ground is not Edge edge || edge.Id!=old?.Id || edge.Floor!=old.Value.Floor)
+            if(!probe.Follow(lines) || probe.Ground is not Edge edge)
             { Stop(true); return false; }
             double dx=probe.X-host.B.X;
             if(!edge.Holds(guest.B.X+dx) || probe.Y<area.Top+88 || probe.Y>area.Bottom ||
@@ -87,6 +86,11 @@ internal sealed class SeatVisit
         Position(host,host.Id==Script.A?moment.A:moment.B);
         Position(guest,guest.Id==Script.A?moment.A:moment.B);
         last=beat;
+    }
+    internal void Present()
+    {
+        var moment=score.At(last,Script.Motif);
+        double cx=host.B.X-sign*score.HostSide*ChatScore.Spacing/2,cy=host.B.Y;
         if(moment.Prop<0 || !host.Visible)
         {
             art?.Hide();

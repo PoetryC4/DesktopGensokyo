@@ -35,8 +35,10 @@ static partial class StageArt
             int lead=raid?2:1;
             // The fairies take the upper lane on their way back. Lily cuts
             // through the lower one, scattering a trail of fresh flowers.
+            // Open a gap for the parasol, then turn back in formation.
+            int Mark(int i) => raid ? i switch { 0=>14, 1=>44, _=>96 } : 25+i*34;
             for(int i=0;i<3;i++){
-                int x=DNTrack(-48+i*40,(18-i*3,25+i*34),(26,25+i*34),(42-i*3,-87+i*39),(55,(i-1)*40));
+                int x=DNTrack(-48+i*40,(18-i*3,Mark(i)),(26,Mark(i)),(42,-87+i*34),(55,(i-1)*40));
                 int y=DNTrack(8,(21,6),(30-i*2,-34),(42,-30),(55,12));
                 Act(lead+i,x,y,f<16?Dash:f<26?Shock:f<48?Cruise:f<55?Fall:Grab,f is >=23 and <45?-1:1);
                 if(i==2 && f<51){
@@ -44,18 +46,18 @@ static partial class StageArt
                     if(raid)JSunflower(x+8,y+3,7,f*9);else Blossom(x+8,y+3);
                 }
             }
-            Act(0,DNTrack(-93,(23,-12),(32,56),(52,-83)),15-DNPeak(18,30,16),f<8?Look:f<50?Dash:Wave,f<31?1:-1);
+            Act(0,DNTrack(-93,(24,-14),(32,56),(52,-83)),DNTrack(15,(21,14),(27,24),(50,24),(56,12)),f<8?Look:f<50?Dash:Wave,f<31?1:-1);
             for(int j=0;j<13;j++)if(f>8+2*j){
                 int x=j*15-90,y=38+R(5*Sin(j*24));
                 Line(x,y,x-1,y+10,NLeaf);
                 if(raid && j%3==0)JSunflower(x,y,7,f*4);else Blossom(x,y);
             }
             if(raid){
-                int x=DNTrack(94,(13,94),(25,76),(36,94),(49,84));
+                int x=DNTrack(94,(11,94),(17,70),(26,70),(36,94),(49,84));
                 int y=Tw(14,26,-39,42)-Tw(36,51,0,32);
                 Act(1,x,y,f<11?Think:f<29?Approach:f<45?Skill:Wave,-1);
                 MWSunshade(x,y-25,Tw(10,22,7,26)-Tw(35,46,0,10));
-                if(f is >=16 and <29)for(int j=0;j<3;j++)ScWord(25+34*j,-18,false,Rose);
+                if(f is >=16 and <29)for(int j=0;j<3;j++)ScWord(Mark(j),-18,false,Rose);
             }
             else if(f>38)for(int i=0;i<7;i++)Blossom(15*i-46,-49+((f+i*3)%23));
         }

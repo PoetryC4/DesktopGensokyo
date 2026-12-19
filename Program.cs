@@ -80,7 +80,7 @@ class Pet : Glass
     public void Perform(Pose pose, bool fromIdle = false) => F.Perform(pose, Area, fromIdle);
     Point offset, last, origin;
     long stamp;
-    bool held, dragged;
+    bool held, dragged, displayedOnStage;
     double vx, vy;
     Bitmap? frame;
     internal bool Holds(Bitmap bitmap) => frame == bitmap;
@@ -155,11 +155,13 @@ class Pet : Glass
             bool travel = F.State is Pose.Approach or Pose.Cruise or Pose.Dash;
             if (!travel || render) F.Tick(lines, Area, travel ? 1.0 / fps : elapsed, friend, busy);
         }
-        if (!render) return;
+        // As soon as the stage closes, clear its last hidden cel or prop pose.
+        if (!render && !(displayedOnStage && !F.OnStage)) return;
         Draw(held || Leaving ? null : preview, now);
     }
     void Draw(Pose? preview = null, double previewTime = 0)
     {
+        displayedOnStage = F.OnStage;
         var pose = preview ?? F.DisplayPose;
         double age = preview.HasValue ? previewTime % Animations.Duration(pose) : F.DisplayAge;
         int x = 2 * (int)Math.Round(B.X / 2);

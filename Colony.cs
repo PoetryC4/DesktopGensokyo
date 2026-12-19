@@ -73,12 +73,21 @@ sealed partial class Colony : ApplicationContext
             new Point((int)Math.Round(p.B.X),(int)Math.Round(p.B.Y)), p.Idle, Stories.Has(id,p.Id))).ToArray();
         return Arrivals.Pick(a, visitors, rng);
     }
+    internal void PickUp(Pet p)
+    {
+        // An observer can be dragged without cutting short another pair's scene.
+        if ((stories.Playing || visit != null) && !stories.Includes(p)) return;
+        Resume();
+    }
     void Add(int id, int[]? group,Point? nearby=null)
     {
         var where = nearby ?? Spot(id, group);
         if(group==null)where=ScenicArrival(id,where);
         var p = new Pet(id) { Remaining = rng.Next(25, 91) };
-        p.MouseDown += (_, e) => { if (e.Button == MouseButtons.Left && !p.Leaving) Resume(); };
+        p.MouseDown += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && !p.Leaving) PickUp(p);
+        };
         p.F.Company = () =>
         {
             var screen = p.ScreenArea;
@@ -197,6 +206,11 @@ sealed partial class Colony : ApplicationContext
             }
         }
         bool render = clock.Advance(dt);
+        if (render)
+        {
+            stories.Present();
+            visit?.Present();
+        }
         if(render && Site is { } site)
         {
             if(preview==null && request==null && fixedCast==null && !stories.Playing)
