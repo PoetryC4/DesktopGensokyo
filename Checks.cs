@@ -744,6 +744,22 @@ static class Checks
                 if(Rgb(b,x,y)==rgb) count++;
             return count;
         }
+        // Read the result after export. A palette change must reach the alternate
+        // poses, but the colours of the three worlds must stay distinct.
+        Bitmap Cel(string key,Pose pose,int f=0)=>Sprites.Frame(Roster.Find(key),pose,f,false);
+        foreach(var p in new[]{Pose.Stand,Pose.Idle,Pose.Cruise,Pose.Sit})
+        {
+            int f=p==Pose.Sit ? 4 : 0;
+            var bow=Cel("Sekibanki",p,f);
+            check(Count(bow,0x5759bd,0,18)+Count(bow,0x282367,0,18)>14,$"Sekibanki blue hair bow {p}");
+            var checks=Cel("Sumireko",p,f);
+            check(Count(checks,0xd9acd5,26,44)>4 && Count(checks,0x633f7d,26,44)>4,$"Sumireko plaid {p}");
+            var tights=Cel("Clownpiece",p,f);
+            check(Count(tights,0xf53a45,36,44)>1 && Count(tights,0x3885c3,36,44)>1,$"Clownpiece mismatched tights {p}");
+        }
+        using(var trio=new Bitmap(Path.Combine(AppContext.BaseDirectory,"Sprites","Hecatia","Special","fx","07.png")))
+            foreach(int hair in new[]{0x3969d4,0xf4bd3f,0xbb2533})
+                check(Count(trio,hair,0,trio.Height/2,0,trio.Width/2)>12,$"Hecatia world hair {hair:x6}");
         int eirin=Roster.Find("Eirin"), mokou=Roster.Find("Mokou");
         foreach(string name in new[]{"Satori","Koishi"})
         {

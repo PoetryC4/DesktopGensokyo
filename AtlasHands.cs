@@ -111,8 +111,8 @@ static partial class CastArt
         {
             int y=Offset,d=Settle;
             if(back)return;
-            if(who==Sekibanki && !Side)
-                Art(11,20+y,"VvccCccccccCvV","VvvvvccccvvvvV",".VvcccccccCvV","..VvvvaAavvV");
+            if(who==Sekibanki)
+                Art(Side?13:11,(Side?19:20)+y,"VvccCccccccCvV","VvvvvccccvvvvV",".VvccjjjccCvV","..VvvvcvcvvV");
             if(who==Benben && (Still || Side || Grab || Acting))
             {
                 int k=pose==Pose.Sit?y-2:y;
@@ -129,7 +129,7 @@ static partial class CastArt
                 for(int j=0;j<24;j++)
                 {
                     int u=6+j,t=k-j/7;
-                    string inks=j==0 || j==23?"00000000": j==1||j==22?"0y1111y0":j%5==1?"0twWww10":"0TRtRT10";
+                    string inks=j==0 || j==23?"KKKKKKKK":j==1||j==22?"Kq0M0MqK":j%5==1?"Kq0q0qtK":"KTrTrTrK";
                     for(int i=0;i<8;i++)Dot(u,t+i,inks[i]);
                 }
                 Art(13+(Acting?N:0),k+(Acting?N:0),"ops","pss",".po");
@@ -156,8 +156,12 @@ static partial class CastArt
             if(who==Hecatia && (Still || Side))
             {
                 int k=17+y;
-                Line(11,k+1,6,k+9,'y');Line(25,k+1,30,k+9,'y');
-                AtlasPlanet(2,k,0);AtlasPlanet(26,k-d,1);
+                for(int i=0;i<6;i++) {
+                    Dot(13-i,k+3+i/2,i%2==1?'q':'Y');
+                    Dot(22+i,k+3+i/2,i%2==1?'Y':'q');
+                    Dot(22+i,7+HeadY+i*2,i%2==1?'q':'Y');
+                }
+                AtlasPlanet(2,k,1);AtlasPlanet(26,k-d,0);
             }
             if(pose!=Pose.Idle)return;
             switch(who)

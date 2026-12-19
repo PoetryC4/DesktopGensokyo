@@ -121,6 +121,23 @@ static partial class CastArt
                     Art(19,38,".opsso","opsssspoo","opssssssso","opppppssspo",".ooooopssso",".......ooo");
                     return;
                 }
+                if(who is Doremy or Kokoro or Raiko or Hatate or Sekibanki)
+                {
+                    if(who is Doremy or Kokoro)
+                    {
+                        Art(23,37,"..gWwwgg","..gWwwwWgg","..gWwwwWwg","..gggggggg");
+                        Art(19,38,".gWwwg","gWwwwwwWgg","gWwwwwwwwwg",".gWWgwwwwwwg","..ggggWWWwwg",".......ggggg");
+                        if(who==Doremy)Art(25,38,"....mewem","....meeeE","mEeeEmmmm","mewwem","mEeeEm",".mmmmm");
+                    }
+                    else
+                    {
+                        Art(23,37,"..KKKKKK","..KMMMMMKK","..KMMMKMMK","..KKKKKKKK");
+                        Art(19,38,".KKMMK","KMMMMMMKKK","KMMMKMMMMMK",".KMMMKMMMMMK","..KKKKKKMMMK",".......KKKKK");
+                        if(who==Hatate)Art(24,39,"cMc.....","McM0000","cMc01110","...02110","...0..00");
+                        else Art(25,39,"R.R",".R.","R.R",".R.");
+                    }
+                    return;
+                }
                 Art(23,37,"..gWwwgg","..gWwwwWMK","..gWwwwMKK","..VvvvvKKK");
                 Art(19,38,".opsso","opspppWWwg","opssssswwWg",".oppppgWWWMK","..VVVVVMMMMK",".......KKKKK");
                 if(who==Remilia)Art(26,40,".rRrr","RRTrr","rrrrr");
@@ -133,11 +150,23 @@ static partial class CastArt
             {
                 Art(x-2,39-lift,".opp","opssp","oppppo","opssso",".oooo");return;
             }
-            if(who is Seiran or Clownpiece)
+            if(who==Clownpiece)
             {
-                string inks=who==Seiran?"gwwwwg":x<18?"Vccwcv":"rRwRwr";
-                for(int j=1;j<8;j++)
+                for(int j=0;j<8;j++)
+                {
+                    string inks=x<18 ? (j%3==0?"vccwcV":"vcwccv") : (j%4<2?"rRRRRr":"gwwwwg");
                     for(int i=j<5?1:0;i<(j<5?5:6);i++)Dot(x-2+i,36+j-lift,inks[i]);
+                }
+                return;
+            }
+            if(who==Seiran)
+            {
+                Art(x-2,36-lift,".gwwg","gwwwg","gWwwg","gWwwg","mEeeEm","mewwem","mEeeEm","mmmmmm");
+                return;
+            }
+            if(who==Seija)
+            {
+                Art(x-2,39-lift,"ospppo","zpspsz","nzpsz5","nnzznn","nnnnnn");
                 return;
             }
             Art(x-2,39-lift,"..gg.",".gwwg","KMMMgK","KggMMK","KKKKKK");

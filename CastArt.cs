@@ -367,7 +367,12 @@ static partial class CastArt
                     ".gwwwwwwwWg", ".gwwwwwwwwWg", "gwwwwwwwwwWg", ".gWWwwwwWWg", "..gwWgWgWg");
                 Art(x - 2, y, "gWg", "gwwgg", ".gWwwgg", "..gWgg", ".gWg", ".gg");
             }
-            if (Air && who is not (Wriggle or Mokou or Wakasagihime or Ringo)) Art(2, y + 4 + N, ".....VVv", "...VVccv", ".VVcccv", "VvvvvV", "gwWVV", ".gg");
+            if (Air && who is not (Wriggle or Mokou or Wakasagihime or Ringo))
+            {
+                if (who is Hatate or Kyouko or Yoshika or Mamizou or Sekibanki or Kagerou or Shinmyoumaru or Clownpiece or Junko or Hecatia)
+                    Art(2, y+4+N,".....VVv","...VVccv",".VVcccv","VvvvvV","VVVVV",".V");
+                else Art(2, y + 4 + N, ".....VVv", "...VVccv", ".VVcccv", "VvvvvV", "gwWVV", ".gg");
+            }
             int u = Side && !HasParasol ? 14 : 12, v = 19 + Offset;
             Art(u, v, ".VgooSSoogV", "gWwwgWWgwwWg", "WvWWwggwWWvW", "VccvgwwgvccV",
                 ".VccvvvvccV", ".VvccccccvV", ".VvccccccvV", ".VvvvvvvvvV", ".VvccccccvV");
@@ -661,10 +666,10 @@ static partial class CastArt
         }
 
         bool WhiteSleeve => who is Rumia or Koakuma or Letty or Chen or Lunasa or Lyrica or Wriggle or Mystia or Mokou
-            or Sunny or Luna or Futo or Kagerou or Benben or Yatsuhashi or Raiko or Sumireko or Kasen
+            or Sunny or Luna or Star or Futo or Benben or Yatsuhashi or Raiko or Sumireko or Kasen
             or Yuuka or Komachi or Momiji or Sanae or Suwako or Iku or Tenshi or Kisume or Yuugi or Utsuho or Murasa or Shou or Byakuren;
         bool LongSleeve => WhiteSleeve || who is Patchouli or Lily or Merlin or Yuyuko or Ran or Reisen or Kaguya
-            or Star or Kyouko or Tojiko or Mamizou or Kokoro or Wakasagihime or Sekibanki or Shinmyoumaru or Sagume or Junko
+            or Kagerou or Kyouko or Tojiko or Mamizou or Kokoro or Wakasagihime or Sekibanki or Shinmyoumaru or Sagume or Junko
             or Medicine or Eiki or Nitori or Kanako or Satori or Orin or Koishi or Ichirin;
 
         void Arm(int x, int y, int tx, int ty)
@@ -862,6 +867,17 @@ static partial class CastArt
 
         int Ink(char c) => c switch
         {
+            // Small fabric accents that must not recolour eyes, hair or skin.
+            'm' when who>=Hatate => 0x9c678f,
+            'e' when who>=Hatate => 0xffdeec,
+            'E' when who>=Hatate => 0xe7a2bb,
+            'n' when who>=Hatate => 0x252654,
+            'B' when who>=Hatate => 0xb4c6e4,
+            'q' when who>=Hatate => 0xbc8743,
+            'L' when who>=Hatate => 0x87bdad,
+            'G' when who>=Hatate => 0x206053,
+            'F' when who>=Hatate => 0x9965a0,
+            'f' when who>=Hatate => 0x604076,
             // Timber, fur, and the deep teal of Kokoro's blouse.
             '0' when who>=Hatate => 0x55293c,
             '1' when who>=Hatate => 0x9c5945,

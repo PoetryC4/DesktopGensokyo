@@ -58,23 +58,12 @@ static partial class StageArt
         void Triple20(Pose pose,int x,int y,int world)
         {
             using var b=Effects.Paint(89,pose,(Key20+world)%3);
-            bool blue=world==0;
             for(int j=0;j<44;j++)for(int i=0;i<36;i++)
             {
                 var rgb=b.GetPixel(i*2,j*2);
                 if(rgb.A==0)continue;
                 int ink=rgb.ToArgb()&0xffffff;
-                if(world!=2)ink=ink switch
-                {
-                    0xff8e81=>blue?0x98e7ff:0xffefa0,
-                    0xdc3346=>blue?0x3969d4:0xf4bd3f,
-                    0x8b2442=>blue?0x373688:0xbc5b2d,
-                    0x491730=>blue?0x23214e:0x703531,
-                    0xfb535e=>blue?0x3dd3fa:0xffbe37,
-                    0xa42e42=>blue?0x203484:0x8a4444,
-                    _=>ink
-                };
-                Dot(x+i-18,y+j-22,ink);
+                Dot(x+i-18,y+j-22,CastArt.WorldInk(ink,world));
             }
             if(world!=2)Globe20(x-1,y-18,4,world);
         }
