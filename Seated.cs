@@ -6,14 +6,17 @@ static partial class CastArt
     {
         int SeatNod => seat switch { 1 or 2 or 5 or 6 or 13 => 1, 8 or 9 => 2, _ => 0 };
         bool LegsForward => who is Dai or Cirno or Flandre or Chen or Tewi or Suika
+            or Sunny or Luna or Star or Kyouko or Yoshika or Seija or Shinmyoumaru or Ringo or Seiran or Clownpiece or Hecatia
             or Rumia or Lyrica or Mystia or Wriggle or Lily or Medicine or Nitori or Suwako
             or Tenshi or Kisume or Orin or Koishi or Nazrin or Kogasa or Nue;
         bool FoldedSkirt => who is Meiling or Patchouli or Letty or Lunasa or Yuyuko
+            or Futo or Miko or Mamizou or Kagerou or Kasen or Sagume or Junko
             or Ran or Yukari or Keine or Kaguya or Eirin or Yuuka or Eiki or Hina or Kanako
             or Iku or Yuugi or Ichirin or Shou or Byakuren;
 
         void SeatBody()
         {
+            if (who is Tojiko or Wakasagihime) { Dress(); return; }
             // Flex the knees without lifting the soles off row 43.
             if (seat==1)
             {
@@ -59,13 +62,15 @@ static partial class CastArt
                         if(who is Koakuma or Lunasa or Alice or Keine)c='w';
                     }
                     if(v==h-1)c=dist%3==1?'g':dist%3==2?'W':'w';
-                    if(who>=Iku)c=JourneyHem(c,i,v,h);
+                    if(who>=Hatate)c=AtlasHem(c,i,v,h);
+                    else if(who>=Iku)c=JourneyHem(c,i,v,h);
                     else if(who>=Medicine)c=SeatedHem(c,i,v,h);
                     if(dist==w || v==h)c=who==Kaguya?'j':'V';
                     Dot(17+i,y,c);
                 }
             }
-            if(who>=Iku)JourneyLap(top);
+            if(who>=Hatate)AtlasLap(top);
+            else if(who>=Iku)JourneyLap(top);
             else if(who>=Medicine)FestivalLap(top);
             switch(who)
             {
@@ -110,6 +115,12 @@ static partial class CastArt
             else
             {
                 // Side saddle. The back shoe is partly hidden by the front shin.
+                if(who is Benben or Yatsuhashi)
+                {
+                    Art(23,37,"..oooooo","..opssssp",".osssssspo","..oppppoo");
+                    Art(19,38,".opsso","opsssspoo","opssssssso","opppppssspo",".ooooopssso",".......ooo");
+                    return;
+                }
                 Art(23,37,"..gWwwgg","..gWwwwWMK","..gWwwwMKK","..VvvvvKKK");
                 Art(19,38,".opsso","opspppWWwg","opssssswwWg",".oppppgWWWMK","..VVVVVMMMMK",".......KKKKK");
                 if(who==Remilia)Art(26,40,".rRrr","RRTrr","rrrrr");
@@ -118,6 +129,17 @@ static partial class CastArt
 
         void SeatBoot(int x,int lift)
         {
+            if(who is Shinmyoumaru or Ringo or Hecatia)
+            {
+                Art(x-2,39-lift,".opp","opssp","oppppo","opssso",".oooo");return;
+            }
+            if(who is Seiran or Clownpiece)
+            {
+                string inks=who==Seiran?"gwwwwg":x<18?"Vccwcv":"rRwRwr";
+                for(int j=1;j<8;j++)
+                    for(int i=j<5?1:0;i<(j<5?5:6);i++)Dot(x-2+i,36+j-lift,inks[i]);
+                return;
+            }
             Art(x-2,39-lift,"..gg.",".gwwg","KMMMgK","KggMMK","KKKKKK");
             if(who is Flandre or Chen or Wriggle or Keine or Remilia)Art(x-1,41-lift,"rRTr","rRRr");
         }

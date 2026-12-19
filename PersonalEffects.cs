@@ -70,6 +70,7 @@ static partial class StageArt
             int radius=8+t*5;
             var g=Gestures.At(id,Pose.Encore,f);
             int hand=g.R-18, h=g.Ry-22;
+            if(id>=61) { FinaleEncore(id,t,hand,h); return; }
             if(id>=44) { LotusEncore(id,t,hand,h); return; }
             if(id>=31) { MountainEncore(id,t,hand,h); return; }
             if(id>=11) { Later(id,t,hand,h); return; }

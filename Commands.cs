@@ -38,6 +38,24 @@ sealed partial class Colony
         target = RollCrowd();
         return $"随机来访 · {MinCrowd}～{limit} 人，上限 {limit} · 多余角色将在离场动画后退下";
     }
+    string? previousTicket;
+    string DrawPlay(string name)
+    {
+        int id = name.Length == 0 ? -1 : Roster.Find(name);
+        if (name.Length != 0 && id < 0) return "没有找到她，输入 cast 查看名单";
+        if (limit < 2) return "联动至少需要两位演员，可先输入 limit 2";
+        if (pets.Any(p => p.Held)) return "请先松开手中的角色";
+        var options = Chase.Groups.Concat(Chase.Duets)
+            .Where(c => c.Ids.Length <= limit && (id < 0 || c.Ids.Contains(id))).ToArray();
+        if (options.Length == 0) return "这个人数下没有合适的剧目";
+        var fresh = options.Where(c => c.Key != previousTicket).ToArray();
+        var eligible = fresh.Length == 0 ? options : fresh;
+        var groups = eligible.Where(c => c.Ids.Length > 2).ToArray();
+        if (groups.Length > 0 && rng.Next(2) == 0) eligible = groups;
+        var play = eligible[rng.Next(eligible.Length)];
+        previousTicket = play.Key;
+        return $"签上写着《{play.Title}》　{play.Command}\n" + Group(play.Ids);
+    }
     internal string Execute(string input)
     {
         var tokens = input.Trim().ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -46,6 +64,9 @@ sealed partial class Colony
         switch (tokens.FirstOrDefault())
         {
             case "help": case "帮助": return """
+                draw  抽一场联动    draw 正邪  指名抽签    auto  恢复随机
+                prank  三妖精    band  第九十九拍    moon  月都休战    reverse  反过来追
+                site 针妙丸  辉针城    site 哆来咪  梦境通道    chat 正邪 针妙丸  碗底朝天
                 cast  名单    summon 琪露诺  点名    next  换一位    status  状态
                 mode quiet / normal / lively    limit 1–6    auto  恢复随机
                 weather auto / sun / rain / snow / breeze    切换天气
@@ -71,6 +92,7 @@ sealed partial class Colony
                 speed 4–16  帧率    pose  列表    pose auto  停止预览
                 exit  退出桌宠    Esc  收起调试台
                 """;
+            case "draw": case "抽签": return DrawPlay(arg);
             case "chat": case "闲聊": return ChatCommand(tokens);
             case "site": case "场景": return PlaceCommand(arg);
             case "cast":

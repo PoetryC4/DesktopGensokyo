@@ -94,7 +94,49 @@ sealed class Stories
         [(46, 55)] = new("吊桶降落伞", Pose.Trick, Pose.Treasure, Pose.Trick, Pose.Skill),
         [(55, 60)] = new("吓人要有气势", Pose.Special, Pose.Skill, Pose.Trick, Pose.Special),
         [(34, 57)] = new("摆渡也要收船票", Pose.Special, Pose.Special, Pose.Special, Pose.Treasure),
-        [(42, 52)] = new("今天的太阳归你管", Pose.Treasure, Pose.Special, Pose.Trick, Pose.Treasure)
+        [(42, 52)] = new("今天的太阳归你管", Pose.Treasure, Pose.Special, Pose.Trick, Pose.Treasure),
+        [(33, 61)] = new("头条是你", Pose.Skill, Pose.Special, Pose.Treasure, Pose.Flourish),
+        [(40, 61)] = new("最后一格是肉垫", Pose.Special, Pose.Treasure, Pose.Treasure, Pose.Special),
+        [(4, 62)] = new("消失的冰棍", Pose.Flourish, Pose.Skill, Pose.Special, Pose.Treasure),
+        [(63, 65)] = new("山谷静音键", Pose.Treasure, Pose.Skill, Pose.Skill, Pose.Treasure),
+        [(54, 64)] = new("两枚雷达", Pose.Treasure, Pose.Flourish, Pose.Special, Pose.Skill),
+        [(24, 65)] = new("山谷摇滚", Pose.Skill, Pose.Treasure, Pose.Flourish, Pose.Special),
+        [(59, 65)] = new("扫出一支歌", Pose.Flourish, Pose.Treasure, Pose.Skill, Pose.Treasure),
+        [(16, 65)] = new("再高一点", Pose.Special, Pose.Flourish, Pose.Skill, Pose.Treasure),
+        [(55, 65)] = new("惊吓回力镖", Pose.Treasure, Pose.Skill, Pose.Flourish, Pose.Treasure),
+        [(60, 65)] = new("飞碟传声筒", Pose.Special, Pose.Skill, Pose.Treasure, Pose.Trick),
+        [(66, 67)] = new("再藏一块", Pose.Treasure, Pose.Trick, Pose.Treasure, Pose.Treasure),
+        [(67, 70)] = new("隔墙有耳", Pose.Special, Pose.Treasure, Pose.Flourish, Pose.Treasure),
+        [(68, 69)] = new("闪电陀螺", Pose.Trick, Pose.Skill, Pose.Skill, Pose.Treasure),
+        [(68, 70)] = new("左右都得罚", Pose.Treasure, Pose.Treasure, Pose.Trick, Pose.Special),
+        [(69, 70)] = new("新盘呈上", Pose.Special, Pose.Treasure, Pose.Flourish, Pose.Treasure),
+        [(59, 70)] = new("糕点法会", Pose.Treasure, Pose.Treasure, Pose.Skill, Pose.Special),
+        [(56, 70)] = new("云山也想听", Pose.Trick, Pose.Skill, Pose.Treasure, Pose.Flourish),
+        [(70, 71)] = new("狸猫参谋", Pose.Skill, Pose.Treasure, Pose.Special, Pose.Treasure),
+        [(0, 71)] = new("尾巴露出来了", Pose.Skill, Pose.Trick, Pose.Treasure, Pose.Skill),
+        [(53, 72)] = new("借我一张笑脸", Pose.Treasure, Pose.Treasure, Pose.Flourish, Pose.Special),
+        [(0, 72)] = new("祭典临时搭档", Pose.Trick, Pose.Skill, Pose.Flourish, Pose.Treasure),
+        [(24, 73)] = new("菜单上没有你", Pose.Flourish, Pose.Trick, Pose.Special, Pose.Treasure),
+        [(55, 74)] = new("飞头接力", Pose.Treasure, Pose.Skill, Pose.Special, Pose.Treasure),
+        [(25, 75)] = new("满月别针", Pose.Treasure, Pose.Skill, Pose.Treasure, Pose.Treasure),
+        [(40, 75)] = new("不是同类", Pose.Skill, Pose.Flourish, Pose.Treasure, Pose.Trick),
+        [(30, 75)] = new("竹林借火", Pose.Treasure, Pose.Flourish, Pose.Special, Pose.Treasure),
+        [(76, 77)] = new("换件乐器试试", Pose.Skill, Pose.Flourish, Pose.Treasure, Pose.Special),
+        [(78, 79)] = new("公主饶命", Pose.Skill, Pose.Treasure, Pose.Trick, Pose.Special),
+        [(0, 79)] = new("捞起小公主", Pose.Treasure, Pose.Skill, Pose.Treasure, Pose.Treasure),
+        [(44, 80)] = new("羽衣接地", Pose.Flourish, Pose.Treasure, Pose.Special, Pose.Trick),
+        [(53, 81)] = new("空气也会鼓掌", Pose.Treasure, Pose.Treasure, Pose.Flourish, Pose.Skill),
+        [(0, 82)] = new("今天喝这个", Pose.Skill, Pose.Treasure, Pose.Treasure, Pose.Trick),
+        [(35, 82)] = new("说教接力", Pose.Skill, Pose.Trick, Pose.Treasure, Pose.Special),
+        [(83, 84)] = new("一颗就收买了", Pose.Trick, Pose.Treasure, Pose.Special, Pose.Treasure),
+        [(26, 84)] = new("好运套餐", Pose.Treasure, Pose.Skill, Pose.Treasure, Pose.Flourish),
+        [(29, 85)] = new("再睡五分钟", Pose.Treasure, Pose.Flourish, Pose.Special, Pose.Treasure),
+        [(27, 86)] = new("纸上的敬礼", Pose.Treasure, Pose.Treasure, Pose.Flourish, Pose.Treasure),
+        [(35, 86)] = new("一言不发", Pose.Special, Pose.Flourish, Pose.Treasure, Pose.Treasure),
+        [(87, 88)] = new("帽尖的小火星", Pose.Skill, Pose.Trick, Pose.Treasure, Pose.Flourish),
+        [(4, 87)] = new("冰火平局", Pose.Flourish, Pose.Treasure, Pose.Special, Pose.Treasure),
+        [(88, 89)] = new("送你一颗月亮", Pose.Treasure, Pose.Skill, Pose.Flourish, Pose.Trick),
+        [(87, 89)] = new("地狱优秀员工", Pose.Skill, Pose.Flourish, Pose.Treasure, Pose.Skill),
     };
     static (int, int) Key(int a, int b) => (Math.Min(a, b), Math.Max(a, b));
     public static bool Has(int a,int b) => Chase.Written(a,b);
@@ -191,18 +233,34 @@ sealed class Stories
             if(group.Length!=play.Ids.Length || !Together(group))continue;
             if(play.Key=="garden" && !climate.GardenSeason || play.Key=="rivals" && !climate.FestivalDay)continue;
             if(play.Key is "breaktime" or "staff" && Overheard(group))continue;
-            if(play.Key is "supper" or "market" && !climate.Evening)continue;
+            if(play.Key is "supper" or "market" or "diner" && !climate.Evening)continue;
+            if(play.Key=="prank" && climate.Reaction==Pose.Rain)continue;
             if(play.Key is "tea" or "manor" && !climate.TeaTime && group.Any(p=>p.F.Age<5))continue;
             if(play.Key=="tea" && Together(free.Where(p=>p.Id is >=5 and <=10).ToArray()) && free.Count(p=>p.Id is >=5 and <=10)>3)continue;
             if(play.Key=="clinic" && Together(free.Where(p=>p.Id is >=25 and <=30).ToArray()) && free.Count(p=>p.Id is >=25 and <=30)>3)continue;
             Group(play,group,now,pets,limit);
             return true;
         }
-        // In smaller colonies the morning bell still rings, and any three
-        // palace residents can start a tea party. Preserve the real cast IDs.
-        foreach (string key in new[]{"palace","sutra"})
+        // Seija's own flip is on the stage layer. Both partners keep their
+        // actual sprites, so she can interrupt any scripted pair.
+        var seija=free.FirstOrDefault(p=>p.Id==78);
+        if(seija!=null && free.Length>=3)
         {
-            var guests=free.Where(p=>key=="palace" ? p.Id is >=50 and <=53 : p.Id is >=54 and <=60)
+            var candidates=free.Where(p=>p!=seija).OrderBy(p=>p.Id).ToArray();
+            foreach(var a in candidates)foreach(var b in candidates)
+            {
+                if(a.Id>=b.Id || !Chase.Written(a.Id,b.Id) || now<cooldown.GetValueOrDefault((a.Id,b.Id))
+                   || !Together([a,b,seija]))continue;
+                var play=Chase.Groups.Single(c=>c.Key=="reverse") with { Ids=[a.Id,b.Id,78] };
+                Group(play,[a,b,seija],now,pets,limit);
+                cooldown[(a.Id,b.Id)]=now+300;
+                return true;
+            }
+        }
+        // In smaller colonies the bell can ring with empty places.
+        foreach(string key in Chase.VariableGroups)
+        {
+            var guests=free.Where(p=>Chase.Member(key,p.Id))
                            .OrderBy(p=>p.Id).ToArray();
             if(!Together(guests))continue;
             var ids=guests.Select(p=>p.Id).ToArray();
@@ -252,7 +310,7 @@ sealed class Stories
         else
         {
             if (climate.Quiet || now < nextStory) { near.Clear(); return; }
-            if(!(canPlay && TryGroup(pets,now,limit,climate))) foreach(var duet in Chase.Duets)
+            if(!(canPlay && (TryGroup(pets,now,limit,climate) || TryDream(pets,now)))) foreach(var duet in Chase.Duets)
             {
                 var key=(duet.Ids[0],duet.Ids[1]);
                 var a = pets.FirstOrDefault(p => p.Id == key.Item1);
@@ -268,5 +326,19 @@ sealed class Stories
             }
         }
         if (Playing) { secondCue = now + 1.55; nextStory = now + 90; near.Clear(); }
+    }
+    bool TryDream(List<Pet> pets,double now)
+    {
+        var doremy=pets.FirstOrDefault(p=>p.Id==85 && p.Idle && p.Remaining>9);
+        if(doremy==null)return false;
+        var sleeper=pets.FirstOrDefault(p=>p.Id!=85 && p.Free && !p.F.OnStage && p.F.State==Pose.Nap &&
+            p.F.Age>=.7 && p.Remaining>9 && p.ScreenArea==doremy.ScreenArea &&
+            double.Hypot(p.B.X-doremy.B.X,p.B.Y-doremy.B.Y)<210);
+        if(sleeper==null)return false;
+        var key=(Math.Min(85,sleeper.Id),Math.Max(85,sleeper.Id));
+        if(now<cooldown.GetValueOrDefault(key))return false;
+        var scene=Chase.PairFor(29,85) with {Ids=[sleeper.Id,85]};
+        if(!Begin(scene,[sleeper,doremy],pets,now))return false;
+        Name=scene.Title; cooldown[key]=now+180; return true;
     }
 }

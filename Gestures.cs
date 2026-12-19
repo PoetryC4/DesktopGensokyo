@@ -65,8 +65,10 @@ static class Gestures
     {
         Pose.Yawn => yawns, Pose.Stretch => stretches, Pose.Hum => melodies, Pose.Shiver => warm, Pose.Fan => fan,
         Pose.Rain => rain, Pose.Snow => snow, Pose.Sun => sun, Pose.Breeze => breeze,
-        Pose.Encore when id is 0 or 2 or 4 or 5 or 7 or 9 or 10 or 11 or 15 or 16 or 17 or 21 or 22 or 27 or 30 or 32 or 35 or 38 or 41 or 42 or 44 or 47 or 50 or 52 or 56 or 58 or 59 => conjure,
-        Pose.Encore when id is 1 or 3 or 12 or 14 or 18 or 19 or 23 or 26 or 31 or 33 or 36 or 37 or 43 or 45 or 49 or 51 or 53 or 55 or 60 => toss,
+        Pose.Encore when id is 0 or 2 or 4 or 5 or 7 or 9 or 10 or 11 or 15 or 16 or 17 or 21 or 22 or 27 or 30 or 32 or 35 or 38 or 41 or 42 or 44 or 47 or 50 or 52 or 56 or 58 or 59
+            or 62 or 63 or 64 or 65 or 67 or 68 or 70 or 72 or 78 or 80 or 85 or 87 or 88 or 89 => conjure,
+        Pose.Encore when id is 1 or 3 or 12 or 14 or 18 or 19 or 23 or 26 or 31 or 33 or 36 or 37 or 43 or 45 or 49 or 51 or 53 or 55 or 60
+            or 66 or 69 or 75 or 77 or 81 or 82 or 83 or 86 => toss,
         Pose.Encore => craft,
         _ => throw new ArgumentOutOfRangeException(nameof(pose))
     })[frame];

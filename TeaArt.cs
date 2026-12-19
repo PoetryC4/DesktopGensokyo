@@ -37,6 +37,8 @@ static partial class StageArt
                 case "peach": case "web": case "rose": case "sunball": case "pagoda":
                 case "boat": case "lotus": case "saucer": case "umbrella":
                     LotusChat(motif);break;
+                case "photo": case "mask": case "bolt": case "dish": case "drum": case "dream": case "planet":
+                    DreamChat(motif);break;
                 default: throw new ArgumentOutOfRangeException(nameof(motif));
             }
         }

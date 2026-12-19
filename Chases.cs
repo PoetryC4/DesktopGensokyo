@@ -15,7 +15,7 @@ readonly record struct Cue(int X, int Y, int Face, Pose Pose, int Beat = 0, int 
     public int Frame(int id) => Cel >= 0 ? Cel : Animations.CueFrame(Pose, Beat * .1, id);
 }
 
-enum Section { Scarlet, Spring, Night, Guests, Ensemble, Improvised, Mountain, Lotus }
+enum Section { Scarlet, Spring, Night, Guests, Ensemble, Improvised, Mountain, Lotus, Gallery }
 sealed record Chase(string Key, string Title, string Caption, Section Section, params int[] Ids)
 {
     public const int Beats = 64;
@@ -39,14 +39,31 @@ sealed record Chase(string Key, string Title, string Caption, Section Section, p
         if (ids.Length==2 && ids[0]!=ids[1]) return PairFor(ids[0],ids[1]);
         var exact=Groups.FirstOrDefault(c=>c.Ids.Order().SequenceEqual(ids));
         if(exact!=null)return exact;
-        foreach(var key in new[]{"palace","sutra"})
+        foreach(var key in VariableGroups)
             if(Fits(key,ids))return Groups.Single(c=>c.Key==key) with { Ids=ids };
         return null;
     }
+    internal static readonly string[] VariableGroups=["palace","dawn","sutra","council","fairies","moon"];
+    internal static bool Member(string key,int id)=>key switch{
+        "palace"=>id is >=50 and <=53,
+        "sutra"=>id is >=54 and <=60,
+        "dawn"=>id is >=54 and <=60 or 65,
+        "council"=>id is >=66 and <=70,
+        "fairies"=>id is 3 or 4 or 62 or 63 or 64 or 87,
+        "moon"=>id is 27 or 83 or 84 or 86 or 87 or 88 or 89,
+        _=>false
+    };
     internal static bool Fits(string key,int[] ids) =>
         ids.Length is >=3 and <=6 && ids.SequenceEqual(ids.Distinct().Order()) &&
-        (key=="palace" && ids[0]>=50 && ids[^1]<=53 ||
-         key=="sutra" && ids[0]>=54 && ids[^1]<=60 && ids.Contains(59));
+        ids.All(id=>Member(key,id)) && key switch{
+            "palace"=>true,
+            "sutra"=>ids.Contains(59),
+            "dawn"=>ids.Contains(59) && ids.Contains(65),
+            "council"=>ids.Contains(70),
+            "fairies"=>ids.Length>=4,
+            "moon"=>ids.Contains(88) && ids[0]<87,
+            _=>false
+        };
 
     static IEnumerable<Chase> Catalog()
     {
@@ -146,6 +163,71 @@ sealed record Chase(string Key, string Title, string Caption, Section Section, p
         yield return new("thunder","雷阵雨特写","文想拍一道闪电，天子干脆把雷引了下来。衣玖张开羽衣，小伞接住雨水，冲出一张彩虹照片。",Section.Ensemble,33,44,45,55);
         yield return new("sunrise","守矢第一发电站","神奈子发令，阿空升起太阳，荷取合闸送电。早苗一拉开关，山顶亮起一只巨大的青蛙。",Section.Ensemble,39,41,42,43,52);
         yield return new("treasurehunt","宝塔委托单","帝在地图上画了个叉。猫车载着两只猫追到尽头，掘出一筐萝卜，宝塔却在车底下。",Section.Ensemble,12,26,51,54,58);
+        yield return Pair(33,61,Section.Gallery,("头条是你","两台相机追着同一张号外绕圈，咔嚓两声。明天报纸上登的是对方摔了个跟头。"));
+        yield return Pair(40,61,Section.Gallery,("最后一格是肉垫","偷偷靠近，椛的耳朵稍一动，镜头就被爪子堵得严严实实。"));
+        yield return Pair(4,62,Section.Gallery,("消失的冰棍","冰棍忽然隐身，连着小偷一起逃跑。琪露诺沿着融水追过去，终点多出一根冰棍。"));
+        yield return Pair(63,65,Section.Gallery,("山谷静音键","响子对着山谷试音，露娜把回声一圈圈收进瓶子。瓶塞飞了，两人一起捂耳朵。"));
+        yield return Pair(54,64,Section.Gallery,("两枚雷达","罗盘和星光指向同一处。两人挖出了玻璃珠，互相推让，最后合力磨成一颗星。"));
+        yield return Pair(24,65,Section.Gallery,("山谷摇滚","夜雀弹出第一小节，响子把尾音接成长长一排。唱到最后，连灯笼也跳起来。"));
+        yield return Pair(59,65,Section.Gallery,("扫出一支歌","白莲递来一把扫帚。落叶聚成高音谱号，响子的小声哼唱还是把树叶吹上了天。"));
+        yield return Pair(16,65,Section.Gallery,("再高一点","小号一响，回声拉着音符爬上高音谱表。两人都挺胸吸气，吹出一只小气泡。"));
+        yield return Pair(55,65,Section.Gallery,("惊吓回力镖","伞舌先扑出去，吓人的声音却沿着回声折回来，小伞一头钻进自己的伞里。"));
+        yield return Pair(60,65,Section.Gallery,("飞碟传声筒","响子朝飞碟打招呼，飞碟绕一圈把声音还给她。原来是鵺在里面偷笑。"));
+        yield return Pair(66,67,Section.Gallery,("再藏一块","青娥贴好符，僵尸追着点心一蹦一蹦。最后一块刚被吃掉，袖子里又落下一块。"));
+        yield return Pair(67,70,Section.Gallery,("隔墙有耳","青娥隔着墙塞纸条，神子把墙转了过来。背面密密麻麻，写满了歪点子。"));
+        yield return Pair(68,69,Section.Gallery,("闪电陀螺","雷光一接通，盘子在天上滚出一串火花。布都来回抢救，最终用脑袋接住它。"));
+        yield return Pair(68,70,Section.Gallery,("左右都得罚","神子把怨气和偏心分别放上天平。屠自古走出去又回头，秤上多了块点心。"));
+        yield return Pair(69,70,Section.Gallery,("新盘呈上","布都摆下一排风水盘，神子伸手一点，盘子叠成一朵盛开的花。"));
+        yield return Pair(59,70,Section.Gallery,("糕点法会","茶桌两端经卷越堆越高，两个掌门踮起脚，越过书山交换点心。"));
+        yield return Pair(56,70,Section.Gallery,("云山也想听","神子展开讲义，一轮合掌。听完一页，云山的大手忽然伸来把书翻过了头。"));
+        yield return Pair(70,71,Section.Gallery,("狸猫参谋","第一张图纸是宫殿，第二张是游乐场。神子犹豫片刻，偷偷在第二张上盖印。"));
+        yield return Pair(0,71,Section.Gallery,("尾巴露出来了","狸猫变出另一位巫女，灵梦一眼认出尾巴。烟散之后，地上多了赔礼的酒。"));
+        yield return Pair(53,72,Section.Gallery,("借我一张笑脸","恋捧起喜面，转了半天还是戴歪。秦心帮她扶正，自己也选了一张笑脸。"));
+        yield return Pair(0,72,Section.Gallery,("祭典临时搭档","灵梦总慢半拍，秦心把舞步画成一圈小花。两人踏着花瓣同时定格。"));
+        yield return Pair(24,73,Section.Gallery,("菜单上没有你","烤鱼刚出摊，人鱼就潜进水底。夜雀收起竹签，换了朵花，水面终于冒出眼睛。"));
+        yield return Pair(55,74,Section.Gallery,("飞头接力","脑袋飞起来，伞面接住又把它弹回去。这次身体提前等在了落点。"));
+        yield return Pair(25,75,Section.Gallery,("满月别针","慧音想藏好角，影狼想藏好耳朵。一阵风吹走两条头巾，月光下谁也没藏住。"));
+        yield return Pair(40,75,Section.Gallery,("不是同类","鼻尖碰鼻尖，两人同时转过身。月亮出来了，尾巴倒是很有默契。"));
+        yield return Pair(30,75,Section.Gallery,("竹林借火","影狼一个喷嚏就吹灭了篝火。妹红替她披上外衣，火星在树梢重新点亮。"));
+        yield return Pair(76,77,Section.Gallery,("换件乐器试试","琴和琵琶交换位置，姐妹各错一个音，目光相撞后接成一小段合奏。"));
+        yield return Pair(78,79,Section.Gallery,("公主饶命","万宝槌敲下，地面翻了过来。正邪拔腿就跑，针妙丸坐着碗追上天花板。"));
+        yield return Pair(0,79,Section.Gallery,("捞起小公主","灵梦捞起打转的小碗，放在矮桌上。针妙丸低头道歉，灵梦添上半块饼干。"));
+        yield return Pair(44,80,Section.Gallery,("羽衣接地","衣玖的羽衣搭上鼓面，静电顺着绸缎打出一个漂亮的反拍。"));
+        yield return Pair(53,81,Section.Gallery,("空气也会鼓掌","堇子高高举起卡牌，台下空空荡荡。一顶帽子浮起来，掌声比自己还响。"));
+        yield return Pair(0,82,Section.Gallery,("今天喝这个","华扇把饮食清单一直铺到门口。灵梦躲进茶杯，杯底多了一包花草茶。"));
+        yield return Pair(35,82,Section.Gallery,("说教接力","映姬与华扇相谈甚欢，两边卷轴一路展开。讲到最后，只剩一只兔子在做笔记。"));
+        yield return Pair(83,84,Section.Gallery,("一颗就收买了","清兰抱着杵来回站岗，铃瑚推来一串团子。先摇头，再转身，手已经伸出去了。"));
+        yield return Pair(26,84,Section.Gallery,("好运套餐","幸运符和团子互相砍价，柜台一合，新的招牌升了起来。"));
+        yield return Pair(29,85,Section.Gallery,("再睡五分钟","噩梦从掌机里冒出来，哆来咪吞下黑气，给辉夜盖好被子，梦里开出一朵月花。"));
+        yield return Pair(27,86,Section.Gallery,("纸上的敬礼","探女递来一叠公文，夹着一颗小小的心。铃仙接住它，站得比刚才还直。"));
+        yield return Pair(35,86,Section.Gallery,("一言不发","映姬的卷轴越拉越长，探女的笔记越写越短。最后一页只有一个勾。"));
+        yield return Pair(87,88,Section.Gallery,("帽尖的小火星","皮丝冲得太快，帽子上蹿出一团火。纯狐替她擦脸扶帽，火苗又乖乖落回手里。"));
+        yield return Pair(4,87,Section.Gallery,("冰火平局","冰晶与火球擦肩而过，追着两人绕了一整圈。白汽散去，两人坐下分冰棍。"));
+        yield return Pair(88,89,Section.Gallery,("送你一颗月亮","赫卡提亚把最大的一颗月亮推过茶桌。纯狐一碰，裂缝里钻出一只兔子。"));
+        yield return Pair(87,89,Section.Gallery,("地狱优秀员工","皮丝举火炬冲来交差。三个星球在头上排成奖章，女神顺手揉乱了她的帽子。"));
+        yield return new("masque","会变脸的碗","心借出面具，针妙丸借出碗。猯藏吹过一片叶子，碗有了表情，还长出尾巴，蹦起来谢幕。",Section.Gallery,71,72,79);
+        yield return new("prank","三妖精的甜点作战","星图锁定糖果，露娜消去脚步声，桑尼变透明。得手后三只忙着叠罗汉，一颗糖从最上面滚了下来。",Section.Gallery,62,63,64);
+        yield return new("petals","追回春天","三妖精偷走花篮，莉莉白一路追。回头望去，逃跑的路线已经开满花。",Section.Gallery,14,62,63,64);
+        yield return new("flowerraid","花田里的影子","花篮里刚多一朵向日葵，白伞的阴影就压了下来。五个人最后排队把花种回去。",Section.Gallery,14,32,62,63,64);
+        yield return new("dawn","会唱歌的蒲团","响子把早课唱成摇滚，云山打起哈欠，一只伪装成蒲团的鵺开始跟唱。",Section.Gallery,55,56,58,59,60,65);
+        yield return new("council","十人份的意见","雷和盘子吵翻天，青娥递纸条，芳香追供果。笏板一挥，大家定格一秒，只有果子还在滚。",Section.Gallery,66,67,68,69,70);
+        yield return new("band","第九十九拍","琵琶和琴各唱各的，雷鼓一脚踩下底鼓。散开的音符忽然对齐，长成一道彩色音浪。",Section.Gallery,76,77,80);
+        yield return new("picnic","月下对策会议","歌声引来一颗头，影狼把它还给主人。三人坐成一排，决定先吃点心再变强。",Section.Gallery,73,74,75);
+        yield return new("moon","月都今日休战","两队狭路相逢，探女竖起路牌，月兔开始兜售团子。纯狐只是路过。紧张的一边全坐到了地上。",Section.Gallery,83,84,86,87,88,89);
+        yield return new("oni","仙人的第三只碗","华扇把酒碗推远，萃香与勇仪一人推回一半。三碗齐碰，桌上的花生都跳了起来。",Section.Gallery,22,49,82);
+        yield return new("ghosts","头一个被吓到","黑影张嘴，桶和伞一起发力。飞出去的脑袋反而吓了一跳，急忙原路返回。",Section.Gallery,46,55,60,74);
+        yield return new("diner","回声夜宵摊","萤火照亮招牌，响子领唱，夜雀翻串。幽幽子每听一个回声就举一次空盘。",Section.Gallery,19,22,23,24,65);
+        yield return new("scoop","天狗头版","镜头刚对上，白狼一跃而起，追着两位记者跑了一整圈。最后照片里只有尾巴。",Section.Gallery,33,40,61);
+        yield return new("summit","三教下午茶","守矢的御币、命莲寺的莲花、神灵庙的笏板在茶桌上空相遇，合力切开一块大蛋糕。",Section.Gallery,41,59,70);
+        yield return new("storm","雷雨演唱会","第一声雷意外卡在反拍上。全场愣了一秒，衣玖引电，屠自古落雷，雷鼓接住整场暴雨。",Section.Gallery,44,68,80);
+        yield return new("dream","梦境值班","探女批公文，纯狐和赫卡提亚讨论计划，哆来咪翻了个身，三个人的声音全变成了泡泡。",Section.Gallery,85,86,88,89);
+        yield return new("reverse","反过来追","正邪挑拨巫女和魔法使，头顶问号接连亮起。两人突然同时掉头，追着正邪跑上了天花板。",Section.Gallery,0,1,78);
+        yield return new("fairies","最后一根冰棍","大妖精忙着指挥，三妖精沿彩虹抄近路，冰与火在空中相撞。收场时一人一根冰棍。",Section.Gallery,3,4,62,63,64,87);
+        yield return new("crossover","电琴初体验","莉莉卡把键盘接到琴弦上。八桥先跟着踩拍，弁弁听了一会儿也按下和弦。",Section.Gallery,17,76,77);
+        yield return new("selfie","结界外的见面礼","堇子演示都市传说，魔理沙翻她的披风，灵梦摸向零食。手机的倒计时正好归零。",Section.Gallery,0,1,81);
+        yield return new("rabbits","前辈也来摆摊","铃仙摆出前辈架势。两只月兔抬出药箱、团子和围裙，熟练地把前辈也摆进摊位。",Section.Gallery,27,83,84);
+        yield return new("underworld","地狱下班铃","映姬刚准备汇报，地狱女神就拉起一支乐队。小町偷偷放下船桨，给她竖了个拇指。",Section.Gallery,34,35,89);
+        yield return new("liberty","四份恶作剧","皮丝挥起火把，三妖精合力把火光折成彩虹，四个小家伙在星旗底下接力起飞。",Section.Gallery,62,63,64,87);
         yield return new("jam0","星球接力","两人把一颗小星星传得越来越高。它落回掌心时，已分成一对流星。",Section.Improvised,0,1);
         yield return new("jam1","镜面练习","一面魔镜升起来。两人轮流模仿对方的绝活，镜子碎成花瓣，彼此鞠躬谢幕。",Section.Improvised,0,1);
         yield return new("jam2","云上追逐","两个人追着一条风筝尾巴起飞，交错绕场，再并肩落在云朵上。",Section.Improvised,0,1);
@@ -167,7 +249,7 @@ sealed record LinkTape(Cue[][] Tracks, string[] Art)
     static readonly Dictionary<string,(int[] Cast,LinkTape Tape)> alternates=new();
     public static LinkTape Read(Chase play, bool preview=false)
     {
-        if(play.Key is "palace" or "sutra")
+        if(Chase.VariableGroups.Contains(play.Key))
         {
             if(!Chase.Fits(play.Key,play.Ids))throw new InvalidDataException(play.Key);
             if(!play.Ids.SequenceEqual(Chase.Groups.Single(c=>c.Key==play.Key).Ids))
@@ -215,7 +297,7 @@ sealed record LinkTape(Cue[][] Tracks, string[] Art)
         // concurrent Save. The desktop can start a small cast before any
         // other code has encoded a PNG.
         Draw(0,tracks);
-        // Both variable ensembles draw their props from the absolute beat.
+        // Variable ensembles draw their props from the absolute beat.
         // Render isolated tracks concurrently, then restore the continuous
         // pose ages across frames before handing the score to the players.
         Parallel.For(1,Chase.Beats,new ParallelOptions { MaxDegreeOfParallelism=8 },

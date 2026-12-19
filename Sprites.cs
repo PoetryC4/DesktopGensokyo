@@ -94,25 +94,56 @@ static class Sprites
 {
     // The last four sitting cels are conversational gestures outside the solo loop.
     public static int CelCount(int kind, Pose pose) => pose==Pose.Sit ? 14 : Animations.Sequence(kind, pose).Max() - '0' + 1;
-    static readonly Dictionary<(int, Pose, int, bool), Bitmap> frames = new();
+    // Keep the original bytes. Six windows can share one small decoded cache
+    // even when the user steps through the full cast in the console.
+    internal const int Budget = 384;
+    readonly record struct Key(int Id, Pose State, int Cel, bool Flip);
+    static readonly Dictionary<(int, Pose, int), byte[]> pngs = new();
+    static readonly Dictionary<Key, (Bitmap Image, LinkedListNode<Key> Node)> frames = new();
+    static readonly LinkedList<Key> recent = new();
+    internal static int Decoded => frames.Count;
     static string PathOf(int kind, Pose pose, int frame) =>
         Path.Combine("Sprites", Roster.Keys[kind], pose.ToString(), $"{frame:00}.png");
     public static Bitmap Frame(int k, Pose state, int f, bool flip)
     {
-        if (frames.TryGetValue((k, state, f, flip), out var bitmap)) return bitmap;
-        var mirror = (Bitmap)frames[(k, state, f, false)].Clone();
-        mirror.RotateFlip(RotateFlipType.RotateNoneFlipX);
-        frames.Add((k, state, f, true), mirror);
-        return mirror;
+        var key = new Key(k, state, f, flip);
+        if (frames.TryGetValue(key, out var entry))
+        {
+            recent.Remove(entry.Node);
+            recent.AddLast(entry.Node);
+            return entry.Image;
+        }
+        using var stream = new MemoryStream(pngs[(k, state, f)], writable: false);
+        using var source = new Bitmap(stream);
+        var image = new Bitmap(source);
+        if (flip) image.RotateFlip(RotateFlipType.RotateNoneFlipX);
+        frames.Add(key, (image, recent.AddLast(key)));
+        while (recent.Count > Budget)
+        {
+            var first = recent.First!;
+            var old = frames[first.Value].Image;
+            recent.RemoveFirst();
+            // A window can still need its last image for a pending WM_PAINT.
+            if (Application.OpenForms.OfType<Pet>().Any(p => p.Holds(old)))
+            {
+                recent.AddLast(first);
+                continue;
+            }
+            frames.Remove(first.Value);
+            old.Dispose();
+        }
+        return image;
     }
     public static void Load()
     {
         for (int k = 0; k < Roster.Count; k++) foreach (var pose in Animations.Poses) for (int f = 0; f < CelCount(k, pose); f++)
         {
             string name = Path.Combine(AppContext.BaseDirectory, PathOf(k, pose, f));
-            using var png = new Bitmap(name);
+            var bytes = File.ReadAllBytes(name);
+            using var stream = new MemoryStream(bytes, writable: false);
+            using var png = new Bitmap(stream);
             if (png.Width != 72 || png.Height != 88) throw new InvalidDataException(name + " expected 72 × 88");
-            frames.Add((k, pose, f, false), new Bitmap(png));
+            pngs.Add((k, pose, f), bytes);
         }
         Stages.Load();
         Props.Load();
@@ -154,6 +185,7 @@ static class Sprites
         var scenes = Chase.All.Select(LinkTape.Preview);
         File.WriteAllText("Preview.html", File.ReadAllText("Preview.template.html")
             .Replace("__ROSTER__", JsonSerializer.Serialize(Roster.Names))
+            .Replace("__KEYS__", JsonSerializer.Serialize(Roster.Keys))
             .Replace("__CHATS__", JsonSerializer.Serialize(ChatScore.Preview()))
             .Replace("__PLACES__", JsonSerializer.Serialize(Landmark.All.Select(l=>l.Preview())))
             .Replace("__SCENES__", JsonSerializer.Serialize(scenes))

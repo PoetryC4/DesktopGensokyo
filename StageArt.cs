@@ -13,12 +13,18 @@ static partial class StageArt
             else if (id < 22) ink.GrandSpring(id, pose);
             else if (id < 31) ink.GrandNight(id, pose);
             else if (id < 44) ink.GrandMountain(id, pose);
-            else ink.GrandLotus(id,pose);
+            else if (id < 61) ink.GrandLotus(id,pose);
+            else ink.GrandFinale(id,pose);
             return ink.Image;
         }
         if (pose == Pose.Encore)
         {
             ink.Personal(id);
+            return ink.Image;
+        }
+        if (id >= 61)
+        {
+            ink.FinaleVisit(id,pose == Pose.Arrive);
             return ink.Image;
         }
         if (id >= 44)

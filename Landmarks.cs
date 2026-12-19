@@ -19,7 +19,13 @@ sealed record Landmark(int Host,string Title,int Chance,int Seconds,string Welco
         new(45,"有顶天",42,76,"桃子落到云海里，注连绳一晃，彩虹从要石两边架起。",44,22,49,0),
         new(50,"地灵殿",48,92,"彩窗里的眼睛循声望去，猫和地狱鸦从门边探头。",51,52,53,46,47,48,49),
         new(57,"圣辇船",40,80,"船头抬起，鼠群沿甲板搬运补给，飞碟绕过船帆。",54,55,56,58,59,60),
-        new(59,"命莲寺",45,90,"梵钟敲响，石灯一盏盏亮起，莲花沿参道盛开。",54,55,56,57,58,60)
+        new(59,"命莲寺",45,90,"梵钟敲响，石灯一盏盏亮起，莲花沿参道盛开。",54,55,56,57,58,60,65,71),
+        new(62,"三妖精树屋",46,80,"绳梯放下，三盏小灯相继亮起，树梢飞出发光的种子。",63,64,4,3,14,61,87),
+        new(70,"神灵庙",43,84,"庙门敞开，十缕小小的愿望沿着石阶飘进门。",65,66,67,68,69,71,72,59,82),
+        new(79,"辉针城",45,78,"倒悬的塔楼下落起反向的雨，碗船扬帆渡过云海。",73,74,75,76,77,78,80,0),
+        new(81,"外界天台",38,74,"电车穿过晚霞，窗里一盏盏亮起灯，对面天台有个不明飞行物。",61,82,0,1,30,85,53),
+        new(85,"梦境通道",42,76,"一头梦鲸背着睡帽浮出云层，吹出小小的彩色梦泡。",81,86,83,84,53,29,72,89),
+        new(86,"月之都",45,88,"玉兔点亮拱门，一艘小火箭从塔尖飞向蓝色地球。",83,84,85,87,88,89,27,28)
     ];
     public static Landmark? For(int host) => Array.Find(All,l=>l.Host==host);
     internal const int Width=288, Height=192, Loop=16, Wipe=6, Frames=Loop*2+Wipe;
@@ -109,6 +115,7 @@ static partial class StageArt
             case 0: case 1: ink.PlaceShrine(id);break;
             case 32: case 34: case 41: ink.PlaceMountain(id);break;
             case 45: case 50: case 57: case 59: ink.PlaceLotus(id);break;
+            case 62: case 70: case 79: case 81: case 85: case 86: ink.PlaceDream(id);break;
             default: throw new ArgumentOutOfRangeException(nameof(id));
         }
         return ink.Image;

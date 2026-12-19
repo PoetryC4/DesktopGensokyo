@@ -83,6 +83,7 @@ class Pet : Glass
     bool held, dragged;
     double vx, vy;
     Bitmap? frame;
+    internal bool Holds(Bitmap bitmap) => frame == bitmap;
     internal LightWindow? Light { get; private set; }
     Rectangle Area => Screen.FromPoint(new((int)B.X, (int)B.Y - 1)).WorkingArea;
     public Rectangle ScreenArea => Area;

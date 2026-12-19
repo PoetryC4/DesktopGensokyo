@@ -38,7 +38,7 @@ static partial class StageArt
             bool four = id == 10 && action == Pose.Special;
             string keys = four ? QuartetBody : id < 11 ? GrandScarletBody(id, action)
                 : id < 22 ? GrandSpringBody(id, action) : id<31 ? GrandNightBody(id, action)
-                : id < 44 ? GrandMountainBody(id,action) : GrandLotusBody(id,action);
+                : id < 44 ? GrandMountainBody(id,action) : id < 61 ? GrandLotusBody(id,action) : GrandFinaleBody(id,action);
             string body = Animations.Hold(keys), light = Animations.Hold(Stage.Indices);
             Tracks[(id, action)] = four ? new(320, 272, 160, 200, body, light)
                 : new(304, 224, 152, 156, body, light);
@@ -69,6 +69,41 @@ static partial class StageArt
             Pair(id,192,176,96,"000011222222","00000112222-",inX,inY,
                 inX?.Reverse().Select(x => -x).ToArray(), inY?.Reverse().ToArray());
 
+        }
+        // Twelve held positions. A few travellers coast in from the edge,
+        // others bob in water, materialise midair, or bounce on landing.
+        for(int id=61;id<Roster.Count;id++)
+        {
+            int[]? dx=id switch
+            {
+                61 or 83=>[-112,-86,-60,-34,-12,2,8,4,0,0,0,0],
+                62 or 64 or 75 or 87=>[-76,-64,-52,-40,-28,-16,-4,2,0,0,0,0],
+                67 or 81=>[-26,-26,-26,-26,16,12,8,4,0,0,0,0],
+                69 or 73 or 79=>[-88,-74,-60,-46,-32,-18,-8,-2,0,0,0,0],
+                77=>[-116,-94,-72,-50,-28,-6,8,12,6,0,0,0],
+                78=>[72,54,36,18,0,-18,-28,-16,-6,0,0,0],
+                71 or 85 or 89=>[-4,-14,-22,-26,-22,-10,4,12,8,0,0,0],
+                _=>null
+            };
+            int[] dy=id switch
+            {
+                66=>[4,-12,-20,-14,4,-8,-14,-10,0,0,0,0],
+                65 or 68 or 80 or 83=>[-74,-54,-34,-14,6,-6,-12,-6,0,0,0,0],
+                73 or 79=>[8,4,0,-4,-8,-6,0,6,4,0,0,0],
+                69 or 77 or 87=>[28,16,4,-8,-20,-22,-16,-8,0,0,0,0],
+                63 or 70 or 72 or 84 or 88=>[42,34,26,18,10,2,-6,-4,-2,0,0,0],
+                67 or 74 or 81=>[0,0,0,0,0,0,0,0,0,0,0,0],
+                78=>[54,42,30,18,6,-6,-18,-10,-4,0,0,0],
+                71 or 85 or 89=>[20,14,4,-8,-18,-22,-16,-8,-2,0,0,0],
+                _=>[-40,-32,-24,-16,-8,0,6,4,0,0,0,0]
+            };
+            int[] retreat=id switch {
+                66 or 84=>[0,0,0,0,-6,-10,-6,2,14,26,38,50],
+                63 or 64 or 70 or 85 or 89=>[0,0,0,0,2,-2,-8,-16,-24,-32,-40,-48],
+                _=>dy.Reverse().ToArray()
+            };
+            Pair(id,232,192,116,"000111222222","00000011122-",dx,dy,
+                dx?.Reverse().Select(x=>-x).ToArray(),retreat);
         }
         for(int id=44;id<=60;id++)
         {
@@ -156,6 +191,7 @@ static partial class StageArt
         if (id == 1) return PixelArt.Ride(phase == 1);
         var ink = new Ink(new Stage(72, 88, 36, 88, "", ""), frame);
         if (id == 9) ink.Bat(enter ? phase == 0 : phase == 1);
+        else if (id >= 61 && phase == 0) ink.FinaleToken(id,0,0,frame);
         else if (id >= 44 && phase == 0) ink.LotusToken(id,0,0,frame);
         else if (id >= 31 && phase == 0) ink.JourneyToken(id,0,0);
         else if (id >= 22 && phase == 0) ink.NightToken(id, 0, 0);
@@ -310,6 +346,7 @@ static partial class StageArt
                     4 => (u - v + 44) % 13 < 3 ? White : (u + v + 44) % 11 < 4 ? Ice : Cyan,
                     8 => (v + 22) % 4 == 1 ? Ice : (v + 22) % 4 == 2 ? Blue : 0x889bda,
                     >= 11 when (u + 2*v + 66) % 6 == 0 => White,
+                    >= 61 when v > (enter ? 1 : -6) => Effects.Accent[id],
                     >= 44 when v > (enter ? 1 : -6) => LotusHue(id),
                     >= 31 when v > (enter ? 1 : -6) => JourneyInk(id),
                     >= 22 when v > (enter ? 1 : -6) => NightColor(id),

@@ -65,12 +65,16 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 #cast{display:grid;grid-template-columns:repeat(11,minmax(82px,1fr));gap:5px;margin:0 0 14px;overflow-x:auto;padding:1px 1px 4px}
 #cast button{background:#2b233c;display:grid;justify-items:center;padding:7px 1px;font-size:13px;gap:5px;color:#d9cde5}
 #cast button[hidden]{display:none}
-#chapters{display:flex;gap:5px;flex-wrap:wrap}
-#cast[data-page="0"]{grid-template-columns:repeat(7,minmax(92px,1fr))}
-#cast[data-page="2"]{grid-template-columns:repeat(2,minmax(120px,255px));justify-content:center}
-#cast[data-page="1"],#cast[data-page="3"]{grid-template-columns:repeat(8,minmax(86px,1fr))}
-#cast[data-page="4"]{grid-template-columns:repeat(5,minmax(95px,1fr))}
-#cast[data-page="5"]{grid-template-columns:repeat(9,minmax(86px,1fr))}
+#chapters{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+#cast{grid-template-columns:repeat(var(--columns,11),minmax(86px,1fr));max-width:var(--row,100%);margin-inline:auto}
+#cast button{white-space:nowrap}
+#castbar{flex-wrap:wrap}#castbar span{display:none}
+#shelves #lottery{color:#ffe4ac;border-color:#b98561;background:#4a3241}
+#finder{display:flex;gap:4px;align-items:center}
+#lookup{font:inherit;font-size:13px;background:#201a30;border:1px solid #695473;border-radius:5px;color:#f5e9f4;padding:6px 9px;width:152px}
+#lookup::placeholder{color:#c4b3cf}
+#lookup:focus-visible{outline:2px solid var(--gold)}
+#shelves #findCast{color:var(--rose);padding-inline:9px}
 @media(max-width:1250px){#castbar span{display:none}}
 @media(max-width:1010px){#castbar{flex-wrap:wrap}}
 #cast img{image-rendering:pixelated;width:72px;height:88px}
@@ -78,7 +82,9 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 #cast [aria-pressed=true]{border-color:var(--rose);background:#522c43;color:#ffe6e4}
 #cast [data-slot="1"]{border-color:var(--gold);background:#50393a;color:#ffe6bf}
 #castbar{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#b9adc0;margin:0 0 8px;font-size:13px}
-#castbar button{border-color:var(--line);padding:4px 12px}
+#castbar button{border-color:var(--line);padding:4px 9px}
+#chapters{justify-content:center;flex:1 1 auto}
+#castbar #chapters button{flex:1 0 auto;max-width:122px}
 #castbar button[aria-pressed=true]{background:#503343;color:var(--rose);border-color:#bd6675}
 #castbar #right[aria-pressed=true]{color:var(--gold);background:#513b3f;border-color:var(--gold)}
 #actions{gap:5px}
@@ -185,7 +191,7 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
   .story #casting{margin-inline:8px}
 }
 #placeCards,#sites[hidden],body.scenic #cast,body.scenic #castbar{display:none}
-.scenic #placeCards{display:grid;position:relative;grid-template-columns:repeat(15,minmax(87px,1fr));gap:7px;overflow-x:auto;scrollbar-width:thin;padding:1px 0 5px;margin-bottom:10px;scrollbar-color:#80617b transparent}
+.scenic #placeCards{display:grid;position:relative;grid-template-columns:repeat(21,minmax(87px,1fr));gap:7px;overflow-x:auto;scrollbar-width:thin;padding:1px 0 5px;margin-bottom:10px;scrollbar-color:#80617b transparent}
 #placeCards button{display:grid;justify-items:center;background:#29243e;padding:6px 1px;gap:3px;color:#eedceb;font-size:14px}
 #placeCards button:hover{background:#483750}
 #placeCards button[aria-pressed=true]{background:#522b43;border-color:#fa949d;color:#ffdfa0}
@@ -212,7 +218,7 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 @media(min-height:990px) and (min-width:1090px){.scenic .story #ensemble{min-height:440px}}
 @media(max-height:840px){.scenic .story #ensemble{min-height:270px}#visitorButtons button{padding-block:2px}#visitors{gap:10px;padding-block:14px}#visitors .note{line-height:1.65}.scenic #placeCards{margin-bottom:3px}#sites{margin-bottom:8px}}
 @media(max-width:860px){#visitorButtons{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#visitorButtons button{gap:6px;padding:4px}#visitorButtons button:after,#sites span{display:none}#visitors{gap:9px}.scenic .story #ensemble{min-height:250px}}
-@media(max-width:530px){.scenic .story #ensemble{min-height:204px}.scenic .story #summary{margin:0 8px 10px;font-size:12px}.scenic #placeCards{grid-template-columns:repeat(15,86px);gap:4px}#placeCards img{height:55px}#sites button{font-size:12px;padding:4px 7px}#sites{gap:4px}#placeCards button{font-size:12px}}
+@media(max-width:530px){.scenic .story #ensemble{min-height:204px}.scenic .story #summary{margin:0 8px 10px;font-size:12px}.scenic #placeCards{grid-template-columns:repeat(21,86px);gap:4px}#placeCards img{height:55px}#sites button{font-size:12px;padding:4px 7px}#sites{gap:4px}#placeCards button{font-size:12px}}
 #seats:not([hidden]){display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 #seats button{padding:5px 10px;background:#34283f;border-color:#624859;font-size:13px}
 #seats button:hover,#seats button[aria-pressed=true]{background:#663445;border-color:#ffada7}
@@ -278,10 +284,10 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 <path fill="#f4cb8b" d="M1 5h46v4H1zM21 13h6v8h-6zM7 39h10v4H7zM31 39h10v4H31z"/>
 <path fill="#f57e80" d="M4 9h40v4H4zM9 13h6v26H9zM33 13h6v26h-6zM4 20h40v4H4z"/>
 <path fill="#ffdab3" d="M12 27h4v4h-4zM16 29h4v4h-4zM20 31h8v4h-8zM28 29h4v4h-4zM32 27h4v4h-4z"/>
-</svg><div><h1>桌上幻想乡</h1><p class="sub">红魔乡 至 星莲船　/　61 人动作绘卷</p></div>
+</svg><div><h1>桌上幻想乡</h1><p class="sub">红魔乡 至 绀珠传　/　90 人动作绘卷</p></div>
 </div><div class="status" id="showCount"></div>
 </header>
-<div id="castbar"><div id="chapters"><button aria-pressed="true">星莲船</button><button aria-pressed="false">地灵殿</button><button aria-pressed="false">绯想天</button><button aria-pressed="false">风神录</button><button aria-pressed="false">花映塚</button><button aria-pressed="false">萃梦想 ＋ 永夜抄</button><button aria-pressed="false">妖妖梦</button><button aria-pressed="false">红魔乡</button><button aria-pressed="false">全员</button></div><div><button id="left" aria-pressed="true">更换左侧</button> <button id="right" aria-pressed="false">更换右侧</button></div><span>选择头像替换角色，点击已上场的另一位可交换位置</span></div>
+<div id="castbar"><div id="chapters"><button aria-pressed="true">绀珠传</button><button aria-pressed="false">深秘录</button><button aria-pressed="false">辉针城</button><button aria-pressed="false">心绮楼</button><button aria-pressed="false">神灵庙</button><button aria-pressed="false">妖精大战争</button><button aria-pressed="false">文花帖 DS</button><button aria-pressed="false">星莲船</button><button aria-pressed="false">地灵殿</button><button aria-pressed="false">绯想天</button><button aria-pressed="false">风神录</button><button aria-pressed="false">花映塚</button><button aria-pressed="false">萃梦想 ＋ 永夜抄</button><button aria-pressed="false">妖妖梦</button><button aria-pressed="false">红魔乡</button><button aria-pressed="false">全员</button></div><div><button id="left" aria-pressed="true">更换左侧</button> <button id="right" aria-pressed="false">更换右侧</button></div><span>选择头像替换角色，点击已上场的另一位可交换位置</span></div>
 <nav id="cast" aria-label="角色名册"></nav>
 <nav id="placeCards" aria-label="来访风景"></nav>
 <nav id="shelves" aria-label="浏览演出">
@@ -291,6 +297,8 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 <button data-shelf="plays" aria-pressed="false">联动小剧场</button>
 <button data-shelf="visits" aria-pressed="false">来访绘卷</button>
 <button data-shelf="reel" aria-pressed="false">专属演出</button>
+<button id="lottery" title="从群像、专属、闲聊、风景和特别篇中抽一场">✦ 抽一签</button>
+<div id="finder"><input type="search" id="lookup" list="names" aria-label="按姓名点播" placeholder="名字或英文名" autocomplete="off"><datalist id="names"></datalist><button id="findCast">点名</button></div>
 <button id="relay" aria-pressed="false">▶ 特别篇轮播</button>
 </nav>
 <nav id="chats" aria-label="闲聊选集">
@@ -310,7 +318,7 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 <span>10 秒演示 · 桌面版按实际时间停留</span>
 </nav>
 <nav id="plays" aria-label="联动小剧场" hidden>
-<select aria-label="按角色或类型筛选" id="theatreFilter"><option value="all">全部剧目</option><option value="debut">绯想天至星莲船</option><option value="duo">双人戏</option><option value="company">群像</option></select>
+<select aria-label="按角色或类型筛选" id="theatreFilter"><option value="all">全部剧目</option><option value="debut">文花帖 DS 至绀珠传</option><option value="duo">双人戏</option><option value="company">群像</option></select>
 <button id="backPlay">上一场</button><button id="forwardPlay">下一场</button><button id="playlist">▶ 联动轮播</button>
 <div id="duoControls"><span>自由配对</span><select id="castA" aria-label="第一位演员"></select> × <select id="castB" aria-label="第二位演员"></select><button id="pairGo">开演</button></div>
 </nav>
@@ -373,17 +381,17 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 </aside>
 <aside id="motions"><div class="sidehead"><h2>动作目录</h2><small id="count"></small></div>
 <nav id="actions" aria-label="选择动作"></nav>
-<p class="note">专属轮播会依次播放 61 人的 305 段演出。点头像切换演员，点「双人对照」可并排比较动作。特别篇轮播单独收录 61 段番外。</p>
+<p class="note">专属轮播会依次播放 90 人的 450 段演出。点头像切换演员，点「双人对照」可并排比较动作。特别篇轮播单独收录 90 段番外。</p>
 </aside>
 </div>
 <footer><span><kbd>空格</kbd> 播放 / 暂停　　 <kbd>←</kbd> <kbd>→</kbd> 逐拍查看</span><span>点击时间轴可停在指定的一拍</span></footer>
 </main>
 <script>
-const clips = __CLIPS__, roster = __ROSTER__;
-const pair=[59,60]; let slot=0,focus=false;
-const chapters=[54,46,44,36,31,22,11,0];
+const clips = __CLIPS__, roster = __ROSTER__, keys = __KEYS__;
+const pair=[89,88]; let slot=0,focus=false;
+const chapters=[83,81,73,72,65,62,61,54,46,44,36,31,22,11,0];
 const chapterFor=id=>chapters.findIndex(start=>id>=start);
-const duos=[[59,60],[44,45],[50,53],[51,52],[46,47],[48,49],[54,58],[55,60],[56,57],[41,43],[31,32],[33,40],[34,35],[36,37],[38,39],[42,22],[3,4],[5,8],[6,7],[9,10],[0,1],[2,9],[11,14],[12,20],[13,17],[15,16],[18,19],[21,0],[22,24],[23,25],[26,27],[28,29],[29,30]];
+const duos=[[89,88],[83,84],[85,86],[87,4],[81,82],[78,79],[76,77],[80,44],[74,75],[73,24],[72,53],[70,71],[68,69],[66,67],[65,60],[62,63],[64,61],[59,60],[44,45],[50,53],[51,52],[46,47],[48,49],[54,58],[55,60],[56,57],[41,43],[31,32],[33,40],[34,35],[36,37],[38,39],[42,22],[3,4],[5,8],[6,7],[9,10],[0,1],[2,9],[11,14],[12,20],[13,17],[15,16],[18,19],[21,0],[22,24],[23,25],[26,27],[28,29],[29,30]];
 let tour=-1,group=0,hold=0;
 const $=id=>document.getElementById(id);
 const shelves=[...document.querySelectorAll('[data-shelf]')];
@@ -408,8 +416,8 @@ shelves.forEach(b=>b.onclick=()=>{
   else {focusMode(true);select(byKey.get('Special'))}
 });
 let relay=-1;
-const debut=[59,53,45,52,55,56,50,60,44,57,49,54,46,58,51,48,47];
-const leads=[...debut,41,32,39,33,43,34,36,37,35,42,31,38,40,10,0,8,12,21,29,30];
+const debut=[89,79,62,72,85,78,81,73,65,87,69,80,74,61,88,64,70,82,75,66,86,68,76,83,63,71,77,84,67];
+const leads=[...debut,59,53,45,52,55,56,50,60,44,57,49,54,46,58,51,48,47,41,32,39,33,43,34,36,37,35,42,31,38,40,10,0,8,12,21,29,30];
 const featured=[...leads,...roster.map((_,i)=>i).filter(i=>!leads.includes(i))];
 function showNext(){
   shelf('reel');
@@ -496,7 +504,7 @@ function visit(arriving){
   $('visits').append(b);
 });
 const places=__PLACES__;
-let lastSite=places.find(p=>p.Host===50)||places[0], onlySite=false, tourSites=false;
+let lastSite=places.find(p=>p.Host===79)||places[0], onlySite=false, tourSites=false;
 const locationButtons=places.map((p,i)=>{
   const b=document.createElement('button'),pic=document.createElement('img');
   pic.src=p.frames[4];pic.alt='';
@@ -589,7 +597,7 @@ const library=__SCENES__, counts=__PROPS__;
 const chats=__CHATS__;
 const jam=library.filter(s=>s.Key.startsWith('jam'));
 const shorts=library.filter(s=>!s.Key.startsWith('jam'));
-const featuredPlays=['palace','scare','sutra','duet44x45','duet04x52','duet50x53','thunder','bridge','duet55x60','duet54x58','sunrise','duet46x47','treasurehunt','duet51x52','pets','duet59x60','toast','peach','moriya','duet33x40','festival','duet31x32','mountain','duet34x35','garden','harvest','misfortune','rivals','press','repair','patrol','duet29x30','manor','duet09x10','orchestra','duet01x13','medical','duet01x10','supper','family','duet18x27','feast','arcade','bookclub','duet00x21'];
+const featuredPlays=['prank','moon','masque','reverse','band','dream','scoop','duet78x79','duet53x72','fairies','council','selfie','petals','crossover','liberty','underworld','palace','scare','sutra','duet44x45','duet04x52','duet50x53','thunder','bridge','duet55x60','duet54x58','sunrise','duet46x47','treasurehunt','duet51x52','pets','duet59x60','toast','peach','moriya','duet33x40','festival','duet31x32','mountain','duet34x35','garden','harvest','misfortune','rivals','press','repair','patrol','duet29x30','manor','duet09x10','orchestra','duet01x13','medical','duet01x10','supper','family','duet18x27','feast','arcade','bookclub','duet00x21'];
 const priority=s=>{const n=featuredPlays.indexOf(s.Key);return n<0?100:n};
 shorts.sort((a,b)=>priority(a)-priority(b));
 const byKey=new Map(clips.map(c=>[c.key,c]));
@@ -600,7 +608,7 @@ const players=Array.from({length:7},()=>{
 });
 const option=(title,value)=>new Option(title,String(value));
 $('showCount').textContent='离线预览　·　'+chats.length+' 段闲聊　'+places.length+' 处风景　'+counts.pairs+' 场双人戏　'+counts.groups+' 场群像';
-let lastChat=chats.find(c=>c.A===59 && c.B===60) || chats[0];
+let lastChat=chats.find(c=>c.A===78 && c.B===79) || chats[0];
 let chatTour=false, chatQueue=chats, chatOrder=0;
 const chatName=id=>id===0?'灵梦':id===1?'魔理沙':roster[id];
 const chatPair=c=>roster[c.A]+' · '+roster[c.B];
@@ -966,7 +974,9 @@ $('left').onclick=()=>setSlot(0); $('right').onclick=()=>setSlot(1);
 let chapter=0;
 function showChapter(index){
   chapter=index;
-  $('cast').dataset.page=index;
+  const size=(index?(chapters[index-1]):roster.length)-(chapters[index]??0);
+  $('cast').style.setProperty('--columns',index===chapters.length?11:size);
+  $('cast').style.setProperty('--row',index===chapters.length?'100%':'min(100%, '+(size*220)+'px)');
   [...$('chapters').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
   [...$('cast').children].forEach((b,i)=>b.hidden=index!==chapters.length && chapterFor(i)!==index);
   $('cast').scrollLeft=0;
@@ -976,7 +986,7 @@ roster.forEach((name,i)=>{
   const b=document.createElement('button'),pic=document.createElement('img');
   pic.src=clips.find(c=>c.key==='Idle').frames[i][0];pic.alt='';
   b.title=name;
-  b.append(pic,i===35?'四季映姬':i===31?'梅蒂欣':name);
+  b.append(pic,({35:'四季映姬',31:'梅蒂欣',62:'桑尼',63:'露娜',64:'斯塔',85:'哆来咪',87:'克劳恩皮丝',89:'赫卡提亚'})[i]||name);
   b.onclick=()=>{
     if(story?.Chat){filterChats(String(i));return}
     if(story){filterPlays(String(i));return}
@@ -1002,15 +1012,62 @@ document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{
 });
 $('play').onclick=()=>play(!timer);$('prev').onclick=()=>seek(beat-1);$('next').onclick=()=>seek(beat+1);
 document.addEventListener('keydown',e=>{
-  if(e.target.tagName==='SELECT'||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.target.matches('select,input')||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)play(!timer)}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(beat+(e.key==='ArrowLeft'?-1:1))}
 });
+// Draw one programme at a time. Every kind gets a turn before the bag refills.
+let bag=[],previousTicket;
+function lottery(){
+  if(!bag.length)bag=['play','solo','chat','site','encore'];
+  const kind=bag.splice(Math.floor(Math.random()*bag.length),1)[0];
+  function pick(pool){
+    const fresh=pool.filter(p=>p!==previousTicket);
+    const p=fresh[Math.floor(Math.random()*fresh.length)];
+    previousTicket=p;return p;
+  }
+  const newest=xs=>Math.random()<.6?xs.filter(s=>s.ids.some(n=>debut.includes(n))):xs;
+  if(kind==='play'){
+    playlist=false;filterPlays('all',false);
+    chooseStory(pick(newest(shorts.filter(s=>s.ids.length>2))));
+  }else if(kind==='site'){
+    onlySite=tourSites=false;
+    const p=pick(places);
+    chooseSite(p,p.Guests[Math.floor(Math.random()*p.Guests.length)]);
+  }else if(kind==='chat'){
+    lastChat=pick(chats);chatOrder=Math.floor(Math.random()*2);
+    filterChats('all');
+  }else{
+    const id=pick(Math.random()<.6?debut:featured);
+    spotlight(id,kind==='solo'?solos[Math.floor(Math.random()*solos.length)]:'Encore');
+  }
+}
+function spotlight(i,key){
+  shelf('reel');focusMode(true);showChapter(chapterFor(i));setSlot(0);
+  if(pair[1]===i)pair.reverse();else pair[0]=i;
+  select(byKey.get(key));
+}
+$('lottery').onclick=lottery;
+const search=$('lookup');
+roster.forEach((name,i)=>$('names').append(option(keys[i],name)));
+function locate(){
+  const q=search.value.trim().toLowerCase();
+  if(!q)return;
+  let id=roster.findIndex((n,i)=>n===q||keys[i].toLowerCase()===q);
+  if(id<0)id=roster.findIndex((n,i)=>n.includes(q)||keys[i].toLowerCase().startsWith(q));
+  if(id<0){search.setCustomValidity('没有找到这个名字');search.reportValidity();return}
+  spotlight(id,'Special');
+  search.value='';search.blur();
+}
+search.oninput=()=>search.setCustomValidity('');
+search.onchange=()=>{if(roster.includes(search.value))locate()};
+search.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();locate()}};
+$('findCast').onclick=locate;
 window.addEventListener('resize',draw);
 filterPlays('all',false);
 filterChats('all');
 shelf('reel');focusMode(true);showChapter(0);setSlot(0);
-select(byKey.get('Treasure'));
+select(byKey.get('Special'));
 </script>
 </body>
 </html>

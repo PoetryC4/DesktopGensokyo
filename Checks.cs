@@ -225,7 +225,9 @@ static class Checks
                 for (int i = 0; i < count; i++)
                     if (Sprites.Frame(k, pose, i, false).Size != new Size(72, 88)) throw new Exception("cel size");
             }
-            Check(Animations.Poses.Count() == 38 && Roster.Count == 61 && totalCels == 9947, "9947 cels");
+            Check(Animations.Poses.Count() == 38 && Roster.Count == 90 && totalCels == 14674, "14674 cels");
+            Check(Sprites.Decoded <= Sprites.Budget && Sprites.Frame(0, Pose.Idle, 0, true).Size == new Size(72,88),
+                "body cache eviction and mirror reload");
             SittingChecks(area,floor,Check);
             GestureChecks(area, floor, Check);
             SpringChecks(Check);
@@ -258,9 +260,16 @@ static class Checks
             {
                 Check(world.Execute("status").Contains("/6") && world.Execute("limit 7") == "limit 1–6" &&
                     world.Execute("limit 8") == "limit 1–6" && world.Execute("limit 6").Contains("3～6"), "default and hard cap six");
+                Check(world.Execute("draw 不存在").Contains("没有找到"), "invalid lottery guest");
+                world.Execute("limit 1");
+                Check(world.Execute("draw").Contains("至少"), "lottery obeys cap");
+                world.Execute("limit 2");
+                Check(world.Execute("抽签 正邪").Contains("link 鬼人正邪 少名针妙丸"), "personal ticket");
+                world.Execute("limit 6");
                 Check(Roster.Find("橙")==12 && Roster.Find("蓝")==20 && Roster.Find("紫")==21 &&
                     Roster.Find("阿燐")==51 && Roster.Find("阿空")==52 && Roster.Find("恋恋")==53 &&
                     Roster.Find("云山")==56 && Roster.Find("白莲")==59 &&
+                    Roster.Find("露娜")==63 && Roster.Find("小碗")==79 && Roster.Find("赫卡")==89 &&
                     Roster.Ids.All(k => Roster.Find(Roster.Keys[k]) == k && Roster.Find(Roster.Names[k]) == k), "all names and aliases");
                 Check(world.Execute("speed 8").Contains("8") && world.Execute("speed 99").Contains("4"), "speed");
                 Check(world.Execute("pose shock").Contains("Shock") && world.Execute("status").Contains("Shock"), "pose command");
@@ -430,8 +439,8 @@ static class Checks
     static void ChatChecks(Colony world, Action<bool,string> check)
     {
         var all=Teatime.All;
-        check(all.Length==84 && all.Select(t=>(Math.Min(t.A,t.B),Math.Max(t.A,t.B))).Distinct().Count()==all.Length
-            && Roster.Ids.All(i=>all.Any(t=>t.A==i || t.B==i)), "84 friendships cover all 61 people");
+        check(all.Length==126 && all.Select(t=>(Math.Min(t.A,t.B),Math.Max(t.A,t.B))).Distinct().Count()==all.Length
+            && Roster.Ids.All(i=>all.Any(t=>t.A==i || t.B==i)), "126 friendships cover all 90 people");
         foreach(var t in all)
         {
             if(!Stories.Has(t.A,t.B) || t!=Teatime.Find(t.B,t.A) || t.Chance is <40 or >85 ||
@@ -879,8 +888,8 @@ static class Checks
     {
         var area=new Rectangle(-1600,-420,1280,800);
         var random=new Random(327);
-        check(Landmark.All.Length==15 && Landmark.All.Select(p=>p.Host).Distinct().Count()==15 &&
-            Landmark.For(4)==null,"fifteen distinct hosts");
+        check(Landmark.All.Length==21 && Landmark.All.Select(p=>p.Host).Distinct().Count()==21 &&
+            Landmark.For(4)==null,"21 distinct hosts");
         foreach(var l in Landmark.All)
         {
             check(l.Guests.Length>=3 && !l.Guests.Contains(l.Host) && l.Guests.All(Roster.Ids.Contains)
@@ -1004,7 +1013,10 @@ static class Checks
     {
         var area = new Rectangle(-1200, 0, 1200, 900);
         var safe = Rectangle.Inflate(area,-8,-8);
-        check(Chase.Duets.Length==101 && Chase.Groups.Length==36 && Chase.Jam.Length==6,"complete play catalogue");
+        check(Enumerable.Range(61,29).All(id=>Chase.Duets.Any(p=>p.Ids.Contains(id)) &&
+            Chase.Groups.Any(p=>p.Ids.Contains(id)) && Landmark.All.Any(l=>l.Welcomes(id) || l.Host==id)),
+            "a scripted duet, an ensemble and a landmark for every debut");
+        check(Chase.Duets.Length==143 && Chase.Groups.Length==59 && Chase.Jam.Length==6,"complete play catalogue");
         int count=0;
         var tapes=Chase.All.ToDictionary(s=>s.Key,s=>LinkTape.Read(s));
         foreach(int a in Roster.Ids) foreach(int b in Roster.Ids.Where(b=>b>a))
@@ -1017,12 +1029,13 @@ static class Checks
                     throw new Exception($"missing cel {a} {b}");
             count++;
         }
-        check(count==1830,"all 1830 duets including improvised scores");
+        check(count==4005,"all 4005 duets including improvised scores");
         // The six-person class with Nue present needs different cues from the
         // full poster cast of six. A missing host must not open the temple.
         check(!Chase.Fits("sutra",[54,55,60]) && !Chase.Fits("palace",[50,51,51]),
             "temple host and unique guest rules");
-        foreach(int[] guests in new int[][]{[51,52,53],[50,51,53],[50,52,53],[54,59,60],[55,56,58,59],[54,55,56,57,59,60]})
+        foreach(int[] guests in new int[][]{[51,52,53],[50,51,53],[50,52,53],[54,59,60],[55,56,58,59],[54,55,56,57,59,60],
+            [54,59,65],[66,67,70],[3,62,63,64],[27,84,88,89]})
         {
             var variant=Chase.Find(guests.Reverse()) ?? throw new Exception("missing alternate cast");
             var tape=LinkTape.Read(variant);
@@ -1210,8 +1223,8 @@ static class Checks
                 var sprite = Sprites.Frame(id,pose,f,flip);
                 int Rgb(int x,int y) => sprite.GetPixel(2*(flip?35-x:x),2*y).ToArgb() & 0xffffff;
                 int dx = pose == Pose.Think && id>=2 ? 1 : 0;
-                int y = 13 + (id is 1 or 26 or 27 ? 2 : 0) + (f==1?1:0);
-                bool closed = f==2 || pose==Pose.Idle && f==1 && id is 5 or 9;
+                int y = 13 + (id is 1 or 26 or 27 or 68 or 69 or 83 or 88 or 89 ? 2 : 0) + (f==1?1:0);
+                bool closed = f==2 || pose==Pose.Idle && ((f==1 && id is 5 or 9) || id is 74 or 82 or 85);
                 string label = $"{Roster.Keys[id]} {pose} frame {f} flip={flip}";
                 // There must be cheek on the outer side of both lashes and pupils.
                 foreach (int edge in new[]{13+dx,23+dx})
@@ -1255,7 +1268,7 @@ static class Checks
             finally { cel.UnlockBits(data); }
         }
         check(Roster.Ids.All(k => Animations.Solos.All(p => StageArt.Tracks.TryGetValue((k,p),out var t) &&
-            t.Count==16 && t.Light.Distinct().SequenceEqual(Stage.Indices))), "305 complete solo scores");
+            t.Count==16 && t.Light.Distinct().SequenceEqual(Stage.Indices))), "450 complete solo scores");
         foreach (var ((id, pose), stage) in StageArt.Tracks)
         {
             if (pose is Pose.Arrive or Pose.Depart)

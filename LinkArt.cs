@@ -28,6 +28,7 @@ static partial class StageArt
                 case Section.Night: DuetNight(a,b); break;
                 case Section.Mountain: Mountain(play); break;
                 case Section.Lotus: Lotus(play); break;
+                case Section.Gallery: Gallery(play); break;
                 case Section.Guests: if(a==0) TeaTicket(); else TeaDrops(); break;
                 case Section.Ensemble: Ensemble(play); break;
                 case Section.Improvised: Improv(play.Key); break;

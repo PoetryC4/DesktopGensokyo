@@ -135,10 +135,26 @@ sealed class Climate
             55 => Weather==Pose.Rain ? 1.8 : Halloween ? 1.6 : 1,
             54 or 56 or 57 or 58 or 59 => period is Period.Dawn or Period.Dusk ? 1.3 : 1,
             60 => Night ? 1.6 : 1,
+            61 => Evening ? 1.35 : 1,
+            62 or 63 or 64 => (Night ? .55 : 1.2) * (season==Season.Summer ? 1.3 : 1),
+            65 => period==Period.Dawn ? 1.7 : Night ? .6 : 1,
+            >=66 and <=70 => (Night ? .8 : 1) * (FestivalDay ? 1.2 : 1),
+            71 => Evening ? 1.35 : 1,
+            72 => FestivalDay ? 1.8 : Evening ? 1.3 : 1,
+            73 => (Evening ? 1.3 : 1)*(season==Season.Summer ? 1.2 : 1),
+            75 when Moonlit => 1.85,
+            >=74 and <=80 => (Evening ? 1.3 : 1)*(season==Season.Autumn ? 1.1 : 1),
+            81 => Evening ? 1.5 : .8,
+            82 => period==Period.Dawn ? 1.45 : 1,
+            87 when Halloween => 2,
+            >=83 and <=89 => (Night ? 1.2 : .9)*(Moonlit ? 1.4 : 1)*(FestivalDay ? 1.2 : 1),
             _ => 1
         };
         rate *= (Weather, id) switch
         {
+            (Pose.Sun, 62) when Day => 1.25,
+            (Pose.Rain, 68 or 73 or 80) => 1.35,
+            (Pose.Breeze, 61 or 76 or 77 or 86) => 1.25,
             (Pose.Snow, 4 or 11) => 1.4,
             (Pose.Rain, 6 or 7 or 9 or 13) => 1.3,
             (Pose.Breeze, 3 or 14 or 19) => 1.2,
@@ -198,6 +214,9 @@ sealed class Climate
         46 => action==Pose.Treasure,
         47 => action==Pose.Special,
         49 or 56 or 58 => action==Pose.Trick,
+        61 or 62 or 63 or 67 or 70 or 74 or 75 or 79 or 82 or 83 or 86 => action==Pose.Treasure,
+        64 or 65 or 68 or 71 or 73 or 85 => action==Pose.Trick,
+        69 or 78 or 80 or 81 or 87 => action==Pose.Encore,
         _ => action == Pose.Skill
     };
 
@@ -291,6 +310,32 @@ sealed class Climate
             (55, Pose.Special) => (Halloween ? 1.4 : 1)*(Night ? 1.3 : period==Period.Dusk ? 1.2 : 1),
             (59, Pose.Special) when period==Period.Dusk => 1.3,
             (60, Pose.Special) when Night => 1.6,
+            (61, Pose.Special) when Evening => 1.5,
+            (62, Pose.Special) when Day && Weather==Pose.Sun => 1.7,
+            (63, Pose.Skill) when TeaTime => 1.7,
+            (64, Pose.Special) when Night => 1.5,
+            (65, Pose.Special) when period==Period.Dawn => 1.7,
+            (66, Pose.Special) when Halloween => 2,
+            (68 or 80, Pose.Special) when Weather==Pose.Rain => 1.6,
+            (69, Pose.Treasure) when Weather==Pose.Snow => 1.7,
+            (70, Pose.Special) when Day => 1.5,
+            (71, Pose.Trick) when Evening => 1.5,
+            (72, Pose.Treasure) when FestivalDay => 1.8,
+            (73, Pose.Special) when Weather==Pose.Rain || season==Season.Summer => 1.6,
+            (74, Pose.Treasure) when Quiet => 1.6,
+            (75, Pose.Special) => Moonlit ? 2.5 : Night ? 1 : .3,
+            (76 or 77 or 80, Pose.Flourish) when period==Period.Dusk => 1.5,
+            (78, Pose.Trick) when FestivalDay => 1.3,
+            (79, Pose.Special) when Weather==Pose.Rain => 1.4,
+            (81, Pose.Special) when Night || Halloween => 1.8,
+            (82, Pose.Treasure) when Day => 1.4,
+            (83, Pose.Treasure) when Moonlit => 1.4,
+            (84, Pose.Special) when Moonlit => 1.8,
+            (85, Pose.Trick) when Night => 1.5,
+            (86, Pose.Skill) when Weather==Pose.Breeze => 1.6,
+            (87, Pose.Special) when Halloween => 2,
+            (88, Pose.Skill) when Night => Moonlit ? 2.55 : 1.7,
+            (89, Pose.Skill) when Night => 1.3,
             _ => 1
         };
     }
@@ -302,7 +347,7 @@ sealed class Climate
         // Avoid a second identical gesture. Seasonal gestures don't replace the
         // ordinary pool, even during a run of the same weather.
         int yawn = Quiet || id == 5 && Day || id == 11 && season == Season.Summer ? 6 : 2;
-        int hum = Quiet ? 0 : id is 14 or 15 or 16 or 17 or 24 ? 6 : 2;
+        int hum = Quiet ? 0 : id is 14 or 15 or 16 or 17 or 24 or 65 or 73 or 76 or 77 or 80 ? 6 : 2;
         bool cold = Weather == Pose.Snow || season == Season.Winter;
         Span<(Pose pose,int weight)> options = [
             (Pose.Yawn, yawn), (Pose.Stretch, period == Period.Dawn ? 5 : 3),
@@ -391,7 +436,9 @@ sealed class Climate
             .First(d=>c.lunar.GetDayOfMonth(d)==15);
         c.Tick(midMonth,0);
         check(c.Moonlit && c.ActionWeight(25,Pose.Trick)==2.5 && c.ActionWeight(23,Pose.Special)==2, "moonlit actions");
+        check(c.ActionWeight(75,Pose.Special)==2.5, "Kagerou sees the full moon");
         c.Tick(midMonth.AddHours(2),0);
+        check(c.ActionWeight(75,Pose.Special)==0 && c.ActionWeight(85,Pose.Trick)>0, "quiet dreams after moonrise");
         check(c.Quiet && c.ActionWeight(29,Pose.Trick)==1.8 && c.ActionWeight(30,Pose.Special)==0, "quiet moonlit night");
         c.Tick(midMonth.AddDays(2),0);
         check(!c.Moonlit && c.ActionWeight(25,Pose.Trick)==1, "local date refresh");
