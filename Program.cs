@@ -9,6 +9,9 @@ static class Program
         ApplicationConfiguration.Initialize();
         if (args.Contains("--preview")) { Sprites.Preview(); return 0; }
         if (args.Contains("--export")) { Sprites.Export(); return 0; }
+        if (args.Contains("--seats")) { Sprites.Export(seatsOnly: true); return 0; }
+        if (args.Contains("--links")) { LinkTape.Export(); return 0; }
+        if (args.Contains("--places")) { Landmark.Export(); return 0; }
         if (args.Contains("--fixture")) { Checks.Fixture(); return 0; }
         try { Sprites.Load(); }
         catch (Exception e) when (e is IOException or ArgumentException or InvalidDataException or System.Text.Json.JsonException)
@@ -73,7 +76,7 @@ class Pet : Glass
     public bool Leaving => F.State == Pose.Depart;
     internal double Remaining;
     public bool Free => !held && !Leaving;
-    public bool Idle => Free && !F.OnStage && F.State is Pose.Idle or Pose.Think;
+    public bool Idle => Free && !F.OnStage && !F.Seated && F.State is Pose.Idle or Pose.Think;
     public void Perform(Pose pose, bool fromIdle = false) => F.Perform(pose, Area, fromIdle);
     Point offset, last, origin;
     long stamp;
@@ -156,8 +159,8 @@ class Pet : Glass
     }
     void Draw(Pose? preview = null, double previewTime = 0)
     {
-        var pose = preview ?? F.State;
-        double age = preview.HasValue ? previewTime % Animations.Duration(pose) : F.Age;
+        var pose = preview ?? F.DisplayPose;
+        double age = preview.HasValue ? previewTime % Animations.Duration(pose) : F.DisplayAge;
         int x = 2 * (int)Math.Round(B.X / 2);
         int y = B.Ground?.Y ?? 2 * (int)Math.Round(B.Y / 2);
         bool flip = B.Direction < 0;
@@ -170,14 +173,20 @@ class Pet : Glass
             bool goesLeft = (travel < 0) != flip;
             if (Math.Abs(travel) > (goesLeft ? left : right) && goesLeft == (left < right)) flip = !flip;
         }
-        var drawing = Stages.Sample(kind, pose, preview.HasValue ? Animations.Frame(pose, age, kind) : F.Frame, age, flip);
-        if (!preview.HasValue && F.Prop != Accent.None)
-            drawing = Props.Apply(drawing, F.Prop, age, flip);
+        var drawing = Stages.Sample(kind, pose, preview.HasValue ? Animations.Frame(pose, age, kind) : F.DisplayFrame,
+            age, flip, shared: !preview.HasValue && F.SharedCue);
+        if (!preview.HasValue && F.HiddenCue)
+            drawing = new(Stages.Empty, null, default);
         if (frame != drawing.Body) { frame = drawing.Body; Invalidate(); }
         if (drawing.Shift != Point.Empty)
         {
             x = Math.Clamp(x + drawing.Shift.X, area.Left + 36, area.Right - 36);
             y = Math.Clamp(y + drawing.Shift.Y, area.Top + 88, area.Bottom);
+        }
+        if (Animations.Solo(pose) && drawing.Overlay != null)
+        {
+            var feet = drawing.FitSolo(new Point(x,y),area,Animations.Beat(pose,age),Animations.Info(pose).Beats.Length);
+            x=feet.X; y=feet.Y;
         }
         Bounds = new(x - 36, y - 88, 72, 88);
         if (drawing.Overlay != null && Visible)

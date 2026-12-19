@@ -19,9 +19,12 @@ sealed class Climate
     double remaining;
     Pose Weather => manual ?? sampled;
     bool Night => period == Period.Night;
+    public bool Evening => Night || period == Period.Dusk;
     bool Day => period == Period.Day;
     bool NewYear => now.Month == 1 && now.Day <= 3;
     bool Halloween => now.Month == 10 && now.Day == 31;
+    public bool GardenSeason => season is Season.Spring or Season.Autumn;
+    public bool FestivalDay => NewYear || Halloween || now.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
     public bool TeaTime => now.Hour is >= 15 and < 17;
     public bool Quiet => now.Hour < 7 || now.Hour > 22 || (now.Hour == 22 && now.Minute >= 30);
     // Clear skies are possible all night. Only a deliberate preview can show sunshine then.
@@ -115,6 +118,23 @@ sealed class Climate
             26 => Day ? 1.25 : .9,
             27 or 28 or 29 => Moonlit ? 2 : Night ? 1.35 : 1,
             30 => Night ? 1.4 : 1,
+            31 => season switch { Season.Spring=>1.6,Season.Winter=>.5,_=>1 },
+            32 => (Day ? 1.35 : .8) * (season switch { Season.Spring or Season.Summer=>1.45,Season.Winter=>.45,_=>1 }),
+            33 => period is Period.Dawn or Period.Dusk ? 1.5 : 1,
+            34 or 35 => period==Period.Dusk ? 1.5 : 1,
+            36 or 37 => season switch { Season.Autumn=>2,Season.Winter=>.45,_=>.75 },
+            38 => now.Month==3 && now.Day==3 ? 2 : 1,
+            39 => Weather==Pose.Rain ? 1.65 : 1,
+            40 => season==Season.Autumn ? 1.35 : 1,
+            41 or 42 => FestivalDay ? 1.5 : period==Period.Dawn ? 1.3 : 1,
+            43 => season==Season.Winter ? .5 : Weather==Pose.Rain || season==Season.Summer ? 1.65 : 1,
+            44 => Weather is Pose.Breeze or Pose.Rain ? 1.5 : 1,
+            45 => season==Season.Summer ? 1.5 : 1,
+            46 or 47 or 48 or 49 or 50 or 51 or 53 => Evening ? 1.35 : .9,
+            52 => Weather==Pose.Snow || season==Season.Winter ? 1.5 : 1,
+            55 => Weather==Pose.Rain ? 1.8 : Halloween ? 1.6 : 1,
+            54 or 56 or 57 or 58 or 59 => period is Period.Dawn or Period.Dusk ? 1.3 : 1,
+            60 => Night ? 1.6 : 1,
             _ => 1
         };
         rate *= (Weather, id) switch
@@ -129,13 +149,13 @@ sealed class Climate
     }
 
     // Weighted reservoir sampling: only consider the caller's unoccupied slots.
-    public int Pick(IEnumerable<int> available, Random rng)
+    public int Pick(IEnumerable<int> available, Random rng, Landmark? attraction = null)
     {
         int choice = -1;
         double total = 0;
         foreach (int id in available)
         {
-            double weight = Presence(id);
+            double weight = Presence(id) * (attraction?.Welcomes(id)==true ? Landmark.Boost : 1);
             total += weight;
             if (rng.NextDouble() * total < weight) choice = id;
         }
@@ -170,6 +190,14 @@ sealed class Climate
         24 or 25 => action == Pose.Flourish,
         28 => action is Pose.Skill or Pose.Flourish,
         30 => action is Pose.Treasure or Pose.Flourish,
+        32 or 34 or 39 or 43 => action == Pose.Treasure,
+        36 => action == Pose.Trick,
+        40 => action == Pose.Flourish,
+        44 or 48 or 51 or 57 or 59 or 60 => action==Pose.Skill,
+        45 or 50 or 52 or 53 or 54 or 55 => action==Pose.Treasure,
+        46 => action==Pose.Treasure,
+        47 => action==Pose.Special,
+        49 or 56 or 58 => action==Pose.Trick,
         _ => action == Pose.Skill
     };
 
@@ -178,6 +206,10 @@ sealed class Climate
         if (Quiet && !Subtle(id, action)) return 0;
         return (id, action) switch
         {
+            (3 or 14 or 19, Pose.Encore) when season == Season.Spring => 1.8,
+            (4 or 11, Pose.Encore) when Weather == Pose.Snow => 1.9,
+            (15 or 16 or 17 or 24, Pose.Encore) when period == Period.Dusk => 1.7,
+            (23 or 27 or 28 or 29 or 30, Pose.Encore) when Moonlit => 1.7,
             (0, Pose.Treasure) => NewYear ? 2 : Day ? 1 : 0,
             (0, Pose.Skill) when season == Season.Autumn || period == Period.Dawn => 1.5,
             (1, Pose.Treasure) when Night => 1.5,
@@ -222,11 +254,67 @@ sealed class Climate
             (29, Pose.Trick) => Night ? 1.8 : period == Period.Dawn ? .3 : 1,
             (30, Pose.Special) when Night => Moonlit ? 1.68 : 1.4,
             (30, Pose.Treasure) when season == Season.Autumn => 1.2,
+            (31, Pose.Trick) => season switch {Season.Spring=>1.6,Season.Winter=>.4,_=>1},
+            (32, Pose.Special) => season switch {Season.Spring=>1.7,Season.Winter=>.3,_=>1},
+            (32, Pose.Treasure) => (Day ? 1.8 : 1)*(season==Season.Summer ? 1.2 : 1)*(Weather is Pose.Rain or Pose.Snow ? .1 : 1),
+            (33, Pose.Special) => (period==Period.Dawn ? 1.2 : period==Period.Dusk ? 1.3 : 1)*(season==Season.Autumn ? 1.2 : 1),
+            (33, Pose.Trick) => (season==Season.Summer ? 1.6 : 1)*(Weather==Pose.Rain ? .4 : 1),
+            (33, Pose.Skill) when Night => 1.6,
+            (34, Pose.Treasure) when Day => 1.6,
+            (34, Pose.Skill) when period==Period.Dusk => 1.3,
+            (35, Pose.Skill) when Day => 1.5,
+            (36, Pose.Special) => season switch {Season.Autumn=>2,Season.Spring=>.3,_=>.2},
+            (37, Pose.Special) => (period==Period.Dusk ? 1.6 : 1)*(season switch {Season.Autumn=>1.6,Season.Summer=>.4,_=>1}),
+            (37, Pose.Trick) when season==Season.Autumn => 1.8,
+            (39, Pose.Special) when Weather==Pose.Rain => 1.3,
+            (39, Pose.Trick) when Day => 1.3,
+            (40, Pose.Special) when season==Season.Autumn => 1.2,
+            (41, Pose.Skill) => (period==Period.Dawn ? 1.8 : 1)*(FestivalDay ? 1.8 : 1),
+            (41, Pose.Trick) when Day => 1.3,
+            (42, Pose.Treasure) when Day => 1.5,
+            (42, Pose.Skill) when season==Season.Winter => 1.4,
+            (43, Pose.Special) => season switch {Season.Summer=>1.5,Season.Winter=>.4,_=>1},
+            (43, Pose.Skill) => (period==Period.Dawn ? 1.4 : 1)*(season==Season.Summer ? 1.2 : 1)*(Weather==Pose.Rain ? 1.4 : 1),
+            (31 or 32, Pose.Encore) when season==Season.Spring => 1.6,
+            (36 or 37 or 40, Pose.Encore) when season==Season.Autumn => 1.7,
+            (41 or 42 or 43, Pose.Encore) when FestivalDay => 1.5,
+            (44, Pose.Skill) when Weather==Pose.Rain => 2,
+            (44, Pose.Trick) when season==Season.Winter => 1.7,
+            (45, Pose.Special) when Weather==Pose.Rain => 1.6,
+            (45, Pose.Treasure) => (Day ? 1.5 : 1)*(season==Season.Summer ? 1.4 : 1),
+            (48, Pose.Special) when period==Period.Dusk => 1.5,
+            (48, Pose.Skill) when Night => 1.5,
+            (49, Pose.Trick) => (season==Season.Winter ? 1.4 : 1)*(Night ? 1.3 : 1),
+            (52, Pose.Special) => (season==Season.Winter ? 1.5 : 1)*(Weather==Pose.Snow ? 1.5 : 1),
+            (53, Pose.Skill) when Night => 1.3,
+            (55, Pose.Trick) => Weather switch {Pose.Rain=>2.2, Pose.Snow=>.3, Pose.Sun when Day=>.4, _=>1},
+            (55, Pose.Special) => (Halloween ? 1.4 : 1)*(Night ? 1.3 : period==Period.Dusk ? 1.2 : 1),
+            (59, Pose.Special) when period==Period.Dusk => 1.3,
+            (60, Pose.Special) when Night => 1.6,
             _ => 1
         };
     }
 
-    static readonly Pose[] Actions = [Pose.Special, Pose.Trick, Pose.Treasure, Pose.Skill, Pose.Flourish];
+    static readonly Pose[] Actions = [Pose.Special, Pose.Trick, Pose.Treasure, Pose.Skill, Pose.Flourish, Pose.Encore];
+
+    public Pose PickGesture(int id, Random rng, Pose? previous)
+    {
+        // Avoid a second identical gesture. Seasonal gestures don't replace the
+        // ordinary pool, even during a run of the same weather.
+        int yawn = Quiet || id == 5 && Day || id == 11 && season == Season.Summer ? 6 : 2;
+        int hum = Quiet ? 0 : id is 14 or 15 or 16 or 17 or 24 ? 6 : 2;
+        bool cold = Weather == Pose.Snow || season == Season.Winter;
+        Span<(Pose pose,int weight)> options = [
+            (Pose.Yawn, yawn), (Pose.Stretch, period == Period.Dawn ? 5 : 3),
+            (Pose.Hum, hum), (Pose.Shiver, cold && id is not (4 or 11 or 30) ? 4 : 0),
+            (Pose.Fan, !cold && season == Season.Summer ? 5 : 0)
+        ];
+        int total = 0;
+        foreach (var (p,w) in options) if (p != previous) total += w;
+        int draw = rng.Next(total);
+        foreach (var (p,w) in options) if (p != previous && (draw -= w) < 0) return p;
+        throw new InvalidOperationException("Empty gesture pool");
+    }
     public Pose PickAction(int id, Random rng)
     {
         Pose? reaction = Reaction;
@@ -278,6 +366,22 @@ sealed class Climate
         check(c.Reaction == Pose.Snow && c.ActionWeight(3, Pose.Trick) == .2, "snow override survives season change");
         c.SetWeather("auto");
         check(c.Reaction != Pose.Snow && c.ActionWeight(4, Pose.Trick) > c.ActionWeight(4, Pose.Treasure), "automatic summer and Cirno");
+        c.SetWeather("rain");
+        check(c.FestivalDay && !c.GardenSeason && c.ActionWeight(43,Pose.Skill)>1.6 &&
+            c.ActionWeight(39,Pose.Special)==1.3 && c.ActionWeight(32,Pose.Treasure)<.25,"rain over the mountain");
+        c.Tick(new DateTime(2027,10,6,18,0,0),0);
+        check(c.GardenSeason && !c.FestivalDay && c.ActionWeight(36,Pose.Special)==2 &&
+            c.ActionWeight(37,Pose.Special)>2.5 && c.ActionWeight(33,Pose.Special)>1.5,"autumn dusk, harvest and photography");
+        c.SetWeather("auto");
+        c.SetWeather("rain");
+        check(c.ActionWeight(55,Pose.Trick)==2.2 && c.ActionWeight(44,Pose.Skill)==2 &&
+            c.ActionWeight(48,Pose.Special)==1.5,"umbrella, storm and bridge at dusk");
+        c.Tick(new DateTime(2027,1,12,12,0,0),0);
+        c.SetWeather("snow");
+        check(c.ActionWeight(52,Pose.Special)==2.25 && c.ActionWeight(55,Pose.Trick)==.3,"winter sun in the snow");
+        c.Tick(new DateTime(2027,10,31,23,0,0),0);
+        check(c.ActionWeight(55,Pose.Special)==0 && c.ActionWeight(52,Pose.Special)==0,"quiet Halloween night");
+        c.SetWeather("auto");
         double held = c.remaining;
         c.Tick(c.now.AddSeconds(1), 1);
         check(held is >= 480 and <= 1080 && c.remaining == held - 1, "weather held across frames");

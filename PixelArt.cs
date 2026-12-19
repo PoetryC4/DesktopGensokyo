@@ -60,18 +60,26 @@ static class PixelArt
         "...........................kkttt....",
     ];
 
-    public static Bitmap Paint(bool marisa, Pose pose, int frame) => new Cel(marisa, pose, frame).Bake();
+    public static Bitmap Paint(bool marisa, Pose pose, int frame) => pose switch
+    {
+        Pose.Sit when frame==0 => new Cel(marisa, Pose.Stand, 0).Bake(),
+        Pose.Walk => new Cel(marisa,pose,Stride.At(frame).Key,step:Stride.At(frame)).Bake(),
+        _ => new Cel(marisa,pose,frame).Bake()
+    };
     public static Bitmap Ride(bool brake) => new Cel(true, Pose.Cruise, brake ? 0 : 2, true).Bake();
+    public static Bitmap BareMarisa(int f) => new Cel(true, Pose.Trick, f, bare: true).Bake();
 
-    sealed class Cel(bool m, Pose p, int f, bool riding = false)
+    public static Bitmap Perform(bool marisa, Pose pose, Gesture key) => new Cel(marisa, pose, key.Wind, motion: key).Bake();
+
+    sealed class Cel(bool m, Pose p, int f, bool riding = false, Gesture? motion = null, Stride step = default, bool bare = false)
     {
         readonly char[,] pixels = new char[36, 44];
         bool Sit => p is Pose.Land or Pose.Rest or Pose.Nap or Pose.Look;
         bool Shock => p is Pose.Shock or Pose.Fall or Pose.Toss;
         bool Grab => p is Pose.Grab or Pose.Swing;
         bool Rush => p == Pose.Dash && f != 2;
-        int N => f - 1;
-        int X => p switch
+        int N => p == Pose.Sit ? f switch { 1 or 4 or 7 => -1, 3 or 8 => 1, _ => 0 } : f - 1;
+        int X => motion?.Lean ?? p switch
         {
             Pose.Dash => f == 2 ? -1 : 2,
             Pose.Swing => 2 * N,
@@ -80,6 +88,7 @@ static class PixelArt
             Pose.Wave => -1,
             Pose.Nap => 1,
             Pose.Recover => N,
+            Pose.Sit => f switch { 1 => 1, 2 or 9 => 2, 4 or 5 or 6 => -1, _ => 0 },
             _ => 0
         };
         int Y => p switch
@@ -93,11 +102,12 @@ static class PixelArt
             Pose.Hover => f == 1 ? 1 : 0,
             Pose.Dash => Rush ? 1 : 0,
             Pose.Treasure => 1,
+            Pose.Sit => f switch { 1 => 1, 2 => 3, 3 => 6, 5 or 6 or 9 or 13 => 7, 8 => 9, _ => 8 },
             _ => 0
         };
-        bool Turned => Quiet || p is Pose.Cruise or Pose.Walk or Pose.Dash or Pose.Approach;
-        int HeadY => Turned ? (Quiet || p == Pose.Walk ? (f == 1 ? 1 : 0) : f == 2 ? 1 : 0) : Y + (p == Pose.Look ? f : p == Pose.Nap ? 1 : m && p == Pose.Trick && f == 1 ? 2 : 0);
-        bool Blink => Quiet && f == 2 || p == Pose.Nap || p == Pose.Wave || p == Pose.Hover && f == 2 ||
+        bool Turned => Quiet || p is Pose.Cruise or Pose.Walk or Pose.Dash or Pose.Approach or Pose.Sit;
+        int HeadY => motion?.Nod ?? (p == Pose.Sit ? Y : p == Pose.Walk ? step.Dip : Turned ? (Quiet ? (f == 1 ? 1 : 0) : f == 2 ? 1 : 0) : Y + (p == Pose.Look ? f : p == Pose.Nap ? 1 : m && p == Pose.Trick && f == 1 ? 2 : 0));
+        bool Blink => p == Pose.Sit && f is 6 or 8 || Quiet && f == 2 || p == Pose.Nap || p == Pose.Wave || p == Pose.Hover && f == 2 ||
             p == Pose.Rest && f == 2 || p == Pose.Land && f == 1 || m && p == Pose.Special && f == 2;
 
         void Dot(int x, int y, char c)
@@ -130,19 +140,29 @@ static class PixelArt
         {
             if (Turned)
             {
-                // Move the cheek and bangs together, keeping both eyes on the face grid.
-                Art(x + 12, y + 13, m ? "ajJ" : "hhn", m ? "ajJ" : "hdn", m ? "ajp" : "nhp", m ? "jJp" : "nnp", m ? "Jop" : "Bop");
-                Art(x + 15, y + 13, "ssspddpss", "ssssppsss", "sssssssss", "sssssssss", "spsssssps");
+                // Open a continuous cheek between the side locks, then set both eyes
+                // one cell inside it. Keep the ribbon outside the far cheek.
+                Art(x + 12, y + 13,
+                    m ? "JpssspjjpssspaJ" : "rpssspddpsssprR",
+                    m ? "JpsssspjsssspaJ" : "rpsssspdssssprR",
+                    m ? "JsssssspsssssjJ" : "rsssssspsssssrR",
+                    m ? "JpsssssssssspjJ" : "rpssssssssssprR",
+                    m ? "JppssssssssppjJ" : "gppssssssssppgW",
+                    m ? "hhpsssssssspJh" : "BBpsssssssspBB",
+                    m ? "hhhoSppppSohh" : "BBBoSppppSoBB");
                 for (int i = 0; i < 2; i++)
                 {
-                    int u = x + 15 + i * 6;
-                    if (Blink) Art(u, y + 13, "Sss", "sss", "sss", i == 0 ? "snn" : "nns", "Spp");
-                    else if (m) Art(u, y + 13, "XXn", "wMX", "wfX", "Wjm", "pww");
-                    else Art(u, y + 13, "XXn", "whX", "wnX", "Wlh", "pww");
+                    int u = x + 14 + i * 6;
+                    if (p == Pose.Sit && f==12) Art(u,y+13,"pss","sss","sns","nsn","ppp");
+                    else if (Blink) Art(u, y + 13, "pss", "sss", "sss", i == 0 ? "snn" : "nns", i == 0 ? "pps" : "spp");
+                    else if (m) Art(u, y + 13, "XXn", "wMX", "wfX", "Wjm", i == 0 ? "pww" : "wwp");
+                    else Art(u, y + 13, "XXn", "whX", "wnX", "Wlh", i == 0 ? "pww" : "wwp");
                 }
+                if (p == Pose.Sit && f is 11 or 12) Art(x+18, y+17, "DD", "Ro");
                 return;
             }
-            if (Blink)
+            if (motion is { Mouth: true }) Art(x + 17, y + 17, "DD", "Ro");
+            if (Blink || motion is { Closed: true })
             {
                 Art(x + 13, y + 13, "Sss....ssS", "sss....sss", "nss....ssn", "snns..snns", "Spps..sppS");
             }
@@ -187,6 +207,11 @@ static class PixelArt
                 Row(5 + X, top + 16, "Wr");
                 Row(6 + X, top + 17, "g");
             }
+            // White stitched trim on the two loops, with a free tail on the windward side.
+            Art(8+X,top,"gWgW","Wrr","gR","WR","gC","Wr","gR","W");
+            Art(24+X,top,"WgWg",".rrW","..Rg","..RW","..Cg","..rW","..Rg","...W");
+            if (p is Pose.Cruise or Pose.Dash or Pose.Approach)
+                Art(1,top+9+N,"...rrRRrr","rRRRr..r","gRr","W");
             Eyes(X, top);
         }
 
@@ -220,8 +245,18 @@ static class PixelArt
                 Art(0, tail, "....JJjaaJ", "..JjaaAAj", "JjaajJJ", "JJJ");
             }
             Art(8 + X, a + 18, ".jaJ", "JAj", "hjJ", ".r", ".aj", "jJ");
+            // A loose braid woven in front of the darker back locks.
+            int braid = 8+X;
+            for(int i=0;i<3;i++)
+            {
+                Art(braid,a+16+i*2,"JjaJ","jAaaj",".jaJ");
+                if(p is Pose.Cruise or Pose.Dash or Pose.Approach) braid-=2;
+            }
+            Art(braid-1,a+22,"fFf.Ff",".fFFFf","..jaJ","..jJ","..J");
             Eyes(X, a);
-            Hat();
+            if (!bare) Hat();
+            else Art(8 + X, a + 3, "........JjJ", ".........jaJ", ".....JJJJjaJJJJ", "...JJjaaaaaaajjJJ",
+                "..JjaaaAAaaaaaaajJ", ".JjaauAaaaajaaAAajJ", ".jjaaAaaaajaaaAaajJ");
         }
 
         void Hat()
@@ -375,12 +410,17 @@ static class PixelArt
                     ".rCCCCCCCCr");
             }
         }
-        void Broom()
+        void Broom(int? height = null)
         {
-            int v = Y + (Shock ? 34 : 30) + N;
-            Art(0, v - 4, ".qqq", "..TLTTq", "qLbbLLTq", "..TTbbLT", "qLbbLLTT", "..TTbLLq", "qLLbLLT", ".TTLTT", ".Tqq");
+            int v = height ?? Y + (Shock ? 34 : 30) + N;
+            Bristles(v);
             Line(7, v, 34, v - 4, 'q'); Line(7, v + 1, 34, v - 3, 't');
-            Row(32, v - 4, "tbb"); Art(7, v - 2, "ff", "fmf", "fMf", "ff", "f");
+            Row(32,v-4,"Tbb");
+            Art(6,v-2,".Jq","qajq","qaJq","qajq",".Jq");
+        }
+        void Bristles(int v)
+        {
+            Art(0,v-4,".JJJ","..LTTJ","qTLbbTL","JLTbbTLq",".qbbLbTq","qTbbTLJq","JLbTLJJ",".qTJJ","qJJ");
         }
         void Hand(int u, int v)
         {
@@ -576,9 +616,7 @@ static class PixelArt
             Skirt(); Bodice();
             if (m && p != Pose.Stand)
             {
-                Art(0, 27, ".qqq", "..TLTTq", "qLbbLLTq", "..TTbbLT", "qLbbLLTT", "..TTbLLq", "qLLbLLT", ".TTLTT", ".Tqq");
-                Line(7, 31, 34, 28, 'q'); Line(7, 32, 34, 29, 't');
-                Art(7, 29, "ff", "fmf", "fMf", "ff", "f");
+                Broom(31);
             }
 
             if (m) WitchHead(); else ShrineHead();
@@ -615,13 +653,12 @@ static class PixelArt
         void Profile()
         {
             bool walk = p == Pose.Walk;
-            int bob = walk ? (f == 1 ? 0 : 1) : f == 2 ? 1 : 0;
+            int bob = walk ? step.Dip : f == 2 ? 1 : 0;
             if (walk)
             {
-                // Contact, passing foot, opposite contact. Both contacts touch the platform.
-                Foot(17, 31, 17 + 4 * N, f == 1 ? 38 : 40);
-                Foot(19, 31, 19 - 4 * N, 40);
-                if (f == 1) Art(13, 38, "gWg", "hhg", "BBn"); else Row(16 + 4 * N, 42, "nnn");
+                int stride = m ? step.Step : step.Step*3/4;
+                Foot(20,31,20-stride,40-step.FarLift);
+                Foot(16,31,16+stride,40-step.NearLift);
             }
             else if (m)
             {
@@ -648,6 +685,12 @@ static class PixelArt
                     "fFFFFFgGwwwwWWg", ".gWfffMWgWWWgf", "...gWgfffffWg", "......gWgWg");
                 Art(14, b - 5, "..gWggWWg", "..gwwwwwwg", "..fWgwRCg", ".fffMMMfg", "fMFFMffg", "fWWWWWWg");
                 if (!walk) Broom();
+                else
+                {
+                    Bristles(38);
+                    Line(6,38,24,25,'q'); Line(7,38,25,25,'t');
+                    Art(5,36,".qq","qaJq",".JaJ","..q");
+                }
             }
             else
             {
@@ -659,8 +702,8 @@ static class PixelArt
                     ".rRRRRRYYR", ".rRRRRRyr", "rRRRRRRRr", "rRRRRRRRr", "gWwwwwwwg");
             }
             if (m) WitchHead(); else ShrineHead();
-            int hand = walk ? 19 + N * 4 : m ? 23 : 24;
-            int h = (walk ? 28 : m ? 28 + N : 25 + N) + bob;
+            int hand = walk ? m ? 19 + N : 19 - step.Swing : m ? 23 : 24;
+            int h = (walk ? m ? 28-N : 28 : m ? 28 + N : 25 + N) + bob;
             if (!m)
             {
                 Art(hand - 4, h - 4, ".gWwwW", ".WwwwWg", "gWwwwWg", "gWwwwWg", "gWwwwwg", ".gWwwwg", ".gRRCg", "..ggg");
@@ -685,9 +728,205 @@ static class PixelArt
             if (p == Pose.Dash) { Row(0, 23, "www"); Row(1, 26, m ? "aa" : "RR"); Star(3, 36, m ? 'a' : 'R'); }
         }
 
+        // The standing figure keeps its original face grid. The skirt and
+        // shoes below are drawn for each change in weight, with soles at 43.
+        void FloorSeat()
+        {
+            if (f is 1 or 2)
+            {
+                if (f == 1)
+                {
+                    Foot(17,33,15,40); Foot(22,33,21,40);
+                    Skirt();
+                }
+                else
+                {
+                    Foot(20,33,16,40); Foot(25,32,23,40);
+                    if (m)
+                        Art(5,28,
+                            "........ffFFFFFff",
+                            "......ffMMfffWgffFff",
+                            ".....fMFFgWWwwwWgFFMf",
+                            "....fMFFgWwwwwwwwWgFMf",
+                            "...fMFFgWwwwwwwwWwwgFFf",
+                            "..fMFMFgGWwwwwwwWWwgFMFf",
+                            ".fFFMFFgWGWwwwwwGWgMFFMFf",
+                            "fMMFFFMFgWGWGWGWggFMFFFFf",
+                            "gWffMFFFFgMMMMMMMfffffWg",
+                            ".gWWfffffFFFFffffWgWgWg",
+                            "...gWgWWgfffgWgWgg",
+                            "......ggWgWgg");
+                    else
+                        Art(5,28,
+                            ".........rCCRrrr",
+                            ".......rRRCCRCCrrr",
+                            "......DRRRCCRRRCCRr",
+                            ".....DrRRRCRRRRRCRRCr",
+                            "....DRCRRCRRRCRRRRCRCr",
+                            "...DRRCRRCRRRCRRRCCCRCD",
+                            "..DRRCRRCCRRRCRRCCRCCrD",
+                            ".DRRCRRRCCRRCRRRCCRrrDg",
+                            "DCRRCCRRCRRCCRRCCCrrDg",
+                            "gWCCCCrrCCCRCCrrrDWg",
+                            ".ggWgWgDrrrDDgWgWg",
+                            ".......gWgWgWg");
+                }
+                Bodice();
+                if (m) WitchHead(); else ShrineHead();
+                Arm(-1, f==1 ? 12 : 10, f==1 ? 30 : 32);
+                Arm(1, f==1 ? 25 : 27, 29);
+                return;
+            }
+
+            Bodice();
+            if (m) WitchHead(); else ShrineHead();
+            if (f==8) Art(15+X,Y+(m?18:16), "nn....nn", "pp....pp");
+            if (m) WitchLap(); else ShrineLap();
+            if (f==9 && m) Art(17,30,"RrrR","CCRC","fwWf");
+
+            // One palm braces on the ground. Before rising the feet draw
+            // nearer the hips and the opposite hand presses the forward knee.
+            if (f is 3 or 9)
+            {
+                SeatArm(-1,f==3?8:9,36,6,42);
+                SeatArm(1,26,34,24,36);
+            }
+            else if (f>=10)
+            {
+                SeatArm(-1,12,35,f==12?16:14,35);
+                SeatArm(1,26,34,f is 10 or 11?26:22, f==13?30:32);
+            }
+            else if (m)
+            {
+                SeatArm(-1,12,35,f==7?18:15,35);
+                SeatArm(1,24,34,f==7?21:23,35);
+                if (f==7) Art(18,27,".o.","SoS");
+            }
+            else
+            {
+                SeatArm(1,25,34,23,35);
+                SeatArm(-1,12,35,f==7?21:18,f==7?33:36);
+            }
+        }
+
+        void SeatArm(int side,int elbowX,int elbowY,int x,int y)
+        {
+            int a=(side<0 ? 13 : 22)+X,b=Y+(m?24:22);
+            bool brace=y==42;
+            // Sleeves get their own elbow bend. Hands and cuffs are painted
+            // after the skirt so they rest on its folds.
+            for(int j=-2;j<=2;j++)
+            {
+                char ink=j==-2||j==2?'g':j==1?'W':'w';
+                Line(a+j,b+1,elbowX+j,elbowY,ink);
+                int dx=brace?j:0,dy=brace?0:j;
+                Line(elbowX+dx,elbowY+dy,x+dx,y+dy,ink);
+            }
+            if(m)
+            {
+                Art(a-2,b-1,".gWg.","gWwwg","gWwwW",".WwWg");
+                Art(elbowX-2,elbowY-2,".Www.","WwwwW","gWwwW",".gWg");
+            }
+            else
+            {
+                Art(a-2,b-1,".oSp.",".pso.","gRrRg","gWwwW");
+                if (brace)
+                    Art(elbowX-4,elbowY-2,
+                        "...gWwwW","..gWwwwW","..gwwwwWg",".gWwwwwWg","gWwwwwWg",
+                        "gWwwwWWg","gRCRRrg",".gWgWg");
+                else if(side<0)
+                    Art(elbowX-4,elbowY-2,
+                        "..gWwwW","..WwwwwW",".gWwwwwWg","gWwwwwWWg","gWwwwWWg",
+                        ".gRCRRrg","..gWgWg");
+                else
+                    Art(elbowX-2,elbowY-2,
+                        "WWwwWg","WwwwwWg","gWwwwWg","gWwwWWg",".gRRrg","..gWg");
+            }
+            if(brace)
+                Art(x-2,y-1,".ops.",".pssp","opspo");
+            else
+                Art(x-1,y-1,".op.","pssp",".Spo");
+        }
+
+        void ShrineLap()
+        {
+            bool tucked=f is 3 or 9;
+            // Soft red folds spill to the left as both knees swing right.
+            Art(3,tucked?31:33,
+                "..........rCCrrr..rrr",
+                "........rRCCRRCrrRRCrDr",
+                "......DrRRCRRRRCRRRCCrD",
+                ".....DCRRCRRRCRRRRRRCCrD",
+                "...DrCRRCRRRCRRRRCCRCRrD",
+                "..DRRRCRRRRCRRRCCRRCCrDg",
+                ".DCRRCRRRCCRCRRRRRCCrDg",
+                "DRCRRCRRCCRRRCCCCrrDgWg",
+                "gDCCRRRRCCCCCrrrDgWgWg",
+                ".gWgCCrrrCrrrDgWgWgg",
+                "....gWgWgWgWgWg");
+            // Two low-heeled shoes. The cuff turns with the ankle.
+            if (tucked)
+            {
+                Art(23,37,"..opsgWg","..SpoWdh","..ogWhnh","...gWnnhn","....BBnnB");
+                Art(17,38,".opssg",".SpssWg","..gWWdh","..ghdhh",".nhhhhn",".BBnnBB");
+            }
+            else
+            {
+                Art(24,36,
+                    "..pssgWhn","...psWdlhn","....gWhnhB",".....gnnhB","......BnB");
+                int dy=f==7?-2:0;
+                Art(19,38+dy,
+                    "....opssgWg","...SpsssWdh","..ossssgWhn","..opsWgnhlh",
+                    "...ogWdnhhn",".....BBnnBB");
+            }
+        }
+
+        void WitchLap()
+        {
+            bool tucked=f is 3 or 9;
+            // A dark skirt pools behind the split white apron. Marisa sits
+            // with her boots apart, heels down and one toe tapping.
+            Art(3,tucked?31:33,
+                "..........fFFFFFff",
+                "........ffMMffffFMff",
+                ".....ffMMMggWWwwwgMFFff",
+                "....fMFFMgWwwwwwwwgFMFMf",
+                "...fMFFMgWwwwwwwwwwgFMFFf",
+                "..fMFFMgWWwwwwwwwwwWgMMFFf",
+                ".fMFFFMgWGWwwwwwwwWWgFFFMFf",
+                "fFFMFFFMgWGWGWGWGWGgFMFFFFFf",
+                "gfffFMFFFFmmmmmmmmMFFFFMffWg",
+                ".gWgfffffMMFFFFFMMfffffWgWg",
+                "....gWgWgWgWgWgWgWgWgWg");
+            if(tucked)
+            {
+                Art(22,37,".opssg",".SpssWg","..gWWMF","..gMMmF",".fMqaMMf",".fMFFFFf","..fffff");
+                Art(10,38,"...gsso","..gWWsp",".fMmMWg","fMMaqFg","fMFFFFf",".fffff");
+            }
+            else
+            {
+                Art(7,37,
+                    ".......ops","....ggWssp","..ffMWssp",".fMqaGWpo","fMmmMFGg",
+                    "fMFFFff",".fffff");
+                if(f==7)
+                    Art(22,34,"......fff",".....fMmMf","....gWqaMF","...pgWFFFf","..ssWgfff",".ossWg",".Sopg");
+                else
+                    Art(21,37,".spoo",".ssWggg","..psWMMff","..osGWaqMf","...gGFMmmMf",
+                        "....ffFFFMf",".....fffff");
+            }
+        }
+
         public Bitmap Bake()
         {
-            if (Quiet) Still();
+            if (motion is Gesture g)
+            {
+                Foot(15, 31, 15, 40); Foot(20, 31, 20, 40);
+                Skirt(); Bodice();
+                if (m) WitchHead(); else ShrineHead();
+                Arm(-1, g.L, g.Ly); Arm(1, g.R, g.Ry);
+            }
+            else if (p == Pose.Sit) FloorSeat();
+            else if (Quiet) Still();
             else if (p is Pose.Walk or Pose.Cruise or Pose.Approach or Pose.Dash) Profile();
             else if (!m && p == Pose.Hover) ShrineIdle();
             else

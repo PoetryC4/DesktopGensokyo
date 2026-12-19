@@ -4,7 +4,7 @@ sealed partial class Colony
     void Resume()
     {
         preview = null;
-        stories.Cancel();
+        stories.Cancel(); CancelVisit();
         request = null;
     }
     void Automatic()
@@ -13,13 +13,14 @@ sealed partial class Colony
         fixedCast = null;
         arrival = now;
         target = RollCrowd();
-        invited = -1;
+        invited = -1; promised=null;
     }
-    string Group(int[] ids, bool pin = false)
+    string Group(int[] ids, bool pin = false, Teatime? chat=null)
     {
         if (ids.Length > limit) return $"当前上限 {limit}，请先输入 limit {ids.Length}";
         if (pets.Any(p => p.Held)) return "请先松开手中的角色";
         Automatic();
+        requestedChat=chat;
         if (pin) fixedCast = ids;
         else request = ids;
         foreach (var p in Active.Where(p => ids.Contains(p.Id)))
@@ -41,29 +42,44 @@ sealed partial class Colony
     {
         var tokens = input.Trim().ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
         string arg = tokens.ElementAtOrDefault(1) ?? "";
+        if (tokens.Length > 0 && Stories.Groups.TryGetValue(tokens[0], out var members)) return Group(members);
         switch (tokens.FirstOrDefault())
         {
             case "help": case "帮助": return """
                 cast  名单    summon 琪露诺  点名    next  换一位    status  状态
                 mode quiet / normal / lively    limit 1–6    auto  恢复随机
                 weather auto / sun / rain / snow / breeze    切换天气
-                link  双人列表    link 魔理沙 小恶魔  追书    tea  追方糖
+                site 蕾米  红魔馆    site guest  邀客    site  目录与场景开关
+                link  剧目列表    link 灵梦 紫  任意两人搭戏    tea  方糖塔
+                manor  红魔馆全席    medical  永远亭诊疗所    feast  宴会蹭饭
+                supper  夜雀食堂    orchestra  白玉楼公演    library  防盗警报
+                game  永远亭日常    arcade  裁判席    staff  五人休息室
                 concert  骚灵三重奏    family  八云一家
                 market  萤火夜市    clinic  兔子工坊    link 辉夜 妹红  永夜追月
+                bookclub  魔法使读书会    breaktime  从者劳模茶会
+                harvest  秋收    misfortune  厄运    mountain  妖怪山    moriya  守矢一家
+                garden  花园    press  取材    rivals  神社    repair  修理    patrol  巡逻    festival  山祭
+                peach  天人赴宴    toast  鬼族碰杯    scare  吓人小队    pets  宠物集合    palace  地灵殿
+                bridge  地底桥梁    thunder  雷雨    sunrise  日出    sutra  命莲寺早课    treasurehunt  寻宝
                 move  短飞    walk  散步    rest  小憩    fly  起飞    recall  召回
                 solo / duo  固定阵容    lines  碰撞线    hide / show  隐藏或恢复
-                act special / trick / treasure / skill / flourish / dash  演一次
+                act special / trick / treasure / skill / flourish / encore / dash  演一次
+                chat 灵梦 魔理沙  并肩闲聊    chat  名单    chat on / mute / off
+                sit  全员坐下    sit 灵梦  一人先坐    pose Sit  循环    pose auto  恢复
+                act yawn / stretch / hum / shiver / fan  微动作
                 act special idle  按待机节奏演 2～3 轮
                 speed 4–16  帧率    pose  列表    pose auto  停止预览
                 exit  退出桌宠    Esc  收起调试台
                 """;
+            case "chat": case "闲聊": return ChatCommand(tokens);
+            case "site": case "场景": return PlaceCommand(arg);
             case "cast":
             case "名单":
                 return string.Join("\n", Roster.Ids.Select(i => $"{Roster.Names[i]}  {Roster.Keys[i]}   {Acts.Name(i, Pose.Special)} · {Acts.Name(i, Pose.Skill)}"));
             case "status":
             case "状态":
-                return $"{clock.Fps} fps · {(timer.Enabled ? "运行" : "隐藏")} · 同屏 {pets.Count}/{limit} · {(fixedCast == null ? "随机来访" : "固定阵容")} {stories.Name}\n{climate.Status}\n" +
-                    string.Join("\n", pets.Select(p => $"{Roster.Names[p.Id]}  {(p.Leaving ? p.F.State : preview ?? p.F.State)} · {Roster.Title(p.Id, p.Leaving ? p.F.State : preview ?? p.F.State)}  ({p.B.X:0}, {p.B.Y:0})" +
+                return $"{clock.Fps} fps · {(timer.Enabled ? "运行" : "隐藏")} · 同屏 {pets.Count}/{limit} · {(fixedCast == null ? "随机来访" : "固定阵容")} {stories.Name}{ChatStatus}\n{climate.Status}\n{PlaceStatus()}\n" +
+                    string.Join("\n", pets.Select(p => $"{Roster.Names[p.Id]}  {(p.Leaving ? p.F.State : preview ?? p.F.DisplayPose)} · {Roster.Title(p.Id, p.Leaving ? p.F.State : preview ?? p.F.DisplayPose)}  ({p.B.X:0}, {p.B.Y:0})" +
                         (fixedCast == null && !p.Leaving ? $"  余 {Math.Max(0, p.Remaining):0} 秒" : "")));
             case "mode":
                 return arg switch
@@ -88,7 +104,7 @@ sealed partial class Colony
             case "next":
             case "summon":
             case "召唤":
-                int id = tokens[0] == "next" ? climate.Pick(Roster.Ids.Where(i => pets.All(p => p.Id != i)), rng) : Roster.Find(arg);
+                int id = tokens[0] == "next" ? climate.Pick(Roster.Ids.Where(i => pets.All(p => p.Id != i)), rng, LocalAttraction) : Roster.Find(arg);
                 if (id < 0) return "输入 cast 查看名单，例如 summon 琪露诺";
                 if (pets.Any(p => p.Id == id && !p.Leaving)) return Roster.Names[id] + " 已经在场";
                 Automatic();
@@ -97,14 +113,10 @@ sealed partial class Colony
             case "auto": Automatic(); return "恢复随机来访";
             case "solo": return Group([0], true);
             case "duo": return Group([0, 1], true);
-            case "concert": return Group([15, 16, 17]);
-            case "family": return Group([12, 20, 21]);
-            case "market": return Group([24, 23, 22]);
-            case "clinic": return Group([26, 27, 28]);
-            case "tea": return Group([8, 9, 10]);
+
             case "link":
                 int a = Roster.Find(arg), b = Roster.Find(tokens.ElementAtOrDefault(2) ?? "");
-                return Stories.Has(a, b) ? Group([a, b]) : "用法 link 大妖精 琪露诺\n" + Stories.List;
+                return a>=0 && b>=0 && a!=b ? Group(Chase.PairFor(a,b).Ids) : "用法 link 大妖精 琪露诺\n" + Stories.List;
             case "move": Resume(); foreach (var p in Active) p.Cruise(); return "短距离侧飞";
             case "walk":
             case "rest":
@@ -127,16 +139,28 @@ sealed partial class Colony
             case "hide":
             case "show":
                 bool visible = tokens[0] == "show";
+                if (!visible) { stories.Cancel(); visit?.Stop(); visit=null; Site?.Window.Hide(); }
                 guide.Hide(); timer.Enabled = visible; last = watch.Elapsed.TotalSeconds;
                 foreach (var p in pets) p.Visible = visible;
+                if(visible)RefreshSite();
                 return visible ? "已恢复" : "已隐藏，输入 show 恢复";
             case "speed":
                 if (!int.TryParse(arg, out int fps) || fps < 4 || fps > 16) return "用法 speed 4–16，默认 10";
                 clock.Fps = fps; return $"显示节拍 {fps} fps";
-            case "act":
-                if (!Enum.TryParse<Pose>(arg, true, out var action) || !Flight.CanPerform(action)) return "act special / trick / dash / treasure / skill / flourish / rain / snow / sun / breeze";
+            case "sit": case "坐下":
+                if(arg=="")return Execute("act sit");
+                int who=Roster.Find(arg);
+                if(who<0)return "用法 sit 灵梦";
+                var sitter=Active.FirstOrDefault(p=>p.Id==who);
+                if(sitter==null)return Roster.Names[who]+" 现在不在场或正在被拖动";
                 Resume();
-                bool fromIdle = action != Pose.Dash && tokens.ElementAtOrDefault(2) == "idle";
+                sitter.Perform(Pose.Sit);
+                return Roster.Names[who]+" 先坐下休息";
+            case "act":
+                if (!Enum.TryParse<Pose>(arg, true, out var action) || !Flight.CanPerform(action))
+                    return "act " + string.Join(" / ", Animations.Poses.Where(Flight.CanPerform).Select(p => p.ToString().ToLowerInvariant()));
+                Resume();
+                bool fromIdle = action is not (Pose.Dash or Pose.Sit) && tokens.ElementAtOrDefault(2) == "idle";
                 foreach (var p in Active) p.Perform(action, fromIdle);
                 return (fromIdle ? "待机演出 2～3 轮　" : "表演 ") + string.Join("　", Active.Select(p => Roster.Title(p.Id, action)));
             case "pose":

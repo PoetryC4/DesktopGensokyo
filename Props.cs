@@ -3,11 +3,25 @@ static class Props
 {
     static readonly Dictionary<(Accent, int, bool), Bitmap> frames = new();
     static IEnumerable<Accent> All => Enum.GetValues<Accent>().Where(a => a != Accent.None);
+    // Most trails loop in three beats. Hand-offs and expressions have their
+    // own exposure lengths, shared by export, playback and offline preview.
+    internal static int Count(Accent a) => a switch
+    {
+        Accent.Notes or Accent.Fluster or Accent.TeaTray => 8,
+        Accent.Stow or Accent.Fetch or Accent.Retrieve => 9,
+        Accent.Smile => 10,
+        Accent.HandBack => 12,
+        Accent.Sip => 14,
+        Accent.Seal => 16,
+        Accent.Leaves or Accent.BatThought or Accent.ButterflyThought or Accent.PotionThought => 6,
+        Accent.Sigh => 7,
+        _ => 3
+    };
     static string FileName(Accent a, int f) => Path.Combine("Sprites", "Ensemble", a.ToString(), $"{f:00}.png");
     internal static readonly Stage Canvas = new(176, 132, 104, 110, "000", "012");
     public static void Export()
     {
-        foreach (var a in All) for (int f = 0; f < 3; f++)
+        foreach (var a in All) for (int f = 0; f < Count(a); f++)
         {
             string file = FileName(a, f);
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
@@ -17,7 +31,7 @@ static class Props
     }
     public static void Load()
     {
-        foreach (var a in All) for (int f = 0; f < 3; f++)
+        foreach (var a in All) for (int f = 0; f < Count(a); f++)
         {
             string file = Path.Combine(AppContext.BaseDirectory, FileName(a, f));
             using var source = new Bitmap(file);
@@ -30,13 +44,13 @@ static class Props
     }
     public static Drawing Apply(Drawing drawing, Accent a, double age, bool flip)
     {
-        var image = frames[(a, (int)(age * 10 + 1e-7) % 3, flip)];
+        var image = frames[(a, (int)(age * 10 + 1e-7) % Count(a), flip)];
         return drawing with { Overlay = image, Anchor = Canvas.Anchor(flip) };
     }
     public static object Preview() => new
     {
         canvas = Canvas,
-        frames = All.ToDictionary(a => a.ToString(), a => Enumerable.Range(0, 3).Select(f =>
+        frames = All.ToDictionary(a => a.ToString(), a => Enumerable.Range(0, Count(a)).Select(f =>
             "data:image/png;base64," + Convert.ToBase64String(File.ReadAllBytes(FileName(a, f)))))
     };
 }
@@ -63,7 +77,7 @@ static partial class StageArt
             switch (a)
             {
                 case Accent.Book:
-                    Stamp(5, 4 + f % 2, ".dddddddddd", "drRRRRRRRrd", "drRgggggRrd", "drRgRwgRgRd", "drRgggggRrd", "drRRRRRRRrd", "drrrrrrrrrd", "dsswwwwwwsd", ".dddddddddd");
+                    Grimoire(10, 8 + f % 2);
                     Stamp(-27 - drift, -9 + f, ".swww", "wwww.", ".ws..");
                     break;
                 case Accent.Wind:
@@ -93,6 +107,8 @@ static partial class StageArt
                 case Accent.Alarm:
                     Stamp(13, -28 + (f == 1 ? 2 : 0), ".rrrr.", "rggggr", "rggggr", ".rggr.", ".rggr.", ".rggr.", "..rr..", "......", ".rggr.", "..rr..");
                     Line(20, -19, 23 + f, -23, Gold); Line(21, -16, 25, -17, White); break;
+                default:
+                    EnsembleProp(a); break;
             }
         }
     }

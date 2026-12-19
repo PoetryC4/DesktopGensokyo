@@ -21,6 +21,34 @@ static partial class StageArt
         Pair(2, 140, 128, 70, "000011112222", "00011112222-");
         Pair(4, 160, 148, 80, "000111222222", "000011122---");
         Pair(8, 148, 140, 74, "000011222222", "0000111222--");
+        foreach(int id in new[]{3,5,6,7,10})
+        {
+            int[] lift = id switch
+            {
+                3 => [22,16,10,4,-4,-8,-6,-4,-2,0,0,0],
+                5 => [-36,-28,-18,-8,-2,4,2,0,0,0,0,0],
+                6 => [12,6,-2,-8,-12,-6,0,4,2,0,0,0],
+                7 => [8,6,4,2,0,-2,-4,-2,0,0,0,0],
+                _ => [-24,-16,-8,0,6,2,-4,-2,0,0,0,0]
+            };
+            Pair(id,192,176,96,"000111222222","00000011122-",inY:lift,outY:lift.Reverse().ToArray());
+        }
+        foreach (int id in Roster.Ids) foreach (var action in Animations.Solos)
+        {
+            bool four = id == 10 && action == Pose.Special;
+            string keys = four ? QuartetBody : id < 11 ? GrandScarletBody(id, action)
+                : id < 22 ? GrandSpringBody(id, action) : id<31 ? GrandNightBody(id, action)
+                : id < 44 ? GrandMountainBody(id,action) : GrandLotusBody(id,action);
+            string body = Animations.Hold(keys), light = Animations.Hold(Stage.Indices);
+            Tracks[(id, action)] = four ? new(320, 272, 160, 200, body, light)
+                : new(304, 224, 152, 156, body, light);
+        }
+        foreach(int id in Roster.Ids)
+        {
+            string beats = Animations.Sequence(id, Pose.Encore);
+            // The final neutral pose has no light. Each preceding cel advances its own drawing.
+            Tracks[(id,Pose.Encore)] = new Stage(224,176,112,132,beats,beats[..^2]+"--");
+        }
         for (int id = 11; id <= 21; id++)
         {
             int[]? inY = id switch
@@ -40,9 +68,61 @@ static partial class StageArt
             };
             Pair(id,192,176,96,"000011222222","00000112222-",inX,inY,
                 inX?.Reverse().Select(x => -x).ToArray(), inY?.Reverse().ToArray());
-            var solo = Track(208,184,104,136,"00111222",3,2,2,2,2,2,2,3);
-            // Keep Youmu's full silhouette on the first and last holds.
-            Tracks[(id,Pose.Special)] = id == 18 ? solo with { Light = "0" + solo.Light[1..^2] + "77" } : solo;
+
+        }
+        for(int id=44;id<=60;id++)
+        {
+            // A cloud ride, a suspended barrel, a cat cart or a ship all have
+            // different momentum. The last hold lands exactly on the idle cel.
+            int[]? dx=id switch {
+                44 or 45=>[-74,-60,-46,-32,-18,-6,2,4,0,0,0,0],
+                47=>[-48,-30,-10,8,18,20,14,8,2,0,0,0],
+                49=>[-68,-62,-50,-40,-32,-18,-6,0,0,0,0,0],
+                51 or 59=>[-124,-92,-64,-34,-10,6,12,8,4,0,0,0],
+                53=>[24,30,22,10,-26,-12,-6,0,0,0,0,0],
+                54 or 57=>[-64,-54,-44,-34,-24,-16,-10,-6,-2,0,0,0],
+                55=>[-28,-14,6,16,20,14,6,-4,-6,-2,0,0],
+                60=>[0,18,26,8,-14,-22,-12,-4,0,0,0,0],
+                _=>null
+            };
+            int[] dy=id switch {
+                44 or 55=>[-62,-56,-50,-44,-36,-28,-20,-12,-6,-2,0,0],
+                45 or 49=>[-32,-20,-6,4,-6,-14,-8,-2,4,0,0,0],
+                46=>[-90,-72,-48,-18,6,-8,-16,-10,0,4,0,0],
+                47=>[-28,-12,-2,0,-6,-8,-4,0,0,0,0,0],
+                48 or 54 or 58=>[38,32,22,12,2,-6,-8,-4,-2,0,0,0],
+                50 or 53=>[4,-4,-12,-18,-22,-18,-12,-6,-2,0,0,0],
+                51 or 57=>[0,-4,-6,-4,0,4,6,2,-4,-2,0,0],
+                52=>[-82,-60,-40,-18,2,6,2,-6,-4,0,0,0],
+                56 or 59=>[12,4,-8,-18,-24,-24,-18,-12,-6,-2,0,0],
+                _=>[-46,-38,-28,-18,-12,-8,-6,-2,0,0,0,0]
+            };
+            Pair(id,232,192,116,"000111222222","00000011122-",dx,dy,
+                dx?.Reverse().Select(x=>-x).ToArray(),dy.Reverse().ToArray());
+        }
+        for(int id=31;id<=43;id++)
+        {
+            int[]? dx=id switch {
+                33=>[-136,-104,-72,-40,-16,4,10,4,0,0,0,0],
+                34=>[-68,-58,-48,-38,-28,-18,-10,-4,0,0,0,0],
+                36 or 38=>[-32,-14,2,16,20,12,4,0,-2,0,0,0],
+                39 or 40=>[-76,-60,-44,-32,-20,-10,-4,0,0,0,0,0],
+                43=>[-60,-50,-40,-30,-22,-16,-10,-4,0,0,0,0],
+                _=>null
+            };
+            int[] dy=id switch {
+                31 or 32 or 37 => [34,26,16,6,-2,-6,-4,-2,0,0,0,0],
+                33 => [-22,-14,-8,-2,4,2,0,0,0,0,0,0],
+                34 => [0,4,6,6,4,2,-2,-2,0,0,0,0],
+                35 or 42 => [-56,-40,-24,-8,8,6,0,-2,0,0,0,0],
+                36 => [-52,-46,-38,-32,-26,-18,-12,-4,0,0,0,0],
+                38 or 41 => [26,18,8,-4,-14,-16,-10,-4,0,0,0,0],
+                39 => [32,14,-4,-18,-24,-14,-8,-2,4,0,0,0],
+                40 => [4,-8,-16,-20,-18,-8,2,4,0,0,0,0],
+                _ => [0,-22,-32,-24,0,-10,-14,-8,0,-4,0,0]
+            };
+            Pair(id,216,184,108,"000111222222","00000011122-",dx,dy,
+                dx?.Reverse().Select(x=>-x).ToArray(),dy.Reverse().ToArray());
         }
         for(int id=22;id<=30;id++)
         {
@@ -62,7 +142,7 @@ static partial class StageArt
             };
             Pair(id,192,176,96,"000011222222","00000112222-",dx,dy,
                 dx?.Reverse().Select(v=>-v).ToArray(),dy?.Reverse().ToArray());
-            Tracks[(id,Pose.Special)] = Track(224,192,112,140,"00111222",3,2,2,2,2,2,2,3);
+
         }
     }
 
@@ -76,6 +156,8 @@ static partial class StageArt
         if (id == 1) return PixelArt.Ride(phase == 1);
         var ink = new Ink(new Stage(72, 88, 36, 88, "", ""), frame);
         if (id == 9) ink.Bat(enter ? phase == 0 : phase == 1);
+        else if (id >= 44 && phase == 0) ink.LotusToken(id,0,0,frame);
+        else if (id >= 31 && phase == 0) ink.JourneyToken(id,0,0);
         else if (id >= 22 && phase == 0) ink.NightToken(id, 0, 0);
         else if (id >= 11 && phase == 0) ink.SpringToken(id, 0, 0);
         else if (phase == 0) ink.Emblem(id, enter);
@@ -195,6 +277,11 @@ static partial class StageArt
                     Stamp(-5, -2, ".RR....RR.", ".gw....gw.", ".rg....rg.", "..........", "...w..w...");
                     Stamp(2, -9, ".rr..rr", "rRRrrRr", "rrrgRrr", ".rr..rr");
                     break;
+                case 3: Daisy(0,0,7); break;
+                case 5: LotusBud(0,0,8); break;
+                case 6: Spellbook(0,0,Red); break;
+                case 7: Spellbook(0,3,Plum); Crescent(0,-7,6); break;
+                case 10: Gem(0,0,10,Rose); Arc(0,0,12,12,10,350,Cyan,15); break;
                 case 4:
                     Snowflake(0, 0, 10); Gem(0, 0, 4, Blue); break;
                 case 8:
@@ -218,9 +305,13 @@ static partial class StageArt
                 int color = id switch
                 {
                     0 => (u + v + 44) % 7 < 2 ? Gold : enter ? Silk : Red,
+                    3 or 5 or 6 or 7 or 10 when (u+v+44)%5==0 => White,
+                    3 or 5 or 6 or 7 or 10 when v > (enter ? 3 : -5) => EntryHue(id),
                     4 => (u - v + 44) % 13 < 3 ? White : (u + v + 44) % 11 < 4 ? Ice : Cyan,
                     8 => (v + 22) % 4 == 1 ? Ice : (v + 22) % 4 == 2 ? Blue : 0x889bda,
                     >= 11 when (u + 2*v + 66) % 6 == 0 => White,
+                    >= 44 when v > (enter ? 1 : -6) => LotusHue(id),
+                    >= 31 when v > (enter ? 1 : -6) => JourneyInk(id),
                     >= 22 when v > (enter ? 1 : -6) => NightColor(id),
                     >= 11 when v > (enter ? 1 : -6) => SpringColor(id),
                     _ => normal
@@ -245,6 +336,7 @@ static partial class StageArt
                 case 2: Nightfall(enter); break;
                 case 4: Glacier(enter); break;
                 case 8: Seconds(enter); break;
+                case 3 or 5 or 6 or 7 or 10: ScarletVisit(id,enter); break;
             }
         }
         void Comet(bool enter)

@@ -14,6 +14,8 @@ static class Checks
         {
             Climate.Check(Check);
             ArrivalChecks(Check);
+            PlaceChecks(Check);
+            FaceChecks(Check);
             StageChecks(Check);
             ChaseChecks(Check);
             StoryChecks(Check);
@@ -82,7 +84,7 @@ static class Checks
                 }
                 Check(measured >= 2, "linear cruise " + k + " frames=" + measured);
                 actor.Spawn(area);
-                foreach (var expected in new[] { Pose.Special, Pose.Trick, Pose.Dash, Pose.Treasure, Pose.Skill, Pose.Flourish, Pose.Special })
+                foreach (var expected in new[] { Pose.Special, Pose.Trick, Pose.Dash, Pose.Treasure, Pose.Skill, Pose.Flourish, Pose.Encore, Pose.Special })
                 {
                     actor.Hold(false); actor.Release(true);
                     Check(actor.State == expected, "tap " + k + " " + expected);
@@ -223,7 +225,9 @@ static class Checks
                 for (int i = 0; i < count; i++)
                     if (Sprites.Frame(k, pose, i, false).Size != new Size(72, 88)) throw new Exception("cel size");
             }
-            Check(Animations.Poses.Count() == 31 && Roster.Count == 31 && totalCels == 2887, "2887 cels");
+            Check(Animations.Poses.Count() == 38 && Roster.Count == 61 && totalCels == 9947, "9947 cels");
+            SittingChecks(area,floor,Check);
+            GestureChecks(area, floor, Check);
             SpringChecks(Check);
             CostumeChecks(Check);
             foreach (var k in Roster.Ids)
@@ -232,7 +236,7 @@ static class Checks
                 visitor.Spawn(area); visitor.Arrive();
                 visitor.Tick([floor], area, Animations.Duration(Pose.Arrive), false);
                 Check(visitor.State == Pose.Idle, "arrival to idle " + Roster.Keys[k]);
-                foreach (Pose act in new[] { Pose.Special, Pose.Trick, Pose.Skill, Pose.Flourish, Pose.Treasure, Pose.Rain, Pose.Snow, Pose.Sun, Pose.Breeze })
+                foreach (Pose act in Animations.Poses.Where(p=>Flight.CanPerform(p) && p!=Pose.Dash))
                 {
                     visitor.Perform(act, area);
                     visitor.Tick([floor], area, Animations.Duration(act) + .02, false);
@@ -246,7 +250,8 @@ static class Checks
             foreach (var key in Animations.Poses)
             {
                 var clip = Animations.Info(key);
-                Check(clip.Beats.All(b => b is >= '0' and <= '2') && clip.Beats.Distinct().Count() == 3, "exposure " + key);
+                int count = key switch { Pose.Sit=>10, Pose.Encore=>9, Pose.Walk=>8, _ when Gestures.Uses(key)=>6, _=>3 };
+                Check(clip.Beats.All(b => b >= '0' && b < '0'+count) && clip.Beats.Distinct().Count()==count, "exposure " + key);
             }
             var world = new Colony();
             try
@@ -254,6 +259,8 @@ static class Checks
                 Check(world.Execute("status").Contains("/6") && world.Execute("limit 7") == "limit 1–6" &&
                     world.Execute("limit 8") == "limit 1–6" && world.Execute("limit 6").Contains("3～6"), "default and hard cap six");
                 Check(Roster.Find("橙")==12 && Roster.Find("蓝")==20 && Roster.Find("紫")==21 &&
+                    Roster.Find("阿燐")==51 && Roster.Find("阿空")==52 && Roster.Find("恋恋")==53 &&
+                    Roster.Find("云山")==56 && Roster.Find("白莲")==59 &&
                     Roster.Ids.All(k => Roster.Find(Roster.Keys[k]) == k && Roster.Find(Roster.Names[k]) == k), "all names and aliases");
                 Check(world.Execute("speed 8").Contains("8") && world.Execute("speed 99").Contains("4"), "speed");
                 Check(world.Execute("pose shock").Contains("Shock") && world.Execute("status").Contains("Shock"), "pose command");
@@ -265,11 +272,14 @@ static class Checks
                 previewActor.Hold(false);
                 Check(previewActor.State == Pose.Grab, "can interrupt idle loop");
                 previewActor.Release(false);
-                foreach (string action in new[] { "special", "trick", "dash", "treasure", "skill", "flourish", "snow" })
+                foreach (string action in new[] { "special", "trick", "dash", "treasure", "skill", "flourish", "snow", "encore", "hum", "fan", "stretch", "shiver", "yawn" })
                 {
                     world.Execute("act " + action);
                     Check(world.Execute("status").Contains(action, StringComparison.OrdinalIgnoreCase), "console act " + action);
                 }
+                world.Execute("sit");
+                Check(world.Pets.Any(p=>p.F.Seated) && world.Execute("status").Contains("席地小憩"),"sit command");
+                Check(world.Execute("pose Sit").Contains("Sit") && world.Execute("pose auto").Contains("恢复"),"sit preview");
                 world.Execute("hide"); world.Execute("show");
                 world.Execute("move"); Check(world.Execute("status").Contains("Cruise"), "move command");
                 world.Execute("walk"); Check(world.Execute("status").Contains("Approach"), "walk command");
@@ -300,33 +310,33 @@ static class Checks
                 for (int i = 0; i < 40 && !world.Execute("status").Contains("监护人模式"); i++) Sim(1, 3);
                 Check(world.Execute("status").Contains("监护人模式") && world.Pets.Count == 2, "duo stage");
                 Sim(16, 3);
-                Check(world.Pets.Any(v => v.Id == 4 && v.F.State == Pose.Treasure && v.F.OnStage), "duo answer");
+                Check(world.Pets.All(v=>v.F.OnStage) && world.Pets.Select(v=>v.B.X).Distinct().Count()==2, "duo answer");
                 world.Execute("tea");
                 for (int i = 0; i < 45 && !world.Execute("status").Contains("红魔馆下午茶"); i++) Sim(1, 3);
                 Check(world.Execute("status").Contains("红魔馆下午茶") && world.Pets.Count == 3, "tea stage");
                 Sim(16, 3);
                 Check(world.Pets.Any(v => v.Id == 8 && v.F.State == Pose.Treasure && v.F.OnStage), "tea served");
                 Sim(15, 3);
-                Check(world.Pets.All(v => v.F.OnStage && v.F.Prop != Accent.None) && world.Pets.Single(v => v.Id == 8).Top < world.Pets.Single(v => v.Id == 9).Top - 80, "tea interception above sisters");
+                Check(world.Pets.All(v=>v.F.OnStage) && world.Pets.Select(v=>v.B.X).Distinct().Count()==3, "tea around one table");
                 Sim(45, 3);
-                Check(world.Pets.All(v => !v.F.OnStage && v.F.Prop == Accent.None), "tea cast released");
+                Check(world.Pets.All(v => !v.F.OnStage && !v.F.HiddenCue), "tea cast released");
                 // Two actors already on screen can arrive in the same tick the third leaves.
                 world.Execute("link 蕾米 芙兰");
                 for (int i=0;i<20 && !world.Execute("status").Contains("姐妹时间");i++) Sim(1,3);
                 Check(world.Execute("status").Contains("姐妹时间") && world.Pets.Count==2 &&
                     world.Pets.All(p=>!p.Leaving), "duo waits for last tea guest to leave");
                 foreach (var (command, name) in new[] { ("concert","骚灵三重奏"), ("family","八云一家"),
-                    ("market","萤火夜市"), ("clinic","兔子工坊") })
+                    ("market","萤火夜市"), ("clinic","兔子工坊"), ("bookclub","魔法使读书会"), ("breaktime","从者劳模茶会") })
                 {
                     world.Execute(command);
                     for (int i=0; i<55 && !world.Execute("status").Contains(name); i++) Sim(1,3);
                     Check(world.Execute("status").Contains(name) && world.Pets.Count==3 &&
                         world.Pets.All(p=>p.F.OnStage), command + " enters");
                     Sim(46,3);
-                    Check(world.Pets.All(p=>p.F.OnStage && (command!="concert" || p.F.State==Pose.Special)),
+                    Check(world.Pets.All(p=>p.F.OnStage && p.F.SharedCue),
                         command + " ensemble");
                     Sim(35,3);
-                    Check(world.Pets.All(p=>!p.F.OnStage && p.F.Prop==Accent.None), command + " returns");
+                    Check(world.Pets.All(p=>!p.F.OnStage && !p.F.HiddenCue), command + " returns");
                 }
                 world.Execute("limit 1"); Sim(14);
                 world.Execute("summon cirno"); Sim(65, 1); // Wait out the 2–4s arrival spacing before forcing expiry.
@@ -369,12 +379,194 @@ static class Checks
                 guard.F.Hold(true); Sim(20, 6);
                 Check(guard.F.State == Pose.Swing && !world.Execute("status").Contains("摸鱼执法"), "grab interrupts linked cue");
                 guard.F.Release(false);
+                foreach(var production in Chase.Groups.Where(s=>s.Ids.Length>3)
+                    .Append(Chase.PairFor(3,30)).Append(Chase.PairFor(29,30)))
+                {
+                    world.Execute(production.Command);
+                    for(int i=0; i<90 && !world.Pets.Any(p=>p.F.OnStage); i++) Sim(1);
+                    Check(world.Pets.Select(p=>p.Id).Order().SequenceEqual(production.Ids.Order()) &&
+                        world.Pets.All(p=>p.F.OnStage),production.Key+" assembled on desktop");
+                    Sim(52);
+                    Check(world.Pets.All(p=>p.F.OnStage),production.Key+" full company playing");
+                    Sim(34);
+                    Check(world.Pets.All(p=>!p.F.OnStage && !p.F.HiddenCue),production.Key+" released");
+                }
+                world.Execute("site off");world.Execute("limit 1");Sim(32);
+                Check(world.Pets.Count==1 && world.Site==null,"disable automatic backdrops");
+                Check(world.Execute("site 琪露诺").Contains("部分角色") && world.Site==null,"only landmark hosts");
+                world.Execute("site on");world.Execute("site 蕾米");Sim(42,1);
+                var manor=world.Site ?? throw new Exception("missing mansion");
+                var anchor=manor.Window.Bounds;
+                Check(manor.Window.Visible && manor.Place.Host==9 && world.Pets.Single().Id==9 &&
+                      world.Execute("status").Contains("红魔馆"),"mansion follows a single invitation");
+                world.Execute("hide");Check(!manor.Window.Visible,"hide the background");
+                world.Execute("show");Check(manor.Window.Visible && manor.Window.Bounds==anchor,"resume the same place");
+                world.Execute("site guest");
+                for(int i=0;i<65 && manor.Greetings==0;i++)Sim(1,1);
+                var guest=world.Pets.Single();
+                Check(manor==world.Site && manor.Window.Bounds==anchor && manor.Place.Welcomes(guest.Id)
+                    && manor.Near(new Point((int)guest.B.X,(int)guest.B.Y)) && manor.Greetings==1,
+                    "host has left, guest has arrived near stationary house");
+                Check(guest.F.DisplayPose==Pose.Wave && guest.F.State==Pose.Idle,"greet without interrupting idle");
+                Sim(881,1);
+                Check(world.Site==null && manor.Window.IsDisposed,"expired location released at full capacity");
+                world.Execute("site 春告樱"); Sim(40,1);
+                Check(world.Site?.Place.Host==14,"manual blossom bypasses cooldown");
+                world.Execute("site clear");
+                Check(world.Site==null,"remove scenery on request");
+                ChatChecks(world,Check);
             }
             finally { world.ExitThread(); }
             return 0;
         }
         catch (Exception e) { log.Add(e.ToString()); return 1; }
         finally { File.WriteAllLines("checks.log", log); }
+    }
+    sealed class FixedRoll(int value) : Random
+    {
+        public int Tries;
+        public override int Next(int upper) { Tries++;return value; }
+    }
+    static void ChatChecks(Colony world, Action<bool,string> check)
+    {
+        var all=Teatime.All;
+        check(all.Length==84 && all.Select(t=>(Math.Min(t.A,t.B),Math.Max(t.A,t.B))).Distinct().Count()==all.Length
+            && Roster.Ids.All(i=>all.Any(t=>t.A==i || t.B==i)), "84 friendships cover all 61 people");
+        foreach(var t in all)
+        {
+            if(!Stories.Has(t.A,t.B) || t!=Teatime.Find(t.B,t.A) || t.Chance is <40 or >85 ||
+                new[]{t.First,t.Reply,t.End}.Any(s=>s.Length is <3 or >9))throw new Exception(t.Title+" script");
+            foreach(bool aFirst in new[]{true,false})
+            {
+                var score=new ChatScore(aFirst);
+                bool stepped=false;
+                var speeches=new HashSet<int>();
+                int prev=132;
+                for(int beat=0;beat<score.Length;beat++)
+                {
+                    var f=score.At(beat,t.Motif);
+                    var host=aFirst?f.A:f.B;var guest=aFirst?f.B:f.A;
+                    if(Math.Abs(guest.X)<36 || Math.Abs(guest.X)>prev || prev-Math.Abs(guest.X)>4 ||
+                       host.X!=36*score.HostSide || f.B.X-f.A.X<72 || f.A.Face!=1 || f.B.Face!=-1 ||
+                       f.A.Cel>=Sprites.CelCount(t.A,f.A.Pose) || f.B.Cel>=Sprites.CelCount(t.B,f.B.Pose))
+                        throw new Exception(t.Title+" walking");
+                    prev=Math.Abs(guest.X);
+                    stepped|=guest.Pose==Pose.Walk;
+                    if(f.Line>=0)speeches.Add(f.Line);
+                    if(f.Prop>=0 && (host.Pose!=Pose.Sit || guest.Pose!=Pose.Sit || prev!=36 || f.Prop>=36))
+                        throw new Exception(t.Title+" seats");
+                }
+                var end=score.At(score.Length-1,t.Motif);
+                check(stepped && score.Length==140 && speeches.SetEquals([0,1,2]) &&
+                    end.A.Cel==0 && end.B.Cel==0 && end.Line<0 && end.Prop<0,"both return "+t.Title+" "+aFirst);
+            }
+        }
+        foreach(string motif in all.Select(t=>t.Motif).Distinct())
+        {
+            var unique=new HashSet<string>();
+            for(int k=0;k<36;k++)
+            {
+                using var png=StageArt.ChatProp(motif,k);
+                if(png.Size!=new Size(160,124))throw new Exception(motif+" prop size");
+                bool visible=false;
+                for(int y=0;y<124;y+=2)for(int x=0;x<160;x+=2)
+                {
+                    if(png.GetPixel(x,y).A==0)continue;
+                    if(y<32)throw new Exception(motif+" in speech area");
+                    visible=true;
+                }
+                if(!visible)throw new Exception(motif+" invisible "+k);
+                using var ms=new MemoryStream();png.Save(ms,System.Drawing.Imaging.ImageFormat.Png);
+                unique.Add(Convert.ToBase64String(ms.ToArray()));
+            }
+            check(unique.Count>=12,"animated conversation "+motif);
+        }
+        DesktopChatChecks(world,check);
+    }
+    static void DesktopChatChecks(Colony world,Action<bool,string> check)
+    {
+        var area=Screen.PrimaryScreen!.WorkingArea;
+        int x=area.Left+area.Width/2,y=area.Top+area.Height/2;
+        using var host=new Pet(0);using var guest=new Pet(1);using var other=new Pet(3);
+        void Place(Pet p,int dx,int dy=0)
+        {
+            p.F.Spawn(area);p.B.X=x+dx;p.B.Y=y+dy;
+        }
+        Place(host,0);Place(guest,168);Place(other,116);
+        check(!SeatVisit.Clear(host,guest,[host,guest,other]),"no walking through bystanders");
+        Place(guest,270);check(!SeatVisit.Clear(host,guest,[host,guest]),"no distant invitation");
+        Place(guest,120,82);check(!SeatVisit.Clear(host,guest,[host,guest]),"limit height difference");
+        Place(guest,-120,-32);check(SeatVisit.Clear(host,guest,[host,guest]),"visitor above and to the left");
+        var t0=Teatime.Find(0,1)!;
+        foreach(int direction in new[]{-1,1})
+        {
+            using var layer=new ChatWindow(t0,direction);
+            layer.Display(x,y,area,15,1);
+            using var panel=new Bitmap(layer.Width,layer.Height);
+            layer.DrawToBitmap(panel,layer.ClientRectangle);
+            int count=0;
+            for(int yy=0;yy<31;yy++)for(int xx=0;xx<160;xx++)
+                if(panel.GetPixel(xx,yy).G>180)count++;
+            check(count>800,"paint a legible dialogue bubble "+direction);
+        }
+        var visit=new SeatVisit(t0,host,guest,0,true,true);
+        visit.Advance(1.9,[]);
+        check(guest.F.State==Pose.Approach && guest.B.Y>y-32 && guest.B.Y<y,"alight before walking");
+        visit.Advance(5,[]);
+        check(guest.B.X==x-72 && guest.B.Y==y && host.B.Direction==-1 && guest.B.Direction==1,"sit facing left friend");
+        guest.F.Hold(true);
+        check(!visit.Advance(5.1,[]) && !host.F.OnStage && guest.F.State==Pose.Swing && host.F.Seated,"grab guest, host rises");
+        host.F.Tick([],area,1.3,false);
+        check(!host.F.Seated && host.F.State==Pose.Idle,"remaining friend gets up");
+        Place(host,0);Place(guest,168);
+        var rail=new Edge(293,x-160,x+220,y);
+        host.B.Ground=guest.B.Ground=rail;
+        var railVisit=new SeatVisit(t0,host,guest,0,true,true);
+        Edge shifted=rail with{Left=rail.Left+30,Right=rail.Right+30,Y=y+2};
+        check(railVisit.Advance(6,[shifted]) && host.B.Ground==shifted && guest.B.Ground==shifted &&
+            host.B.X==x+30 && guest.B.X==x+102 && guest.B.Y==y+2,"moving window carries both seats");
+        check(!railVisit.Advance(6.1,[]) && guest.F.State==Pose.Look && host.F.State==Pose.Look,"missing ledge interrupts both");
+
+        var day=new DateTime(2026,6,4,13,0,0);
+        void Run(int steps){for(int i=0;i<steps;i++)world.Advance(.1,day);}
+        world.Execute("limit 2");
+        check(world.Execute("chat 灵梦 妹红").Contains("没有") && world.Execute("chat").Contains("竹林暖手炉"),"friendly pairs only");
+        world.Execute("duo"); Run(47);
+        var reimu=world.Pets.Single(p=>p.Id==0);var marisa=world.Pets.Single(p=>p.Id==1);
+        void Seat()
+        {
+            Place(reimu,0);Place(marisa,150);
+            world.Execute("sit 灵梦");
+            if(!reimu.F.Seated || marisa.F.Seated)throw new Exception("single sitter");
+            reimu.F.Tick([],area,1,false);
+        }
+        Seat();
+        var decline=new FixedRoll(t0.Chance);
+        for(int i=0;i<80;i++)world.TryVisit(decline);
+        check(decline.Tries==1 && world.Chat==null,"one chance per sit, never per frame");
+        Seat();world.Execute("chat off");var yes=new FixedRoll(t0.Chance-1);
+        check(!world.TryVisit(yes) && yes.Tries==0,"no automatic visits when disabled");
+        world.Execute("chat mute");
+        check(world.TryVisit(yes) && world.Chat is { Beat:8,Captions:false } && reimu.B.X==x,"natural visit preserves host");
+        Run(22);check(marisa.F.State==Pose.Walk && marisa.B.X<x+150 && marisa.B.X>x+72,"watch the guest approach");
+        Run(30);check(world.Pets.All(p=>p.F.Seated) && world.Chat!=null,"both seated in the colony");
+        Run(94);check(world.Chat==null && world.Pets.All(p=>!p.F.OnStage),"both released");
+        Seat();world.Execute("chat on");
+        check(!world.TryVisit(yes) && yes.Tries==1,"cooldown blocks repeated visits");
+        world.Execute("chat 灵梦 魔理沙");
+        for(int i=0;i<50 && world.Chat==null;i++)Run(1);
+        Run(54);
+        check(world.Chat is { Captions:true } && world.Execute("status").Contains(t0.Title) &&
+            world.Pets.All(p=>p.F.Seated),"requested pair speaking");
+        world.Execute("hide");world.Execute("show");
+        check(world.Chat==null && world.Pets.All(p=>!p.F.OnStage),"hide clears conversation");
+        world.Execute("闲聊 芙兰 蕾米");
+        for(int i=0;i<60 && world.Chat==null;i++)Run(1);
+        Run(20);
+        check(world.Chat!=null && world.Pets.Single(p=>p.Id==10).F.Seated && world.Pets.Single(p=>p.Id==9).F.State==Pose.Walk,"first name sits first");
+        Run(122);
+        check(world.Chat==null && world.Pets.All(p=>!p.F.OnStage),"requested visit finishes");
+        world.Execute("auto");
     }
     static void ArrivalChecks(Action<bool,string> check)
     {
@@ -413,6 +605,125 @@ static class Checks
         }
     }
 
+    static void SittingChecks(Rectangle area, Edge floor, Action<bool,string> check)
+    {
+        const Pose pose=Pose.Sit;
+        string sequence=Animations.Info(pose).Beats;
+        check(sequence.Length==80 && sequence.StartsWith("00") && sequence.EndsWith("00"),"entire seated cycle");
+        static int Crown(Bitmap image)
+        {
+            for(int y=0;y<88;y+=2)
+                for(int x=0;x<72;x+=2)
+                    if(image.GetPixel(x,y).A!=0)return y;
+            return 88;
+        }
+        foreach(int id in Roster.Ids)
+        {
+            string name=Roster.Keys[id];
+            var still=Sprites.Frame(id,Pose.Stand,0,false);
+            var frames=Enumerable.Range(0,Sprites.CelCount(id,pose)).Select(i=>Sprites.Frame(id,pose,i,false)).ToArray();
+            var seen=new HashSet<string>();
+            for(int i=0;i<frames.Length;i++)
+            {
+                var px=frames[i];var mirror=Sprites.Frame(id,pose,i,true);
+                if(!Enumerable.Range(0,72).Any(x=>px.GetPixel(x,87).A!=0))
+                    throw new Exception($"above floor {name} {i}");
+                using var stream=new MemoryStream();
+                px.Save(stream,System.Drawing.Imaging.ImageFormat.Png);
+                if(!seen.Add(Convert.ToBase64String(stream.ToArray())))throw new Exception($"duplicate sit {name} {i}");
+                for(int y=0;y<88;y+=2)for(int x=0;x<72;x+=2)
+                    if(px.GetPixel(x,y)!=mirror.GetPixel(71-x,y) || i==0 && px.GetPixel(x,y)!=still.GetPixel(x,y))
+                        throw new Exception($"sit seam {name} {i}");
+            }
+            check(Crown(frames[4])-Crown(still)>=10,"lowered and grounded "+name);
+            var actor=new Flight(id,id+1346) { ChooseGesture=_=>Pose.Hum };
+            actor.Spawn(area);
+            var origin=(actor.B.X,actor.B.Y);
+            actor.Perform(pose,area);
+            for(int k=0;k<sequence.Length;k++)
+            {
+                if(!actor.Seated || actor.Busy || actor.DisplayFrame!=sequence[k]-'0' || (actor.B.X,actor.B.Y)!=origin)
+                    throw new Exception($"seat drift {name} {k}");
+                actor.Tick([floor],area,.1,false);
+            }
+            check(actor.DisplayPose==Pose.Idle && actor.B.Ground==null && (actor.B.X,actor.B.Y)==origin,"gets up "+name);
+            bool natural=false;
+            for(int seed=0;seed<40 && !natural;seed++)
+            {
+                var idle=new Flight(id,seed+id*41){ChooseGesture=_=>Pose.Yawn};
+                idle.Spawn(area);
+                for(int k=1;k<240 && idle.State==Pose.Idle;k++)
+                {
+                    idle.Tick([floor],area,.1,false);
+                    if(!idle.Seated)continue;
+                    if(k<120) throw new Exception("premature sit");
+                    for(int t=0;t<80;t++)idle.Tick([floor],area,.1,false);
+                    natural=idle.DisplayPose==Pose.Idle && (idle.B.X,idle.B.Y)==origin;
+                    break;
+                }
+            }
+            check(natural,"natural full-length idle seat "+name);
+        }
+        var rail=new Edge(121,100,1060,350);
+        Flight? sitting=null;
+        for(int seed=0;seed<60 && sitting==null;seed++)
+        {
+            var a=new Flight(9,seed){ChooseGesture=_=>Pose.Hum};
+            a.Spawn(area);a.RestOn([rail,floor],area);
+            for(int i=0;i<270 && a.B.Ground!=floor;i++)
+            {
+                a.Tick([rail,floor],area,.1,false);
+                if(a.Seated && a.State==Pose.Stand && a.B.Ground==rail){sitting=a;break;}
+            }
+        }
+        var ledge=sitting??throw new Exception("no natural ledge sit");
+        double start=ledge.B.X;
+        rail=rail with {Left=112, Right=1072, Y=354};
+        ledge.Tick([rail,floor],area,.1,false);
+        check(ledge.Seated && ledge.B.X==start+12 && ledge.B.Y==354,"seated follows window");
+        for(int t=1;t<80;t++)ledge.Tick([rail,floor],area,.1,false);
+        check(ledge.DisplayPose==Pose.Stand && ledge.B.Ground==rail,"stand up on window");
+        ledge.Perform(pose,area);ledge.Tick([floor],area,.1,false);
+        check(ledge.DisplayPose==Pose.Look && ledge.B.Ground==null,"lost support interrupts sit");
+        ledge.Perform(pose,area);ledge.Hold(false);
+        check(!ledge.Seated && ledge.DisplayPose==Pose.Grab,"grab interrupts sit");
+        ledge.Perform(pose,area);ledge.PlayCue(new Cue(220,310,-1,Pose.Skill));
+        check(!ledge.Seated && ledge.DisplayPose==Pose.Skill && ledge.OnStage,"scene interrupts sit");
+    }
+
+    static void GestureChecks(Rectangle area, Edge floor, Action<bool,string> check)
+    {
+        check(Roster.Visits.Count==Roster.Count && Encore.Titles.Distinct().Count()==Roster.Count, "individual entrance, exit and encore");
+        foreach(int id in Roster.Ids)
+        {
+            var actor=new Flight(id,37+id) { ChooseGesture = last => last==Pose.Stretch ? Pose.Yawn : Pose.Stretch };
+            actor.Spawn(area);
+            var origin=(actor.B.X,actor.B.Y);
+            for(int beat=0;beat<104 && actor.DisplayPose==Pose.Idle;beat++) actor.Tick([floor],area,.1,false);
+            check(actor.State==Pose.Idle && actor.DisplayPose==Pose.Stretch && actor.DisplayAge==0 &&
+                actor.DisplayFrame==0 && (actor.B.X,actor.B.Y)==origin && !actor.Busy, "ambient stretch "+Roster.Keys[id]);
+            actor.Hold(false);
+            if(actor.DisplayPose!=Pose.Grab || actor.DisplayAge!=0) throw new Exception("gesture held");
+            actor.Perform(Pose.Encore,area);
+            for(int i=0;i<Animations.Info(Pose.Encore).Beats.Length;i++)
+            {
+                if(actor.DisplayPose!=Pose.Encore || actor.DisplayFrame!=Animations.Frame(Pose.Encore,.1*i,id))
+                    throw new Exception("encore drift");
+                actor.Tick([floor],area,.1,false);
+            }
+            check(actor.DisplayPose==Pose.Idle && actor.Age==0,"encore releases "+Roster.Keys[id]);
+        }
+        check(Animations.Sequence(30,Pose.Trick).Distinct().SequenceEqual("012") &&
+            Animations.Sequence(30,Pose.Trick).EndsWith("2222"),"phoenix stays alight");
+        var rail=new Edge(107,150,1100,360);
+        var walker=new Flight(1,38) { ChooseGesture=_=>Pose.Hum };
+        walker.Spawn(area); walker.RestOn([rail,floor],area,true);
+        for(int i=0;i<400 && walker.DisplayPose!=Pose.Hum;i++) walker.Tick([rail,floor],area,.1,false,true);
+        check(walker.DisplayPose==Pose.Hum && walker.B.Ground==rail,"gesture on a real support");
+        walker.Tick([floor],area,.01,false);
+        check(walker.DisplayPose==Pose.Look && walker.B.Ground==null,"losing support cancels gesture");
+    }
+
     static void CostumeChecks(Action<bool,string> check)
     {
         // Read the actual exported cels in logical (2 x 2) pixels.
@@ -425,6 +736,64 @@ static class Checks
             return count;
         }
         int eirin=Roster.Find("Eirin"), mokou=Roster.Find("Mokou");
+        foreach(string name in new[]{"Satori","Koishi"})
+        {
+            int id=Roster.Find(name);
+            int shine=name=="Satori"?0xff9884:0x9cffff, cord=name=="Satori"?0xf53a45:0x4cade2;
+            foreach(var p in new[]{Pose.Stand,Pose.Idle,Pose.Think,Pose.Walk,Pose.Sit})
+            for(int f=0;f<Sprites.CelCount(id,p);f++)
+            {
+                var b=Sprites.Frame(id,p,f,false);
+                // Check both pairs of lobes and the notch between them.
+                bool Heart(int x,int halfWidth)=>Enumerable.Range(6,22).Any(y=>
+                    Rgb(b,x-halfWidth,y)==shine && Rgb(b,x+halfWidth-1,y)==shine &&
+                    Rgb(b,x,y)!=cord && Rgb(b,x,y+2)==cord);
+                check(Heart(5,3) && Heart(31,3) && Count(b,0xfff9aa,27,42,10,17)>=1,
+                      $"{name} two heart loops and gold clasp {p} {f}");
+            }
+        }
+        int yuuka=Roster.Find("Yuuka");
+        foreach(var p in new[]{Pose.Stand,Pose.Idle,Pose.Think,Pose.Walk,Pose.Cruise,Pose.Hover,Pose.Sit,
+                              Pose.Approach,Pose.Dash,Pose.Sun,Pose.Rain,Pose.Breeze,Pose.Snow,Pose.Rest})
+        for(int f=0;f<Sprites.CelCount(yuuka,p);f++)
+        {
+            var b=Sprites.Frame(yuuka,p,f,false);
+            // Both edges of the lining must be visible beyond the hair.
+            // The hook follows the left wrist as she lowers herself.
+            check(Count(b,0x8b68a6,6,26,0,7)>=3 && Count(b,0x8b68a6,10,33,31,35)>=6 &&
+                  Count(b,0x543969,26,40,4,10)>=3 && Count(b,0xffffff,0,18,4,30)>=10,
+                  $"Yuuka open parasol and hook {p} {f}");
+        }
+        // The two hands straddle a short length of exposed shaft. A stride
+        // moves the whole assembly vertically without swinging either wrist.
+        var standing=Sprites.Frame(yuuka,Pose.Stand,0,false);
+        check(Rgb(standing,14,22)==0xffe6de && Rgb(standing,12,25)==0xffe6de &&
+              Rgb(standing,14,23)==0xd9bff1, "Yuuka two hands around the shaft");
+        for(int f=0;f<Sprites.CelCount(yuuka,Pose.Walk);f++)
+        {
+            var walking=Sprites.Frame(yuuka,Pose.Walk,f,false);
+            int dip=Stride.At(f).Dip;
+            bool steady=true;
+            for(int y=0;y<=30;y++)
+            for(int x=0;x<36;x++)
+            {
+                int ink=Rgb(standing,x,y);
+                bool parasol=ink is 0x543969 or 0x8b68a6 or 0xb290cb or 0xd9bff1 or 0xf3e4ff;
+                if(parasol || (y is >=20 and <=25 && x is >=10 and <=23))
+                    steady &= Rgb(walking,x,y+dip)==ink;
+            }
+            check(steady,$"Yuuka steady grip and canopy {f}");
+        }
+        int ferry=Roster.Find("Komachi");
+        foreach(var p in new[]{Pose.Idle,Pose.Stand,Pose.Think,Pose.Walk,Pose.Sit,Pose.Hover})
+        for(int f=0;f<Sprites.CelCount(ferry,p);f++)
+        {
+            var b=Sprites.Frame(ferry,p,f,false);
+            // Silver crescent above the far shoulder, capped haft by the other hip.
+            check(Count(b,0xffffff,0,20,0,11)+Count(b,0xd7e0f2,0,20,0,11)>=12 &&
+                  Count(b,0xe9ac44,26,40,29,35)>=1 && Count(b,0x9cffff,36,44,29,36)==0,
+                $"Komachi carries one scythe {p} {f}");
+        }
         foreach (var p in new[]{Pose.Idle,Pose.Stand,Pose.Cruise,Pose.Walk,Pose.Grab,Pose.Rest})
         {
             for(int f=0;f<Sprites.CelCount(eirin,p);f++)
@@ -439,6 +808,24 @@ static class Checks
                         Rgb(b,x-1,y)==0xffffff && Rgb(b,x+1,y)==0xffffff) seals++;
                 check(seals >= 2, $"red marks on white seals {p} {f}");
             }
+        }
+        // On the resting keys the red cloth should widen at the knee, then
+        // gather independently above each shoe. Count only the cloth palette.
+        foreach(var pose in new[]{Pose.Stand,Pose.Idle})
+        for(int f=0;f<3;f++)
+        {
+            var b=Sprites.Frame(mokou,pose,f,false);
+            bool Cloth(int x,int y)=>Rgb(b,x,y) is 0xee5050 or 0xc8223e or 0x971631 or 0x581932;
+            int Width(int y)
+            {
+                // Measure the outline, including the paper patches inside it.
+                var row=Enumerable.Range(0,36).Where(x=>Cloth(x,y)).ToArray();
+                return row.Length==0?0:row[^1]-row[0]+1;
+            }
+            check(Width(33)>Width(28) && Width(33)>Width(36) && Width(36)>Width(37) &&
+                Width(37)>Width(38) && Width(38)>Width(39) &&
+                Enumerable.Range(0,36).All(x=>Cloth(x,39)==(x is >=14 and <=16 or >=19 and <=21)),
+                $"gathered red cuffs {pose} {f}");
         }
         var outfit=Sprites.Frame(eirin,Pose.Stand,0,false);
         check(Count(outfit,0xd43148,21,27,10,18)>4 && Count(outfit,0x283e90,21,27,18,26)>4 &&
@@ -488,6 +875,58 @@ static class Checks
         check(true, "full reach on all held frames");
     }
 
+    static void PlaceChecks(Action<bool,string> check)
+    {
+        var area=new Rectangle(-1600,-420,1280,800);
+        var random=new Random(327);
+        check(Landmark.All.Length==15 && Landmark.All.Select(p=>p.Host).Distinct().Count()==15 &&
+            Landmark.For(4)==null,"fifteen distinct hosts");
+        foreach(var l in Landmark.All)
+        {
+            check(l.Guests.Length>=3 && !l.Guests.Contains(l.Host) && l.Guests.All(Roster.Ids.Contains)
+                && Enumerable.Range(0,100).Count(i=>Colony.CanOpen(l,i,false,true,true))==l.Chance
+                && !Colony.CanOpen(l,0,true,true,true) && !Colony.CanOpen(l,0,false,false,true)
+                && !Colony.CanOpen(l,0,false,true,false),l.Title+" eligible visitors and automatic gates");
+            var frames=new HashSet<string>();
+            for(int i=0;i<Landmark.Frames;i++)
+            {
+                string path=Path.Combine(AppContext.BaseDirectory,l.FileName(i));
+                using var image=new Bitmap(path);
+                if(image.Size!=new Size(288,192))throw new Exception(path);
+                if(i<32)frames.Add(Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))));
+                for(int x=0;x<288;x+=2)if(image.GetPixel(x,0).A!=0||image.GetPixel(x,190).A!=0)throw new Exception("vertical trim "+path);
+                for(int y=0;y<192;y+=2)if(image.GetPixel(0,y).A!=0||image.GetPixel(286,y).A!=0)throw new Exception("horizontal trim "+path);
+            }
+            check(frames.Count==32,l.Title+" distinct weather and guest frames, no cut edges");
+        }
+        foreach(int x in new[]{area.Left+36,area.Right-36,area.Left+268})
+        foreach(int y in new[]{area.Top+88,area.Bottom,area.Top+416})
+        {
+            var p=Landmark.Seat(area,new Point(x,y),[]);
+            var stage=Landmark.Bounds(area,p);
+            var q=Landmark.Nearby(area,p,[p],random);
+            check(area.Contains(stage) && stage.Contains(p) && q is Point guest &&
+                Arrivals.Margin(area,guest)>=8 && double.Hypot(p.X-guest.X,p.Y-guest.Y)<=PlaceVisit.Radius &&
+                (Math.Abs(guest.X-p.X)>=84 || Math.Abs(guest.Y-p.Y)>=96),"landmark seats "+x+" "+y);
+        }
+        check(!Landmark.Fits(new Rectangle(0,0,240,120)) && Landmark.Fits(new Rectangle(0,0,300,204)),"skip tiny work areas");
+        var climate=new Climate();
+        int[] set=[4,5,6,7,8,10,11,12,13,17,22,23,29,30];
+        var manor=Landmark.For(9)!;
+        int baseline=0,closer=0;
+        for(int t=0;t<5000;t++)
+        {
+            if(manor.Welcomes(climate.Pick(set,random)))baseline++;
+            if(manor.Welcomes(climate.Pick(set,random,manor)))closer++;
+        }
+        check(closer>baseline+800 && closer<4900 && climate.Pick([],random,manor)==-1,
+            "visitors weighted without forcing extra guests");
+        using var visit=new PlaceVisit(manor,new Point(-1200,0),area,0);
+        check(!visit.Arrive(0,visit.Origin,2) && !visit.Arrive(5,new Point(-980,0),2) &&
+            visit.Arrive(5,visit.Origin,2) && !visit.Arrive(5,visit.Origin,3) && visit.Frame(3)==21 &&
+            visit.Frame(6)<16 && visit.Frame(89.8)>=32,"one welcome per local guest and a closing curtain");
+    }
+
     static void StoryChecks(Action<bool, string> check)
     {
         var area = Screen.PrimaryScreen!.WorkingArea;
@@ -508,7 +947,7 @@ static class Checks
         {
             for (int i = 0; i < count; i++)
             {
-                now += .1; story.Tick(pets, now, .1, 3, climate, true, i == 0 ? manual : null);
+                now += .1; story.Tick(pets, now, .1, 6, climate, true, i == 0 ? manual : null);
                 foreach (var p in pets) p.F.Tick([], area, .1, false, story.Playing);
             }
         }
@@ -518,14 +957,14 @@ static class Checks
         Tick(39); check(!story.Playing, "wait for proximity");
         Tick(2); check(story.Playing && thief.F.OnStage && librarian.F.OnStage, "automatic pursuit");
         Tick(21);
-        check(thief.B.X > x + 130 && librarian.B.X > x - 75 && thief.F.Prop == Accent.Book, "leader gets a head start");
+        check(thief.F.OnStage && librarian.F.OnStage && (thief.B.X!=x || librarian.B.X!=x-96),"theft scene starts moving");
         var stop = librarian.B.X;
         thief.F.Hold(true); Tick(1);
-        check(!story.Playing && thief.F.State == Pose.Swing && !librarian.F.OnStage && librarian.B.X == stop && librarian.F.Prop == Accent.None, "grab stops moving partner in place");
+        check(!story.Playing && thief.F.State == Pose.Swing && !librarian.F.OnStage && librarian.B.X == stop && !librarian.F.HiddenCue, "grab stops moving partner in place");
         Place(thief, 0); Place(librarian, -96); Tick(50);
         check(!story.Playing, "chase cooldown");
         Tick(1, [6, 1]); check(thief.F.OnStage, "reverse order manual replay");
-        Tick(65); check(!story.Playing && pets.All(v => v.Idle && v.F.Prop == Accent.None), "chase returns to idle");
+        Tick(87); check(!story.Playing && pets.All(v => v.Idle && !v.F.HiddenCue), "chase returns to idle");
         Place(thief, 0); Place(librarian, -96); Place(obstacle, 0); pets.Add(obstacle);
         Tick(1, [1, 6]); check(story.Playing && !thief.F.OnStage && thief.F.State == Pose.Treasure, "blocked route uses compact story");
         Tick(16); check(!story.Playing && thief.F.State == Pose.Trick, "compact second cue");
@@ -564,39 +1003,86 @@ static class Checks
     static void ChaseChecks(Action<bool, string> check)
     {
         var area = new Rectangle(-1200, 0, 1200, 900);
+        var safe = Rectangle.Inflate(area,-8,-8);
+        check(Chase.Duets.Length==101 && Chase.Groups.Length==36 && Chase.Jam.Length==6,"complete play catalogue");
+        int count=0;
+        var tapes=Chase.All.ToDictionary(s=>s.Key,s=>LinkTape.Read(s));
+        foreach(int a in Roster.Ids) foreach(int b in Roster.Ids.Where(b=>b>a))
+        {
+            var c=Chase.PairFor(b,a);
+            if (!c.Ids.SequenceEqual(new[]{a,b}) || c.Key!=Chase.PairFor(a,b).Key)
+                throw new Exception($"invalid pair {a} {b}");
+            foreach(var (row,index) in tapes[c.Key].Tracks.Select((r,i)=>(r,i)))
+                if(row.Any(q=>q.Frame(c.Ids[index])>=Sprites.CelCount(c.Ids[index],q.Pose)))
+                    throw new Exception($"missing cel {a} {b}");
+            count++;
+        }
+        check(count==1830,"all 1830 duets including improvised scores");
+        // The six-person class with Nue present needs different cues from the
+        // full poster cast of six. A missing host must not open the temple.
+        check(!Chase.Fits("sutra",[54,55,60]) && !Chase.Fits("palace",[50,51,51]),
+            "temple host and unique guest rules");
+        foreach(int[] guests in new int[][]{[51,52,53],[50,51,53],[50,52,53],[54,59,60],[55,56,58,59],[54,55,56,57,59,60]})
+        {
+            var variant=Chase.Find(guests.Reverse()) ?? throw new Exception("missing alternate cast");
+            var tape=LinkTape.Read(variant);
+            var starts=guests.Select((_,i)=>new Point(-600+(2*i-guests.Length+1)*48,600)).ToArray();
+            check(variant.Ids.SequenceEqual(guests) && tape.Tracks.Length==guests.Length &&
+                  tape.Art.Distinct().Count()>=12 && tape.Tracks.Select((track,i)=>track.Length==Chase.Beats &&
+                  track.All(q=>q.Frame(guests[i])<Sprites.CelCount(guests[i],q.Pose))).All(ok=>ok) &&
+                  Performance.Arrange(tape.Tracks,area,starts,[])!=null,"alternate cast "+string.Join(",",guests));
+        }
         foreach (var score in Chase.All)
         {
-            var teams = score.Parts.Select(p => p.Id).ToArray();
-            check(Chase.Find(teams.Reverse()) == score && (teams.Length == 3 || Stories.Has(teams[0], teams[1])), score.Title + " reverse lookup");
-            foreach (int sign in new[] { -1, 1 })
+            var ids=score.Ids;
+            var tape=tapes[score.Key];
+            if(score.Key is "duet31x32" or "duet00x32" or "duet14x32")
             {
-                Point[] starts = teams.Select((_, i) => new Point(-600 - sign * i * 96, 600)).ToArray();
-                var rows = Performance.Arrange(score, area, starts, []);
-                if (rows == null || rows[0].Length != score.Length) throw new Exception("missed chase " + score.Title);
-                for (int i = 0; i < teams.Length; i++)
+                // The parasol is a prop. During the hand-off Yuuka's face
+                // is on the stage image itself, under the usual eye mask.
+                var stage=StageArt.Playhouse;
+                for(int t=0;t<Chase.Beats;t++)
                 {
-                    var actor = new Flight(teams[i], 499);
-                    actor.Spawn(area);
-                    for (int t = 0; t < score.Length; t++)
+                    var cue=tape.Tracks[1][t];
+                    if(!CastArt.YuukaCarries(cue.Pose))continue;
+                    using var stream=new MemoryStream(Convert.FromBase64String(tape.Art[t]));
+                    using var layer=new Bitmap(stream);
+                    check(cue.Hide && layer.GetPixel(stage.AnchorX+cue.X,stage.AnchorY+cue.Y-44-14).A==255,
+                          $"Yuuka visible under separate parasol {score.Key} {t}");
+                }
+            }
+            if(score.Section!=Section.Improvised) check(Chase.Find(ids.Reverse())==score,score.Title+" reverse lookup");
+            check(tape.Art.Distinct().Count()>=12 && tape.Tracks.All(r=>r.Select(c=>c.Pose).Distinct().Count()>=2),
+                score.Key+" distinct props and acting");
+            foreach(int sign in new[]{-1,1})
+            {
+                Point[] starts=ids.Select((_,i)=>new Point(-600+sign*(2*i-ids.Length+1)*48,600)).ToArray();
+                var layout=Performance.Arrange(tape.Tracks,area,starts,[]) ?? throw new Exception("missed scene "+score.Key);
+                if(!safe.Contains(layout.Stage)) throw new Exception("stage bounds "+score.Key);
+                for (int i=0;i<ids.Length;i++)
+                {
+                    var actor=new Flight(ids[i],499);actor.Spawn(area);
+                    for(int t=0;t<layout.Tracks[i].Length;t++)
                     {
-                        var c = rows[i][t]; actor.PlayCue(c); actor.Tick([], area, .04, false);
-                        if (!actor.Busy || !actor.OnStage || actor.B.X != c.X || actor.B.Y != c.Y || actor.Frame != Animations.Frame(c.Pose, c.Beat * .1, teams[i]))
-                            throw new Exception("motion drift " + score.Title);
-                        var d = Stages.Sample(teams[i], c.Pose, actor.Frame, actor.Age, c.Face < 0);
-                        if (c.Fx != Accent.None)
-                        {
-                            if (d.Overlay != null) throw new Exception("overlapping props " + score.Title);
-                            if (Props.Apply(d, c.Fx, actor.Age, c.Face < 0).Overlay == null) throw new Exception("missing trail");
-                        }
+                        var c=layout.Tracks[i][t];actor.PlayCue(c);actor.Tick([],area,.04,false);
+                        if(!actor.Busy || !actor.OnStage || actor.B.X!=c.X || actor.B.Y!=c.Y || actor.Frame!=c.Frame(ids[i]) || actor.HiddenCue!=c.Hide)
+                            throw new Exception("cue drift "+score.Key);
+                        var drawing=Stages.Sample(ids[i],c.Pose,actor.Frame,actor.Age,c.Face<0,shared:actor.SharedCue);
+                        if(drawing.Overlay!=null)throw new Exception("solo over scene");
+                        if(t<layout.LeadIn)continue;
+                        var local=tape.Tracks[i][t-layout.LeadIn];
+                        int dir=layout.Flip?-1:1;
+                        if(c.Face!=local.Face*dir || c.X!=layout.Stage.Left+240+dir*local.X || c.Y!=layout.Stage.Top+188+local.Y)
+                            throw new Exception("lost prop anchor "+score.Key);
+                        if(!safe.Contains(new Rectangle(c.X-36,c.Y-88,72,88)))throw new Exception("outside stage "+score.Key);
                     }
                     actor.EndScene();
-                    if (actor.State != Pose.Idle || actor.OnStage || actor.Prop != Accent.None) throw new Exception("stale chase state");
+                    if(actor.State!=Pose.Idle || actor.OnStage || actor.HiddenCue) throw new Exception("stale scene");
                 }
-                check(rows.All(r => r.Max(c => c.X) - r.Min(c => c.X) > 180), score.Title + " chase " + sign);
-                var corner = teams.Select((_, i) => new Point((sign > 0 ? -40 : -1160) - sign * i * 96, 92)).ToArray();
-                var edge = Performance.Arrange(score, area, corner, []);
-                check(edge != null && Performance.Safe(edge, area, []), score.Title + " corner " + sign);
-                check(Performance.Arrange(score, area, starts, [starts[0]]) == null, score.Title + " blocked fallback " + sign);
+                var corner=ids.Select((_,i)=>new Point((sign>0?-40:-1160)-sign*i*96,92)).ToArray();
+                var edge=Performance.Arrange(tape.Tracks,area,corner,[]);
+                check(edge!=null && safe.Contains(edge.Stage),score.Key+" corner "+sign);
+                check(Performance.Arrange(tape.Tracks,area,starts,[starts[0]])==null,score.Key+" clear bystander "+sign);
             }
         }
     }
@@ -604,6 +1090,7 @@ static class Checks
     {
         // Let the real idle timer expire, including the autonomous choice and cooldown.
         var counts = new Dictionary<Pose, (int twice, int thrice)>();
+        var singles = new HashSet<Pose>();
         Pose[] pool = [Pose.Special, Pose.Trick, Pose.Treasure, Pose.Skill, Pose.Flourish,
             Pose.Rain, Pose.Snow, Pose.Sun, Pose.Breeze];
         for (int i = 0; i < 900; i++)
@@ -620,6 +1107,12 @@ static class Checks
                 f.Tick([], area, .1, false);
                 age++;
             }
+            if (Animations.Solo(pose))
+            {
+                if (f.State!=Pose.Idle || age!=beats) throw new Exception($"solo played {age}/{beats} beats");
+                singles.Add(pose);
+                continue;
+            }
             if (f.State != Pose.Idle || (age != beats * 2 && age != beats * 3))
                 throw new Exception($"partial idle cycle {pose} {age}/{beats}");
             var (twice, thrice) = counts.GetValueOrDefault(pose);
@@ -628,7 +1121,8 @@ static class Checks
         foreach (var pose in pool.Append(Pose.Think).Append(Pose.Hover))
         {
             var (twice, thrice) = counts.GetValueOrDefault(pose);
-            check(twice > 0 && thrice > 0, $"idle loops {pose}: 2x={twice}, 3x={thrice}");
+            if (Animations.Solo(pose)) check(singles.Contains(pose), $"single complete performance {pose}");
+            else check(twice > 0 && thrice > 0, $"idle loops {pose}: 2x={twice}, 3x={thrice}");
         }
     }
 
@@ -705,8 +1199,63 @@ static class Checks
             $"automatic landing mean={landingSpeed / 2000:F2} and distant step={farthest:F2}");
     }
 
+    static void FaceChecks(Action<bool, string> check)
+    {
+        foreach (int id in Roster.Ids)
+        {
+            foreach (var pose in new[] { Pose.Stand, Pose.Idle, Pose.Think })
+            for (int f=0; f<Sprites.CelCount(id,pose); f++)
+            foreach (bool flip in new[] { false, true })
+            {
+                var sprite = Sprites.Frame(id,pose,f,flip);
+                int Rgb(int x,int y) => sprite.GetPixel(2*(flip?35-x:x),2*y).ToArgb() & 0xffffff;
+                int dx = pose == Pose.Think && id>=2 ? 1 : 0;
+                int y = 13 + (id is 1 or 26 or 27 ? 2 : 0) + (f==1?1:0);
+                bool closed = f==2 || pose==Pose.Idle && f==1 && id is 5 or 9;
+                string label = $"{Roster.Keys[id]} {pose} frame {f} flip={flip}";
+                // There must be cheek on the outer side of both lashes and pupils.
+                foreach (int edge in new[]{13+dx,23+dx})
+                    for (int row=0;row<4;row++)
+                        if (Rgb(edge,y+row) is not (0xffe6de or 0xffb39c or 0xe8877c))
+                            throw new Exception($"face edge {label} {edge},{y+row}");
+                foreach (int x in new[]{14+dx,20+dx})
+                {
+                    if (closed)
+                    {
+                        if (Rgb(x+1,y+3) != (id<2 ? 0x343f4f : 0x231f35))
+                            throw new Exception("missing closed lash "+label);
+                        continue;
+                    }
+                    for (int j=0;j<3;j++)
+                    {
+                        int expected = id>=2 ? 0x231f35 : j<2 ? 0x1a1a1a : 0x343f4f;
+                        if (Rgb(x+j,y)!=expected || Rgb(x,y+1)!=0xffffff)
+                            throw new Exception($"covered eye {label} {x+j},{y}");
+                    }
+                }
+            }
+            check(true, "both eyes inside cheeks " + Roster.Keys[id]);
+        }
+    }
+
     static void StageChecks(Action<bool, string> check)
     {
+        int[] pixels = [], mirror = [];
+        static void ReadPixels(Bitmap cel, ref int[] dest)
+        {
+            var data = cel.LockBits(new Rectangle(Point.Empty,cel.Size), System.Drawing.Imaging.ImageLockMode.ReadOnly,
+                System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            try
+            {
+                int count = cel.Width*cel.Height;
+                if (dest.Length<count) dest=new int[count];
+                if (data.Stride!=cel.Width*4) throw new Exception("unexpected bitmap layout");
+                System.Runtime.InteropServices.Marshal.Copy(data.Scan0, dest, 0, count);
+            }
+            finally { cel.UnlockBits(data); }
+        }
+        check(Roster.Ids.All(k => Animations.Solos.All(p => StageArt.Tracks.TryGetValue((k,p),out var t) &&
+            t.Count==16 && t.Light.Distinct().SequenceEqual(Stage.Indices))), "305 complete solo scores");
         foreach (var ((id, pose), stage) in StageArt.Tracks)
         {
             if (pose is Pose.Arrive or Pose.Depart)
@@ -720,6 +1269,7 @@ static class Checks
                 check(stage.Body.Distinct().Count() >= 3 && stage.Count == 10, $"visit seam {Roster.Keys[id]} {pose}");
             }
             HashSet<Bitmap> seen = [];
+            HashSet<string> distinct = [];
             bool outgrown = false;
             for (int i = 0; i < stage.Light.Length; i++)
             {
@@ -745,16 +1295,28 @@ static class Checks
                 var rc = right.Canvas(feet); var lc = left.Canvas(feet);
                 if (rc.Left + lc.Right != 2 * feet.X || rc.Top != lc.Top || rc.Top + right.Anchor.Y != feet.Y)
                     throw new Exception("misaligned effect " + id);
-                for (int y = 0; y < a.Height; y += 2) for (int x = 0; x < a.Width; x += 2)
+                ReadPixels(a,ref pixels); ReadPixels(b,ref mirror);
+                int w=a.Width, h=a.Height, occupied=0;
+                if (Animations.Solo(pose))
                 {
-                    int value = a.GetPixel(x, y).ToArgb();
-                    if (value != b.GetPixel(b.Width - 1 - x, y).ToArgb()) throw new Exception("bad mirror");
-                    if ((value >>> 24) == 0) continue;
-                    if (x == 0 || y == 0 || x >= a.Width - 2 || y >= a.Height - 2) throw new Exception($"cropped art {id} beat {i} at {x},{y}");
-                    if (Math.Abs(x - right.Anchor.X) > 36 || y < right.Anchor.Y - 88 || y >= right.Anchor.Y) outgrown = true;
+                    var bytes = System.Runtime.InteropServices.MemoryMarshal.AsBytes(pixels.AsSpan(0,w*h));
+                    string hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+                    if (!distinct.Add(hash)) throw new Exception($"duplicate solo {id} {pose} beat {i}");
                 }
+                for (int y = 0; y < h; y += 2) for (int x = 0; x < w; x += 2)
+                {
+                    int offset=y*w+x, value=pixels[offset];
+                    if (value!=mirror[y*w+w-1-x]) throw new Exception("bad mirror");
+                    if ((value >>> 24) == 0) continue;
+                    if (x == 0 || y == 0 || x >= w - 2 || y >= h - 2) throw new Exception($"cropped art {id} {pose} beat {i} at {x},{y}");
+                    if (value != pixels[offset+1] || value != pixels[offset+w] || value != pixels[offset+w+1])
+                        throw new Exception($"split pixel {id} {pose} beat {i} at {x},{y}");
+                    if (Math.Abs(x - right.Anchor.X) > 36 || y < right.Anchor.Y - 88 || y >= right.Anchor.Y) outgrown = true;
+                    occupied++;
+                }
+                if (occupied==0 && Animations.Solo(pose)) throw new Exception($"empty effect {id} {pose} beat {i}");
             }
-            check(outgrown && seen.Count == stage.Count, "wide cels and reflected anchors " + Roster.Keys[id]);
+            check(outgrown && seen.Count == stage.Count, $"wide cels and reflected anchors {Roster.Keys[id]} {pose}");
         }
         using (var source = new Bitmap(72, 88))
         using (var target = new Bitmap(112, 136))
@@ -786,7 +1348,7 @@ static class Checks
             actor.UpdatePet([], 0, .1, false, true, null);
             check(actor.Bounds == original && actor.F.State == Pose.Idle && actor.Light?.Visible == false, "brake to idle " + side);
             actor.Perform(Pose.Special);
-            for (int beat = 0; beat < 21; beat++)
+            for (int beat = 0; beat < Animations.Info(Pose.Special).Beats.Length; beat++)
             {
                 actor.UpdatePet([], 0, .1, false, true, null);
                 if (actor.Bounds != original) throw new Exception("figure moved during wide effect");
@@ -808,7 +1370,12 @@ static class Checks
         actor.UpdatePet([], 0, 0, false, true, null);
         check(actor.F.State == Pose.Grab && actor.Light?.Visible == false, "grab cancels arrival");
         actor.UpdatePet([], 1, 0, false, true, Pose.Special);
-        check(actor.Light!.Right == area.Right && actor.Light.Top == area.Top && actor.Right == area.Right, "crop at work area");
+        check(Math.Abs(actor.Light!.Right-area.Right)<=1 && Math.Abs(actor.Light.Top-area.Top)<=1 &&
+            actor.Right < area.Right && actor.B.X == area.Right-36 && actor.B.Y == area.Top+88,
+            "room for the complete solo near a corner");
+        actor.UpdatePet([], 0, 0, false, true, Pose.Special);
+        check(actor.Light.Right == area.Right && actor.Light.Top == area.Top && actor.Right == area.Right,
+            "crop at work area on the opening beat");
         actor.Hide();
         check(!actor.Light.Visible, "hide also hides effect");
         actor.Show(); actor.UpdatePet([], 1, 0, false, true, Pose.Special);

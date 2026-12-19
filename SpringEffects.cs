@@ -59,7 +59,7 @@ static partial class StageArt
             }
         }
 
-        void SpringVisit(int id,bool enter)
+        public void SpringVisit(int id,bool enter)
         {
             int t = enter ? f : 9-f;
             int tint = SpringColor(id);
@@ -95,91 +95,6 @@ static partial class StageArt
             }
         }
 
-        public void Spring(int id,Pose pose)
-        {
-            if (pose != Pose.Special) { SpringVisit(id,pose==Pose.Arrive); return; }
-            int radius = new[]{14,21,28,33,36,37,36,34}[f];
-            int tint = SpringColor(id);
-            for(int i=0;i<5;i++)
-            {
-                int a = f*28+i*72;
-                int x = R(radius*Cos(a)), y = R((radius-4)*Sin(a));
-                switch(id)
-                {
-                    case 11:
-                        Arc(0,0,radius,radius/2,a,a+40,Cyan);
-                        Snowflake(x,y,3+(i+f)%4); break;
-                    case 12:
-                        if(i<3)
-                        {
-                            int px = -36+18*i+4*f, py = 27-4*f-i*10;
-                            SpringToken(12,px,py);
-                            Line(px-9,py+5,px,py+5,Gold);
-                        }
-                        break;
-                    case 13:
-                        if (i==4) break;
-                        x = (i<2 ? -1 : 1)*(radius-5+i%2*8);
-                        y = (i%2==0 ? -15 : 15)+R(7*Sin(a));
-                        Line(i<2 ? -10 : 9,0,x,y-6,i%2==0 ? Ice : Silk);
-                        SpringToken(13,x,y); break;
-                    case 14:
-                        Blossom(x,y);
-                        Arc(0,0,radius,radius,a-34,a-12,i%2==0 ? Pink : Mint,5);
-                        Blossom(R(Cos(a-36)*26),R(Sin(a-36)*19)); break;
-                    case 15: case 16: case 17:
-                        int lift = (id-16)*4;
-                        for(int u=-38;u<=38;u++)
-                            if(Math.Abs(u)>12 && (u+40+f)%4!=0)
-                                Dot(u, lift+i*3+R(6*Sin(u*5+f*26)), i==2 ? tint : Iris);
-                        int key = (i*17+f*6)%84-42;
-                        Music(id,key,lift-12+R(10*Sin(key*5+f*26)));
-                        break;
-                    case 18:
-                        if (i==0)
-                        {
-                            // Follow the three held hand poses past the body canvas.
-                            int n = f<2 ? -1 : f<5 ? 0 : 1;
-                            for(int j=7; j<=29; j++)
-                            {
-                                int v = -1+6*n+R(j*n*.64)-Math.Max(0,j-16)/5;
-                                if(j<27) Dot(11+j,v-1,Blue);
-                                Dot(11+j,v,White);
-                                if(j<29) Dot(11+j,v+1,Mint);
-                            }
-                            Star(39,-3+25*n,2,Ice);
-                        }
-                        if(i<2) Arc(0,-2,radius+3,radius-6,134+f*26+i*180,230+f*26+i*180,i==0 ? Mint : White);
-                        Blossom(x,y); Line(x-4,y+3,x+1,y+1,Ice); break;
-                    case 19:
-                        if(i<3) SpringToken(19,x,y);
-                        for(int j=0;j<3;j++)
-                            Blossom(-39+(i*17+j*29+f*4)%78,-34+(i*13+j*19+f*7)%66);
-                        break;
-                    case 20:
-                        if(i==0) for(int b=0;b<360;b+=40)
-                        {
-                            int px=R(radius*Cos(b+f*10)), py=R(radius*Sin(b+f*10));
-                            Rune(px,py,b%80==0);
-                            Arc(0,0,radius-6,radius-6,b+f*10,b+f*10+28,Gold);
-                        }
-                        break;
-                    case 21:
-                        if(i==0)
-                        {
-                            Gap(0,21,Math.Min(40,12+f*7));
-                            Line(-41,23,41,23,Lilac);
-                            for(int k=0;k<4;k++)
-                            {
-                                int px = -35+(f*11+18*k)%72;
-                                Stamp(px-7,12,"..vvvvvvvvvvv.","vvbbbbbbbbbbvv","diridiidiidiid","diwidiidiidiwd",
-                                    "drrrrrrrrrrrrd","dRRRRRRRRRRRRd","dbbbbbbbbbbbbd","..dd......dd..");
-                            }
-                        }
-                        Star(x,y,2,Lilac); break;
-                }
-                if(id!=12) Star(x,y-6,1,White);
-            }
-        }
+
     }
 }

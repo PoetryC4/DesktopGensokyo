@@ -1,84 +1,107 @@
-// Lay out a whole chase before starting it. World coordinates are the foot
-// positions used by the flight state machine, never temporary window offsets.
-sealed class Performance(Pet[] actors, Cue[][] tracks, Rectangle area)
+// Real pets retain their own hit boxes. One click-through window carries
+// the shared foreground, so a thrown object can travel between actors.
+sealed class Performance(Pet[] actors,LinkTape tape,Performance.Layout layout,Rectangle area)
 {
-    public int Length => tracks[0].Length;
-    public bool Intact => actors.All(p => !p.IsDisposed && p.Free && p.F.OnStage && p.ScreenArea == area);
+    public sealed record Layout(Rectangle Stage,Cue[][] Tracks,int LeadIn,bool Flip);
+    public int Length => layout.LeadIn+Chase.Beats;
+    public bool Intact => actors.All(p=>!p.IsDisposed && p.Free && p.F.OnStage && p.ScreenArea==area);
+    PlayWindow? foreground;
     public void Apply(int beat)
     {
-        for (int i = 0; i < actors.Length; i++) actors[i].F.PlayCue(tracks[i][beat]);
+        for(int i=0;i<actors.Length;i++) actors[i].F.PlayCue(layout.Tracks[i][beat]);
+        int page=beat-layout.LeadIn;
+        if(page<0 || !actors[0].Visible)return;
+        foreground ??= new PlayWindow { Bounds=layout.Stage };
+        foreground.Display(tape.Art[page],layout.Flip);
+        if(!foreground.Visible)foreground.Show(actors[0]);
     }
     public void Stop()
     {
-        foreach (var p in actors) if (!p.IsDisposed) p.F.EndScene();
+        foreground?.Dispose(); foreground=null;
+        foreach(var p in actors)if(!p.IsDisposed)p.F.EndScene();
     }
-
-    public static Performance? Prepare(Pet[] cast, List<Pet> all)
+    sealed class PlayWindow : Glass
     {
-        var score = Chase.Find(cast.Select(p => p.Id));
-        if (score == null) return null;
-        var actors = score.Parts.Select(part => cast.Single(p => p.Id == part.Id)).ToArray();
-        Rectangle area = actors[0].ScreenArea;
-        if (actors.Any(p => p.ScreenArea != area)) return null;
-        Point Feet(Pet p) => new((int)Math.Round(p.B.X), (int)Math.Round(p.B.Y));
-        var starts = actors.Select(Feet).ToArray();
-        var others = all.Except(actors).Where(p => p.ScreenArea == area).Select(Feet).ToArray();
-        var tracks = Arrange(score, area, starts, others);
-        return tracks == null ? null : new(actors, tracks, area);
-    }
-
-    static bool Touch(int dx, int dy) => Math.Abs(dx) < 76 && Math.Abs(dy) < 90;
-    static int Grid(double x) => 2 * (int)Math.Round(x / 2);
-
-    internal static Cue[][]? Arrange(Chase score, Rectangle area, Point[] starts, Point[] others)
-    {
-        var local = score.Frames();
-        var points = local.SelectMany(x => x).ToArray();
-        int dir = starts[0].X >= starts[1].X ? 1 : -1;
-        int left = area.Left + 40 - points.Min(c => dir * c.X), right = area.Right - 40 - points.Max(c => dir * c.X);
-        if (left > right) return null;
-        // Keep the leader in front. Lift the passing lane above the pair if
-        // possible, below them near the top of the desktop.
-        int rise = -points.Min(c => c.Y);
-        int preferred = starts[0].Y - rise >= area.Top + 90 ? 1 : -1;
-        foreach (int vertical in new[] { preferred, -preferred })
+        Bitmap? image;
+        protected override CreateParams CreateParams
         {
-            int top = area.Top + 90 - points.Min(c => vertical * c.Y), bottom = area.Bottom - 2 - points.Max(c => vertical * c.Y);
-            if (top > bottom) continue;
-            // Try a small shift around a bystander before choosing the quiet scene.
-            foreach (int shift in new[] { 0, 100, -100, 200, -200 })
-            {
-                int x = Grid(Math.Clamp(starts[0].X + shift, left, right));
-                int y = Grid(Math.Clamp(starts[0].Y, top, bottom));
-                var target = local.Select(row => new Point(x + dir * row[0].X, y + vertical * row[0].Y)).ToArray();
-                double approach = starts.Select((s, i) => double.Hypot(s.X - target[i].X, s.Y - target[i].Y)).Max();
-                if (approach > 360) continue; // At most two seconds to gather at the starting marks.
-                int leadIn = approach < 4 ? 0 : (int)Math.Ceiling(approach / 18);
-                var rows = local.Select((row, i) =>
-                {
-                    var start = starts[i]; var end = target[i];
-                    int face = Math.Sign(end.X - start.X);
-                    var prelude = Enumerable.Range(0, leadIn).Select(t => new Cue(
-                        Grid(start.X + (end.X - start.X) * t / (double)leadIn),
-                        Grid(start.Y + (end.Y - start.Y) * t / (double)leadIn),
-                        face != 0 ? face : dir * row[0].Face, start == end ? Pose.Idle : Pose.Cruise, t, Accent.None));
-                    return prelude.Concat(row.Select(c => c with { X = x + dir * c.X, Y = y + vertical * c.Y, Face = dir * c.Face })).ToArray();
-                }).ToArray();
-                if (Safe(rows, area, others)) return rows;
-            }
+            get {var p=base.CreateParams;p.ExStyle|=0x20;return p;}
+        }
+        public void Display(string encoded,bool mirror)
+        {
+            using var stream=new MemoryStream(Convert.FromBase64String(encoded));
+            using var png=new Bitmap(stream);
+            var next=new Bitmap(png);
+            if(mirror)next.RotateFlip(RotateFlipType.RotateNoneFlipX);
+            image?.Dispose(); image=next;
+            Invalidate();
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if(image!=null)PaintPixels(e.Graphics,image,Point.Empty);
+        }
+        protected override void Dispose(bool disposing)
+        {
+            if(disposing){ image?.Dispose();image=null; }
+            base.Dispose(disposing);
+        }
+    }
+
+    public static Performance? Prepare(Chase score,Pet[] cast,List<Pet> all)
+    {
+        var actors=score.Ids.Select(id=>cast.Single(p=>p.Id==id)).ToArray();
+        var area=actors[0].ScreenArea;
+        if(actors.Any(p=>p.ScreenArea!=area))return null;
+        Point Feet(Pet p)=>new(Grid(p.B.X),Grid(p.B.Y));
+        Point[] others=all.Except(actors).Where(p=>p.ScreenArea==area).Select(Feet).ToArray();
+        try
+        {
+            var tape=LinkTape.Read(score);
+            var layout=Arrange(tape.Tracks,area,actors.Select(Feet).ToArray(),others);
+            return layout==null ? null : new Performance(actors,tape,layout,area);
+        }
+        catch(Exception ex) when(ex is IOException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            // A locally customised pack may lack an expanded scene.
+            return null;
+        }
+    }
+
+    static int Grid(double x)=>2*(int)Math.Round(x/2);
+    internal static Layout? Arrange(Cue[][] local,Rectangle area,Point[] starts,Point[] others)
+    {
+        var canvas=StageArt.Playhouse;
+        var safe=Rectangle.Inflate(area,-8,-8);
+        if(safe.Width<canvas.Width || safe.Height<canvas.Height)return null;
+        int left=safe.Left+canvas.AnchorX, right=safe.Right-canvas.Width+canvas.AnchorX;
+        int top=safe.Top+canvas.AnchorY, bottom=safe.Bottom-canvas.Height+canvas.AnchorY;
+        int cx=Grid(starts.Average(p=>p.X)), cy=Grid(starts.Average(p=>p.Y));
+        int dir=(starts[0].X-starts[1].X)*(local[0][0].X-local[1][0].X)<0?-1:1;
+        // Mirror the whole scene together, never reverse gravity or its story.
+        foreach(int sign in new[]{dir,-dir})
+        foreach(int dy in new[]{0,-100,100})
+        foreach(int dx in new[]{0,96,-96,192,-192})
+        {
+            int x=Math.Clamp(cx+dx,left,right), y=Math.Clamp(cy+dy,top,bottom);
+            var stage=new Rectangle(x-canvas.AnchorX,y-canvas.AnchorY,canvas.Width,canvas.Height);
+            if(others.Any(p=>stage.IntersectsWith(new Rectangle(p.X-36,p.Y-88,72,88)))) continue;
+            var targets=local.Select(row=>new Point(x+sign*row[0].X,y+row[0].Y)).ToArray();
+            double approach=starts.Select((p,i)=>double.Hypot(p.X-targets[i].X,p.Y-targets[i].Y)).Max();
+            if(approach>420)continue;
+            int lead=approach<4?0:(int)Math.Ceiling(approach/21);
+            var rows=local.Select((row,i)=>{
+                var start=starts[i];var dest=targets[i];
+                int face=Math.Sign(dest.X-start.X);
+                var walk=Enumerable.Range(0,lead).Select(t=>new Cue(
+                    Grid(start.X+(dest.X-start.X)*t/(double)lead),Grid(start.Y+(dest.Y-start.Y)*t/(double)lead),
+                    face==0?sign*row[0].Face:face,start==dest?Pose.Idle:Pose.Cruise,t));
+                return walk.Concat(row.Select(c=>c with{X=x+sign*c.X,Y=y+c.Y,Face=sign*c.Face})).ToArray();
+            }).ToArray();
+            // Contact and crossings between performers are authored. Only
+            // uninvolved pets must stay clear of every approach and pose.
+            if(rows.Any(row=>row.Any(p=>others.Any(q=>Math.Abs(p.X-q.X)<76 && Math.Abs(p.Y-q.Y)<90)))) continue;
+            return new(stage,rows,lead,sign<0);
         }
         return null;
-    }
-
-    internal static bool Safe(Cue[][] rows, Rectangle area, Point[] others)
-    {
-        for (int i = 0; i < rows.Length; i++) for (int t = 0; t < rows[i].Length; t++)
-        {
-            var p = rows[i][t];
-            if (p.X < area.Left + 36 || p.X > area.Right - 36 || p.Y < area.Top + 88 || p.Y > area.Bottom) return false;
-            foreach (var other in others) if (Touch(p.X - other.X, p.Y - other.Y)) return false;
-            for (int j = 0; j < i; j++) if (Touch(p.X - rows[j][t].X, p.Y - rows[j][t].Y)) return false;
-        }
-        return true;
     }
 }

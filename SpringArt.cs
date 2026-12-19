@@ -21,11 +21,11 @@ static partial class CastArt
                     -2 => ["",".DD","DhdD","DdD","DdD",".DddD","..DhD","..DhD","..DdD"],
                     _ => ["...DD",".DDhdD",".DddD","DdDD","DdD","DdD",".DhD",".DhD",".DdD"]
                 };
-                int top = (right ? 18 : 19) + Offset;
+                int top = (right ? 18 : 19) + Offset - (Grab ? 4 : 0) + (Air ? 2 : 0);
                 void Row(int y, string row)
                 {
                     for (int u=0; u<row.Length; u++)
-                        if (row[u]!='.') Dot(right ? 35-u : u, y,
+                        if (row[u]!='.') Dot(right ? Side ? 6+u : 35-u : u, y,
                             y < top+3 && row[u]!='D' ? 'w' : row[u]);
                 }
                 for (int j=0; j<rows.Length; j++) Row(top+j,rows[j]);
@@ -37,7 +37,8 @@ static partial class CastArt
                 Row(bend+4,".....DDddddddD");
                 Row(bend+5,".......DDDDDD");
             }
-            int phase = tailCel switch { 3 => 1, 4 => 2, 5 => -1, 6 => -2, _ => 0 };
+            int phase = pose==Pose.Idle ? tailCel switch { 3 => 1, 4 => 2, 5 => -1, 6 => -2, _ => 0 }
+                : Still ? Settle : N*2;
             Tail(false,phase);
             Tail(true,-phase);
         }
@@ -45,7 +46,10 @@ static partial class CastArt
         void YoumuBack()
         {
             // The diagonal silhouette stays behind the hair, sleeves and skirt.
-            int y = Offset - (Sit ? 3 : 0);
+            int y = pose==Pose.Sit ? Math.Min(3,Offset) : Offset - (Sit ? 3 : 0);
+            // The shorter, white scabbard is tied at the hip.
+            Art(1,26+y+(Air ? -3 : 0), "..........KKK","........KKywK","......KKywWKK",
+                "....KKwwWKK","..KKwwWKK",".KywWKK","KYyKK",".KK");
             int top = 10+y, end = (Air ? 32 : 37)+y;
             int start = pose == Pose.Special ? 9 : 1;
             for (int x=start; x<=34; x++)
@@ -95,67 +99,22 @@ static partial class CastArt
 
         void SpringBack()
         {
-            int n = Still ? 0 : N;
+            int n = Still ? -Settle : N;
             if (who == Youmu) { YoumuBack(); return; }
             if (who == Yuyuko) { YuyukoHair(); return; }
-            if (who == Chen && pose == Pose.Idle) { CatTails(); return; }
-            if (who == Chen)
-            {
-                // The two hooked tips twitch in opposite directions.
-                for (int i = 0; i < 2; i++)
-                {
-                    int x = i == 0 ? 1 : Side ? 6 : 34, y = 21 + Offset + (i == 0 ? n : -n);
-                    int dir = x < 18 ? 1 : -1;
-                    for (int k = 0; k < 3; k++)
-                    {
-                        char c = k == 1 ? 'd' : 'D';
-                        Line(x + k*dir, y, x + k*dir, y+7, c);
-                        Line(x + k*dir, y+7, x+(k+4)*dir, y+11, c);
-                        Line(x+(k+4)*dir, y+11, 17, 31, c);
-                    }
-                    Art(x-(dir < 0 ? 3 : 0), y-2, ".DDD","DwwwD","DWWD");
-                }
-            }
-            if (who == Ran)
-            {
-                // A layered nine-lobed fan with cream tips and ochre shadows.
-                for (int i = 0; i < 9; i++)
-                {
-                    double a = (0 + i*22.5) * Math.PI / 180;
-                    int tx = 17 + (int)Math.Round(15*Math.Cos(a)), ty = 16 + Offset + (int)Math.Round(22*Math.Sin(a));
-                    int ox = 17, oy = 30;
-                    for (int j = 0; j <= 14; j++)
-                    {
-                        int x = ox + (tx-ox)*j/14, y = oy + (ty-oy)*j/14;
-                        int r = j < 9 ? 4 : (15-j)*2/3;
-                        for (int u = -r; u <= r; u++)
-                            for (int v = -r; v <= r; v++)
-                                if (u*u+v*v <= r*r)
-                                    Dot(x+u, y+v, j == 14 || u*u+v*v >= r*r ? 'D' :
-                                        j >= 11 ? 'H' : v > 0 ? 'd' : 'h');
-                    }
-                }
-            }
-            if (who is Lily or Yukari or Letty or Alice or Merlin)
-            {
-                int end = who is Lily or Yukari ? 33 : 23;
-                for (int i = 0; i < (Side ? 1 : 2); i++)
-                    for (int j = 9; j < end; j++)
-                    {
-                        int x = 6 + HeadX + i*16 + (Air ? -(j-10)/2 : (i*2-1)*(j-9)/8);
-                        if (j > end-5) x += (j-end+5)/2 * (1-i*2);
-                        Art(x,j+HeadY, j == end-1 ? ".DD.DD" : j == end-2 ? "DddDddD" :
-                            j%7 == 0 ? "DhHhhddD" : "DdhhhhddD");
-                    }
-            }
+            if (who == Chen) { CatTails(); return; }
+            if (who == Ran) { FoxFan(); return; }
+            if (who is Lily or Yukari or Letty or Alice or Merlin) SpringLocks();
+            if (who == Yukari && Step) Parasol(26,24+Offset+n);
             if (who == Lily)
                 for (int i = 0; i < (Side ? 1 : 2); i++)
                 {
-                    string[] wing = ["g","gwg","gwwgg",".gwwwgg","gWwwwwwgg","gwwwWwwwwg",
-                        ".gwwWwwWwwg",".ggWWwwwwwg",".gwwwWWwwg","..ggWwwwg","...gwWgg","....gg"];
+                    string[] wing = ["V","VwV","VwwV","VwwwVV","VwwwwwV","VwWwwwwV",
+                        "VwwWwwwwV","VwwwWWwwwV",".VwwwWWwwwV","..VVwwWWwwV",".VwwWwwWWV",
+                        "..VwwwWwwV","...VVwwwWV","..VwwWwwV","...VwwwV","....VVV"];
                     for (int j = 0; j < wing.Length; j++)
                         for (int u = 0; u < wing[j].Length; u++)
-                            if (wing[j][u] != '.') Dot(i == 0 ? u : 35-u,13+j+Offset+n*2,wing[j][u]);
+                            if (wing[j][u] != '.') Dot(i == 0 ? u : 35-u,10+j+Offset+n*(10-u)/3,wing[j][u]);
                 }
         }
 
@@ -189,12 +148,12 @@ static partial class CastArt
                     Art(x+17,y+6,"..aa",".aAwa","awYwa",".awa","..a");
                     break;
                 case Lunasa: case Merlin: case Lyrica:
-                    int dx = who == Merlin ? 5 : who == Lyrica ? -2 : 1;
-                    Art(x+dx,y+1,".......VV","......VCcV",".....VCCccV","....VCcccccV","...VCcccccvcV",
-                        "..VCcccccccvvV",".VggwwgwgwgwwgvV","VwwWwwwwwwwwWwwV",".KKKKKKKKKKKKKK");
-                    if (who == Lunasa) Art(x+dx+5,y,"....rr","...rTRr","....rRr","r..rRRr",".rRRRr","..rrr");
-                    if (who == Merlin) Art(x+dx+4,y,"...a",".a.a.a","..aaa..","aaauaaa","..aaa..",".a.a.a","...a");
-                    if (who == Lyrica) Art(x+dx+4,y,"...j","..jAj","jaAAaaj",".jaAaj","..aja",".j...j");
+                    int dx = who == Merlin ? 4 : who == Lyrica ? -2 : 0;
+                    Art(x+dx,y+2,".......VVV","......VCCcV",".....VCCccvV","....VCcccccvV",
+                        "...VccCcccccvV","..VcccccccccvvV",".VwwwWwwWwwWwwgV","VvcvccvccvccvcvvV",".VVVVVVVVVVVVVVV");
+                    if (who == Lunasa) Art(x+dx+5,y,"....rr","...rTRr","....rRRr","r...rRRr","rRrrRRr",".rRRRr","..rrr");
+                    if (who == Merlin) Art(x+dx+5,y,"...j",".a.j.a","..aaa..","jaauaaj","..aaa..",".a.j.a","...j");
+                    if (who == Lyrica) Art(x+dx+5,y,"...j","..jaj","jjjajjj","jaAAAaj",".jaAaj.",".jajaj.",".j...j");
                     Art(x-1,y+9,".VcccV","VCCccV","VcccvV",".VvvV","..VV");
                     break;
                 case Youmu:
@@ -213,7 +172,8 @@ static partial class CastArt
                     Art(x-2,y+1,".......VVVVVVVVVV",".....VVCCCCCCCcccVV","...VVCCccccccccccccVV",
                         "..VCccccccccccccccccvV",".VCccccccvvvvvvvvvvvcvV","VccvvgggggwwwwwgggggvvvV",
                         "VvgwwwwwwwwwwwwwwwwwwggV",".gWwgwwWwwgwwWwwgwwWwwg","..gg.ggggg.ggggg.ggggg");
-                    Art(x+7,y,"....g","...gwg","..gwwwg",".gwrrrwg",".gwRwRwg","gwRRwRwwg","gwwwwRwwg","ggwRRwwwgg");
+                    Art(x+5,y,"......V",".....VwV","....VwwwV","...VwRRRwV","...VRwwwRV",
+                        "..VwRwRwRwV","..VwRwRRwwV",".VwwRwwwwwwV",".VwwwRRRwwwV","VwwwwwwwwwwwV");
                     Art(x-1,y+10,".hhhh",".hHhh","hhHhd","hhhhhd","hhhdhd","hhhdhd",
                         "hhdhhd","hdhhdD","ddhhdD",".dhhdD",".dhdD","..dD");
                     Art(x+18,y+10,"hhhh","hhHh","hhHh","dhhh","dhhh","dhhh","hdhh","hhdh","hhdh","hdd");
@@ -248,42 +208,77 @@ static partial class CastArt
                     Art(x+1,y+7,".wwwwwwwwwwwwwwww.","vccccccccccccccccv","gwwwwwwwwwwwwwwwwg"); break;
                 case Alice:
                     Art(u-1,v+2,"gwwwwWaaWwwwwg","gWwwgRAaRgwwWg",".KKK.AaA..KKK");
-                    Art(u+1,v+7,"jaaAAaaaaj");
+                    Art(u,v+6,".jaAAaaaaj.",".jAaaaaaaj.");
+                    Art(x+1,y+2,".jj.jj","jAajaj",".jaaj.",".aj.ja","jaj..j","jj");
                     Art(x+1,y+8,".ggWWWWWWWWWWWWgg","ggwggwwggwwggwwggg"); break;
                 case Lily:
                     Art(x+1,y+7,"a..a..a..a..a..a.a",".aa.aa.aa.aa.aa.a"); break;
                 case Lunasa: case Merlin: case Lyrica:
-                    Art(u+5,v+3,"Aa","aj","..","Aa","aj");
+                    Art(u+3,v+3,"jAccAj","ajccaj","vccccv","jAccAj","ajccaj");
                     Art(x+1,y+7,who==Lyrica ? ".ww..ww..ww..ww..w" : ".aa..aa..aa..aa..a",
                         who==Lyrica ? "w..ww..ww..ww..ww." : "a..aa..aa..aa..aa.",
                         who==Lunasa ? "gwwwwwwwwwwwwwwwwg" : "gKKKKKKKKKKKKKKKKg"); break;
                 case Youmu:
+                    Art(u+3,v+2,"ja..aj","jaAAaj",".jjjj.","..a...","..j..w",".....g");
                     Art(x+3,y+5,"..w....w....w",".ww...ww...ww","w.w..w.w..w.w",".w....w....w"); break;
                 case Yuyuko:
-                    Art(u,v+2,".gww....gwwg","..gww..gwwg","...gwwgwwg","....gwwgg",".VVvCCvvVVV",".VVvvvvCvVV");
-                    Art(x+2,y+6,".w..w......w..w",".wwww......wwww","..ww..wwww..ww","ggWwwwWwwWwwwWgg"); break;
+                    Art(u,v+2,".gww....gwwg","..gww..gwwg","...gwwgwwg","....gwwgg",
+                        ".VVvvvvvvVV",".vccCCCcccv",".VVvvvvvvVV");
+                    Art(x-1,y+6,".VccCccccccwvvcccccvV",".VccCccccccwvvcccccvV","VccCcccccCcwvvccccccvV",
+                        "VcwwccwwcCcwvvwwccwwvV","VcCwwwwccccwvvCwwwwcvV","VccCwwccccwvvccCwwccvV",
+                        ".VcwccwcccwvvccwccwvV",".VWwwwwwwwwwwwwwwwwWV","..VVvvvvvvvvvvvvvvVV");
+                    break;
                 case Ran:
-                    Art(u+2,v+3,"jazzzzaj","jAaaaaAj","jAaaaaAj");
-                    for(int i=0;i<10;i++) Art(x+6,y+1+i,"jAaaaaaj");
-                    Art(x+7,y+2,"w.w.ww","..w..w","www.ww","..w...","..wwww",".w...w",".www.w"); break;
+                    Art(u+2,v+3,"jawwwwaj","jAaaaaAj","jAaaaaAj");
+                    Art(x-1,y+8,".VvWwwwwwwwwwwwwwwWvV",".VvWwwwwwwwwwwwwwwWvV","VvWwwwwwwwwwwwwwwwwWvV",
+                        "VWWwwwwwwwwwwwwwwwwWWV",".VvvvWWWWWWWWWWWWvvvV","..VVVVVVVVVVVVVVVVVV");
+                    for(int i=0;i<14;i++) Art(x+6,y+i,"jAaaaaAj");
+                    Art(x+7,y+1,".wwww.","w....w","w.ww.w",".w..w.","..ww..","..ww..",
+                        "w.ww.w",".w..w.","..ww..","wwwwww","......","wwwwww");
+                    Art(x+6,y+13,"jjjjjjjj"); break;
                 case Yukari:
                     Art(u+1,v+2,"wwWwaawWww",".wWjaajWw.","...jaaj...","...jwaj...","...wwww...");
-                    Art(x+1,y+7,"..vvcCccvvcCccvv..","gwWwwWwwWwwWwwWwwg",".gWggWggWggWggWgg"); break;
+                    Art(x-1,y+7,".VvccCcccvccvccCccvvV",".VvcCcccvcccvccCccvvV",
+                        "VvccCccvccCccvccCccvvV","VvccCcvccCcccvccCccvvV",
+                        "VvvcvvvcccCcccvvvvcvvV","VgwWwwWwwWwwWwwWwwWwgV",".gWggWggWggWggWggWggg");
+                    break;
             }
         }
 
-        void Wisp(int x,int y) => Art(x,y,".....g","....gwg","...gwwg","..gwwwWg",
-            ".gwwwwwWg","gwwwuwwwg","gwuuwwwwg","gWuwwwuWg",".gWwwwWg","..ggggg");
-        void Doll(int x,int y) => Art(x,y,"rRr.rRr","tYyyYyt","tysssytt","tyKsKyt","tWwRwwt",
-            ".gbWbg",".bwwwb","gbbgWbg",".Wg.gW",".r...r");
+        void Wisp(int x,int y)
+        {
+            Art(x,y,".....b","....bw","....bw","...bwwb",".bbwwwWb","bwwwwwwWb",
+                "bwwwuwwwb","bwuuwwwwb","bWwwwwwwb",".bWwwwWb","..bbbbb");
+            Art(x+5,y-2+Settle,"..bb",".bw","bw");
+        }
+        void Doll(int x,int y)
+        {
+            Art(x,y,"rRr.rRr","dYyyYyd","dysssydd","dyKsKyd","dWwRwwd",
+                ".gCWcg",".cwwwc","VcwgWcV",".Wg.gW",".r...r");
+            if (pose==Pose.Special) Art(x+(frame==1 ? -2 : 6),y+4,"ss","..g");
+            if (pose==Pose.Idle && Settle==1) Art(x,y-1,"Rr...rR","rRRrRRr");
+        }
         void Piano(int x,int y)
         {
-            Art(x,y,".MMMMMMMMMMMMMMMMM","KwwKwwKwwwwKwwKwwwK","KwwKwwKwwwwKwwKwwwK",
-                "KwWwWwWwWwWwWwWwWwK",".ggggggggggggggggg",".KKKKKKKKKKKKKKKKK");
-            Dot(x+9+N*4,y+3,'P');
+            Art(x,y,".MMMMMMMMMMMMMMMMM","KwwKwwKwwwwKwwKwwK","KwwKwwKwwwwKwwKwwK",
+                "KwWwWwWwWwWwWwWwWK",".gggggggggggggggg",".KKKKKKKKKKKKKKKK");
+            int key = x+8+N*4;
+            Art(key,y+2,frame switch { 0=>"PP",1=>"yy",_=>"uu" },"aa");
         }
-        void Fan(int x,int y) => Art(x,y,"...jjjjjjjj","..jAwwAAwwAj",".jAwwwAAwwwAj","jAAawwAAwwaAAj",
-            "jAjaawAAwaajAj",".jjjaaAAaajjj","...jjaaaajj",".....jyyj","......tt");
+        void Fan(int x,int y)
+        {
+            if (who==Yukari)
+                Art(x,y,"...vvvvvvvv","..vwwwwwwwwv",".vwCwwCCwwCwv","vwwCwwCCwwCwwv",
+                    "vvwwCwCCwCwwvv","..vwwCwwCwwv","....vCwwCv",".....vyyv","......tt");
+            else
+                Art(x,y,"...jjjjjjjj","..jAwwwwwwAj",".jAwawwwwaAAj","jAAwwwAAwwwAAj",
+                    "jjAAwwAAwwAAjj","..jjAwaawAjj","....jjAAjj",".....jyyj","......tt");
+        }
+        void Butterfly(int x,int y,bool wide)
+        {
+            if (wide) Art(x,y,"bb...bb","buubuub",".bwCwb",".ub.bu","b.....b");
+            else Art(x+1,y,"b...b","bubub",".bCb",".u.u");
+        }
         void Petal(int x,int y) => Art(x,y,".PwP","PwP",".P");
         void SpringArms()
         {
@@ -307,7 +302,14 @@ static partial class CastArt
                         Hands(17,25-up,24,24-up);
                         if(pose==Pose.Skill) Art(28,11-n*3,"gggg","..g",".g","gggg");
                         else if(pose==Pose.Treasure) Art(24,17-n*3,"..b","u.u.u",".uwu","buwub",".uwu","u.u.u","..b");
-                        else Art(21+n,20+y-(Acting ? frame*3 : 0),".w..u","..Ww","u..w");
+                        else if(pose==Pose.Trick)
+                        {
+                            Art(24,16,".ggggggg","gWwwWwWg","gwWWwWWg","gWWWWwWg","gWWwwwWg","gWWwwWWg",".gggggg");
+                            if(frame>0) Art(26,17,"a.a.a",".aua.","auuua",".aua.","a.a.a");
+                            if(frame==2) Art(29,24,".u","uWu",".u");
+                        }
+                        else if (Settle==1) Art(21,18+y,"....u",".wwwWw.","WwwWww","...Ww");
+                        else Art(21,19+y,"...u",".wW","..w");
                     }
                     break;
                 case Chen:
@@ -329,8 +331,9 @@ static partial class CastArt
                     }
                     else
                     {
-                        Hands(16,25,22+n*3,20-up);
-                        Art(21+n*3,19+y-up,"pop","sss",".o");
+                        int paw=22+n*3-Settle;
+                        Hands(16,25,paw,20-up-Settle);
+                        Art(paw-1,19+y-up-Settle,"pop","sss",".o");
                     }
                     break;
                 case Alice:
@@ -344,12 +347,23 @@ static partial class CastArt
                         Line(8,22+n,30,29-n,'W');
                         if(pose==Pose.Flourish) Line(12,28-n,28,21+n,'w');
                     }
-                    if(pose==Pose.Skill) Art(21,20+n,".M..M",".KKKK","KKRKRK",".KKKK","KKKKKK","..KK",".K..K");
+                    if(pose==Pose.Skill)
+                    {
+                        Art(21,20+n,".M..M",".KKKK","KKRKRK",".KKKK","KKKKKK","..KK",".K..K");
+                        Line(15+n,23,21+n,24,'w');
+                    }
                     else Doll(22+n*2,22+y-up);
                     break;
                 case Lily:
                     Hands(Acting ? 6 : 17,25-up,Acting ? 29 : 24,24-up);
-                    if(pose==Pose.Flourish)
+                    if(pose==Pose.Special)
+                    {
+                        Art(20,18-up,"........j","......jaAj","....jaaAAj","..jaaaAAAj","jAaaaaAAAj",
+                            "..jaaaAAAj","....jaaAAj","......jaAj","........j");
+                        if (frame==1) Art(30,16,"..w","ww","...","www","...","ww","..w");
+                        Petal(3+n,14-n*5);
+                    }
+                    else if(pose==Pose.Flourish)
                         for(int i=0;i<4;i++) Art(7+i*6,7+(i%2)+n,".ww","wyyw",".ww");
                     else if(pose==Pose.Skill) { for(int i=0;i<=frame;i++) Dot(27+i*3,16,'K'); }
                     else if(pose==Pose.Treasure) Art(27,10+n*3,".rrr","rRwRr","..r","..r","...","..r");
@@ -362,8 +376,13 @@ static partial class CastArt
                     break;
                 case Lunasa:
                     Hands(13-n*3,26+n,25,22+n);
-                    Art(12,21+y+n,"............ttty","..rr..rr..rtttt","rtYYrrttrttt","rtytttttttr","rttttrttrr",".rrr..rr");
-                    Line(12-n*3,28+y,21-n*4,pose==Pose.Trick ? 11+n*3 : 20+y,'M');
+                    Violin(12,20+y+n);
+                    int tipX = pose==Pose.Trick ? 6-n*3 : 21-n*4;
+                    int tipY = pose==Pose.Trick ? 10+n*3 : 19+y;
+                    Line(12-n*3,28+y,tipX,tipY,'K');
+                    Line(13-n*3,28+y,tipX+1,tipY,'W');
+                    Art(11-n*3,27+y,"pss","op");
+                    Art(24+Settle,22+n+y,"ps","po");
                     if(pose==Pose.Treasure) Art(28,11+up,".R.R","R...R","..R","R...R",".R.R");
                     if(pose==Pose.Skill) Art(28,7+up,"..yY","..yt",".tyyY","...y","..y");
                     if(pose==Pose.Flourish) Art(11-n*2,24,"ttyyt","tYYYt",".ttt");
@@ -371,8 +390,8 @@ static partial class CastArt
                 case Merlin:
                     int lower = Acting && frame == 2 ? 2 : 0;
                     Hands(17,24-up+lower,25-lower,24-up+lower);
-                    Art(17-lower,20+y-up+lower,".............jt",".......yy...jYt","....t.t.t..jyYt","tyyYyyyyYyyYyYt",
-                        "...yt.t.t.tyyYt","...yt.....ytjYt","....yyyyyyt..jt");
+                    Trumpet(17-lower,20+y-up+lower);
+                    if (pose==Pose.Idle) Art(15+Settle,22+y,".gwwg","gwwwWg","opsWg",".po");
                     if(pose==Pose.Treasure) Art(7+4*frame,2+up,".y","yYy",".y");
                     if(pose==Pose.Skill) Art(3,14-up,".bb",".bb",".bb","..",".b");
                     if(pose==Pose.Flourish) Art(26+n,25,"rRRRr","rRTRr","rRrRr","r...r");
@@ -380,7 +399,12 @@ static partial class CastArt
                     break;
                 case Lyrica:
                     Hands(15-n*2,25-up,25+n*2,25);
-                    Piano(10+n*2,pose==Pose.Treasure ? 38+n : 25+y);
+                    Piano(10+n*2,pose==Pose.Treasure ? 37+n : 25+y);
+                    if (pose is Pose.Idle or Pose.Special)
+                    {
+                        Art(14-n,24+y-Settle,".pss","ossp",".p.p");
+                        Art(22+n,24+y+Settle,"pss","psso","p.p");
+                    }
                     if(pose==Pose.Trick) Art(27,10-n*3,"MMM","...M","..M","....","..M");
                     if(pose==Pose.Skill) Art(24+n*3,18-up,".tty","tyYyt","tyYyt",".tty");
                     if(pose==Pose.Flourish) Piano(6-n*4,19-n*3);
@@ -390,7 +414,8 @@ static partial class CastArt
                     {
                         int h = 21+5*n;
                         Hands(15,24,26,h);
-                        Petal(27,11+4*frame);
+                        if(frame<2) Petal(27,11+6*frame);
+                        else { Art(24,22,".Pw","P."); Art(30,19,".P","wP"); }
                         Line(23,h-2*n,28,h+n,'K');
                         Art(26,h-1,"ss.y","poYYy","..yt");
                         for(int j=0;j<7;j++)
@@ -406,7 +431,10 @@ static partial class CastArt
                     }
                     else if(pose==Pose.Skill)
                     {
-                        Hands(12,28,24,25-up); Art(23,16-up,".PP","PPP",".ww","www",".aa","aaa",".t",".t");
+                        Hands(12,28,24,25-up);
+                        if(frame!=2) Art(24,18-up/2,".PP","PPP",".ww","www",".aa","aaa");
+                        Art(24,24-up/2,".t",".t",".t");
+                        if (frame==2) Art(4,24,".PP","PPP",".ww","www",".aa","aaa");
                     }
                     else
                     {
@@ -417,7 +445,7 @@ static partial class CastArt
                 case Yuyuko:
                     Hands(15,26,23,24-up);
                     if(pose is Pose.Special or Pose.Treasure or Pose.Flourish) Fan(19-n*2,20-up);
-                    if(pose==Pose.Treasure) Art(6,16+n*5,"PP..PP","wPRRPw",".PRRP",".P..P");
+                    if(pose==Pose.Treasure) Butterfly(2,16+n*5,n!=0);
                     else if(pose==Pose.Skill)
                     {
                         Art(26,12-frame*3,".ggg","guuug","gwwwg",".gWg","..g");
@@ -430,25 +458,38 @@ static partial class CastArt
                         Art(16,25+y-up,"WwwwwwwW",".gggggg");
                         if(pose!=Pose.Trick || frame<2)
                             Art(16,21+y-up,".PPwPP","PwwwwPP","aaPPPPa",".jaaaa");
-                        if(pose == Pose.Trick && frame==0) Art(9,26,".PPPP","PPwwPP","aaaaaa",".gggg");
-                        if(pose == Pose.Trick && frame==2) Art(26,15,"..Y",".yYy","..Y");
+                        if(pose == Pose.Trick)
+                        {
+                            for (int i=0;i<=frame;i++) Art(7,28-i*2,"WwwwwwwW",".gggggg");
+                            if (frame==0) Art(8,25,".PPPP","PPwwPP","aaaaaa");
+                            if (frame==2) Art(26,15,"..Y",".yYy","..Y");
+                        }
                     }
                     break;
                 case Ran:
                     Hands(Acting ? 10 : 15,25-up,25+n*3,23-up);
-                    if(pose is Pose.Special or Pose.Trick)
-                        for(int i=0;i<3;i++) Art(7+i*8,23+i*n*2,"jYYj","jyYj","jYyj","jyYj","jYYj");
+                    if(pose==Pose.Special)
+                        for(int i=0;i<3;i++) Art(7+i*8,23+(i-1)*n*3,"jYYj","jyYj","jYyj","jyYj","jYYj");
+                    else if (pose==Pose.Trick)
+                    {
+                        Art(15,23-up,".gwwwwwg","gwwwwwwwg","gbbbbbbwg",".gwwwwwg","..ggggg");
+                        for(int i=0;i<4;i++) Art(3+i*9,25+(i%2==0 ? n : -n)*3,".M",".t",".y",".y",".t",".M");
+                    }
                     else if(pose==Pose.Treasure)
                     {
                         Art(16,23,"D..DDD..D","DhdhhhhdD","DhhHHhhhD","DhKKdKKdD",".DDpppDD");
                         Art(15+n*3,21,"ttttttt","t.t.t.t");
                     }
                     else if(pose==Pose.Flourish) Art(14,22+n,".tyyt.twtt","tyYYtttyyt","tyyyt.tyyt","rrrrrrrrrr","rRRRRRRRRr",".rrrrrrrr");
-                    else Art(14,22+y+n,"tttttttttt","tyYtyyytyt","tYtyttytyt","tttttttttt","ttYttyYtyt","tttttttttt");
+                    else
+                    {
+                        Art(14,22+y+n,"DDDDDDDDDD","DyDYyDyYyD","DDDDDDDDDD","DgMgMgMgMD","DDDDDDDDDD");
+                        for(int i=0;i<4;i++) Art(15+2*i,25+y+n+(i+Settle)%2,"Y","t");
+                    }
                     break;
                 case Yukari:
                     Hands(15,25,24+n*3,23-up);
-                    Fan(13+n*3,18+y-up);
+                    Fan(13+n*3,18+y-up/3);
                     if(pose is Pose.Special or Pose.Treasure or Pose.Flourish)
                     {
                         Art(3,27+n*3,".jKKKKKKKKKKj","jKKwRKwKKwRwKj",".jKKKKKKKKKKj");
@@ -462,13 +503,26 @@ static partial class CastArt
         void SpringDetails()
         {
             if(who==Youmu && pose is not (Pose.Idle or Pose.Trick or Pose.Flourish))
-                Wisp(1,16+Offset+(Still ? 0 : N*3));
-            if(who==Alice && (Air || Grab)) Doll(1,23+N*2);
+                Wisp(Air ? 27 : 1,(Air ? 21 : 16)+Offset+(Still ? 0 : N*3));
+            if(who==Alice && Air) Doll(28,19+N);
             if(who==Lyrica && Air) Piano(7,37+N);
             if(who==Lily && Air) Petal(2,25+N);
+            if(who==Yuyuko && (Side || Grab))
+            {
+                Butterfly(0,16+N*3,N!=0);
+                if (Grab) Butterfly(28,22-N*4,N==0);
+            }
             if(who==Yukari && Air)
             {
-                Line(25,26,34,22,'M'); Art(25,20,"....rRr","..rrAARrr",".rawwwwaRr","rraaRRaaRrr");
+                // Replace the trailing flight boots with two legs over the gap.
+                for(int y=39;y<44;y++) for(int x=14;x<23;x++) pixels[x,y]='\0';
+                Art(4,34+Offset,"...vvvvvvvvvvvvvvvvvvvvvvv","..vKKKKKKKKKKKKKKKKKKKKKKKv",
+                    ".vKKKwwwKKKKKwwwKKKKKwwwKKKv",".vKKwwRwwKKKwwRwwKKKwwRwwKKv",
+                    "..vKKwwwKKKKKwwwKKKKKwwwKKv","...vvvvvvvvvvvvvvvvvvvvvvv");
+                Art(1,34+Offset,"rr...rr","rRrrrRr",".rRRRr..",".rRrRr","rR...Rr");
+                Art(28,34+Offset,"rr...rr","rRrrrRr",".rRRRr..",".rRrRr","rR...Rr");
+                Foot(13,34+Offset,13+N,39);
+                Foot(21,34+Offset,21-N,39);
             }
         }
     }

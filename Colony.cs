@@ -66,7 +66,7 @@ sealed partial class Colony : ApplicationContext
         if (group != null)
         {
             int index = Array.IndexOf(group, id);
-            int step = Math.Min(96, (a.Width - 72) / Math.Max(1, group.Length - 1));
+            int step = Math.Min(requestedChat!=null?168:96, (a.Width - 72) / Math.Max(1, group.Length - 1));
             return new Point(a.Left + a.Width / 2 + (2 * index - group.Length + 1) * step / 2, a.Top + (int)(a.Height * .81));
         }
         var visitors = pets.Where(p=>p.ScreenArea == a).Select(p=>new Arrivals.Visitor(
@@ -76,6 +76,7 @@ sealed partial class Colony : ApplicationContext
     void Add(int id, int[]? group)
     {
         var where = Spot(id, group);
+        if(group==null)where=ScenicArrival(id,where);
         var p = new Pet(id) { Remaining = rng.Next(25, 91) };
         p.MouseDown += (_, e) => { if (e.Button == MouseButtons.Left && !p.Leaving) Resume(); };
         p.F.Company = () =>
@@ -84,6 +85,7 @@ sealed partial class Colony : ApplicationContext
             return pets.Where(q => q != p && q.Free && q.ScreenArea == screen)
                 .Select(q => q.F).ToArray();
         };
+        p.F.ChooseGesture = previous => climate.PickGesture(id, rng, previous);
         p.F.ChooseAction = () =>
         {
             var pose = climate.PickAction(id, rng);
@@ -93,7 +95,14 @@ sealed partial class Colony : ApplicationContext
             return pose;
         };
         pets.Add(p);
-        p.Spawn(cache, where); p.Show();
+        p.Spawn(cache, where);
+        if(group==null && Site is { } site && site.Area==p.ScreenArea && site.Near(where)
+            && (id==site.Place.Host || site.Place.Welcomes(id)))
+        {
+            int door=site.Window.Left+site.Window.Width/2;
+            p.B.Direction=where.X<door?1:-1;
+        }
+        p.Show();
         arrival = now + (group != null ? .35 : rng.Next(2, 5));
     }
     int ShowInterval => lively ? 6 : limit <= 3 ? 60 : 30;
@@ -127,7 +136,7 @@ sealed partial class Colony : ApplicationContext
         }
         if (pets.Any(p => p.Leaving)) return;
         bool replace = invited >= 0 && pets.Count >= limit;
-        var oldest = pets.Where(p => p.Free && (replace || !p.F.Busy)).MinBy(p => p.Remaining);
+        var oldest = pets.Where(p => p.Free && (replace || !p.F.Busy && !p.F.Seated)).MinBy(p => p.Remaining);
         if (oldest != null && (replace || present >= MinCrowd && oldest.Remaining <= 0 && now >= arrival))
         {
             oldest.F.Depart();
@@ -135,11 +144,11 @@ sealed partial class Colony : ApplicationContext
             arrival = now + (replace ? .1 : rng.Next(2, 6));
             return;
         }
-        if (stories.Playing || pets.Count >= limit || pets.Count >= target && invited < 0 || now < arrival) return;
+        if (stories.Playing || visit!=null || pets.Count >= limit || pets.Count >= target && invited < 0 || now < arrival) return;
         int next = invited;
         if (next < 0 && !climate.Quiet && pets.Count >= 2 && rng.Next(4) == 0)
             next = Stories.MissingPartner(pets.Select(p => p.Id), previous);
-        if (next < 0) next = climate.Pick(Roster.Ids.Where(k => k != previous && pets.All(p => p.Id != k)), rng);
+        if (next < 0) next = climate.Pick(Roster.Ids.Where(k => k != previous && pets.All(p => p.Id != k)), rng, LocalAttraction);
         if (next >= 0 && pets.All(p => p.Id != next)) Add(next, null);
         invited = -1;
     }
@@ -162,6 +171,7 @@ sealed partial class Colony : ApplicationContext
         now += dt;
         Pose? weather = climate.Reaction;
         climate.Tick(local, dt);
+        if(Site!=null && Site.Remaining(now)<=0)ClearSite();
         if (preview == null)
         {
             Rotate(dt);
@@ -171,7 +181,7 @@ sealed partial class Colony : ApplicationContext
             // entire exit. Do not plan a chase around a disappearing bystander.
             bool ready = request != null && pets.Count == request.Length &&
                 request.All(k => pets.Any(p => p.Id == k && p.Idle));
-            if (ready || request == null)
+            if (!UpdateVisits(ready) && (ready || request == null))
             {
                 bool playing = stories.Playing;
                 stories.Tick(pets, now, dt, limit, climate, now >= nextShow && pets.All(p => !p.F.Busy), request);
@@ -184,6 +194,14 @@ sealed partial class Colony : ApplicationContext
             }
         }
         bool render = clock.Advance(dt);
+        if(render && Site is { } site)
+        {
+            if(preview==null && request==null && fixedCast==null && !stories.Playing)
+                foreach(var p in pets)
+                    if(p.Idle && p.F.State==Pose.Idle && p.ScreenArea==site.Area && site.Arrive(p.Id,Feet(p),now))
+                        p.F.Welcome(site.Place.Host);
+            RefreshSite();
+        }
         foreach (var p in pets)
         {
             bool neighbor = !climate.Quiet && pets.Any(q => q != p && q.Idle && Math.Abs(p.B.X - q.B.X) < 100 && Math.Abs(p.B.Y - q.B.Y) < 28);
@@ -192,6 +210,7 @@ sealed partial class Colony : ApplicationContext
     }
     protected override void ExitThreadCore()
     {
+        ClearSite(); stories.Cancel(); CancelVisit();
         timer.Dispose(); shortcut.Dispose(); tray.Dispose(); guide.Dispose(); console.Dispose();
         foreach (var p in pets) p.Dispose();
         base.ExitThreadCore();

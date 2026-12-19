@@ -6,10 +6,11 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.11.1</Version>
+    <Version>0.19.3</Version>
   </PropertyGroup>
   <ItemGroup>
     <None Update="Sprites/**/*.png" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Sprites/**/fx.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Sprites/Link/*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

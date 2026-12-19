@@ -18,21 +18,71 @@ sealed class PixelClock
 }
 
 // Pose names map directly to per-character asset folders.
-enum Pose { Cruise, Hover, Special, Wave, Approach, Land, Rest, Nap, Launch, Grab, Swing, Look, Shock, Fall, Toss, Recover, Trick, Dash, Treasure, Idle, Think, Stand, Walk, Skill, Flourish, Rain, Snow, Sun, Breeze, Arrive, Depart }
+enum Pose { Cruise, Hover, Special, Wave, Approach, Land, Rest, Nap, Launch, Grab, Swing, Look, Shock, Fall, Toss, Recover, Trick, Dash, Treasure, Idle, Think, Stand, Walk, Skill, Flourish, Rain, Snow, Sun, Breeze, Arrive, Depart, Encore, Yawn, Stretch, Hum, Shiver, Fan, Sit }
 
 sealed class Flight(int kind, int? seed = null)
 {
     readonly Random rng = seed.HasValue ? new Random(seed.Value) : Random.Shared;
+    readonly Random seatRandom = seed.HasValue ? new Random(seed.Value ^ 0x53741) : new Random();
     public readonly Body B = new();
     public Pose State { get; private set; }
     public double Age { get; private set; }
     double duration, untilLanding, hello, untilShow, fromX, fromY, toX, toY;
     bool walked, walkOnArrival;
     public bool OnStage { get; private set; }
-    public Accent Prop { get; private set; }
+    int overrideCel = -1;
+    public bool HiddenCue { get; private set; }
+    public bool SharedCue { get; private set; }
     public bool Busy => OnStage || State is not (Pose.Idle or Pose.Think or Pose.Hover or Pose.Stand or Pose.Rest or Pose.Nap);
     public bool Gone => State == Pose.Depart && Age >= duration;
     public Func<Pose>? ChooseAction;
+    // A short gesture can replace the resting artwork without resetting travel,
+    // the platform lock, the social timer or the long idle decision clock.
+    public Func<Pose?, Pose>? ChooseGesture;
+    Pose? gesture, lastGesture;
+    double nextGesture, gestureStart;
+    double seatAt = double.PositiveInfinity, sitCooldown;
+    public bool Seated => gesture == Pose.Sit || OnStage && State==Pose.Sit;
+    bool offeredSeat;
+    internal bool CanInvite => gesture==Pose.Sit && !offeredSeat && DisplayAge>=.8 && DisplayAge<4.5;
+    internal void OfferSeat() => offeredSeat=true;
+    internal bool CanJoin => !OnStage && gesture==null && sitCooldown<=0 && State is Pose.Idle or Pose.Stand or Pose.Think;
+    public Pose DisplayPose => gesture ?? State;
+    public double DisplayAge => gesture.HasValue ? Age - gestureStart : Age;
+    public int DisplayFrame => gesture is Pose g ? Animations.Frame(g, DisplayAge, kind) : Frame;
+
+    // A local greeting never locks an actor in place or changes her idle timer.
+    public void Welcome(int host)
+    {
+        if (gesture!=null || State!=Pose.Idle || ChooseGesture==null) return;
+        gesture=host is 14 or 19 or 24 or 45 or 59 ? Pose.Hum : Pose.Wave;
+        gestureStart=Age;
+        nextGesture=Math.Max(nextGesture,Age+4);
+    }
+
+    // Keep the resting state and its support. Even a short stay on a ledge
+    // must allow the entire get-up and a moment on both feet afterwards.
+    void SitDown()
+    {
+        gesture = Pose.Sit;
+        offeredSeat = false;
+        gestureStart = Age;
+        seatAt = double.PositiveInfinity;
+        sitCooldown = 40;
+        nextGesture = Age + Animations.Duration(Pose.Sit) + 1.2;
+        duration = Math.Max(duration, nextGesture);
+    }
+
+    void RestingGesture()
+    {
+        if (gesture is Pose current && DisplayAge+1e-9 >= Animations.Duration(current)) gesture = null;
+        if (gesture != null || Age+1e-9 >= duration) return;
+        if (Age >= seatAt) { SitDown(); return; }
+        if (ChooseGesture == null || Age < nextGesture || duration - Age < 2.5) return;
+        gesture = lastGesture = ChooseGesture(lastGesture);
+        gestureStart = Age;
+        nextGesture = Age + rng.Next(40, 101) * .1;
+    }
     // Queried once per decision, never per frame. A visit has a fixed endpoint even if a friend moves.
     public Func<Flight[]> Company = () => [];
     const int PersonalSpace = 98;
@@ -41,7 +91,7 @@ sealed class Flight(int kind, int? seed = null)
     const int LandingRange = 312, MaxLandingStep = 240;
     int faceOnArrival;
     bool HasDestination => !OnStage && State is Pose.Cruise or Pose.Approach or Pose.Walk;
-    (double x, double y) MeetingPoint => HasDestination ? (toX, toY) : (B.X, B.Y);
+    internal (double x, double y) MeetingPoint => HasDestination ? (toX, toY) : (B.X, B.Y);
     double quietPhase;
     public double LandingSlot { get; set; } = kind == 0 ? .34 : .66;
     public void Arrive() => Enter(Pose.Arrive, Animations.Duration(Pose.Arrive));
@@ -49,23 +99,59 @@ sealed class Flight(int kind, int? seed = null)
     Edge? destination;
     static readonly int[] Bob = [0, 0, -2, -4, -6, -6, -6, -4, -2, 0, 0, 2, 4, 4, 4, 2];
     static readonly int[] Rise = [0, 0, -8, -30, -58, -82, -78];
-    static readonly Pose[] Acts = [Pose.Special, Pose.Trick, Pose.Dash, Pose.Treasure, Pose.Skill, Pose.Flourish];
-    public static bool CanPerform(Pose pose) => Acts.Contains(pose) || pose is Pose.Rain or Pose.Snow or Pose.Sun or Pose.Breeze;
+    static readonly Pose[] Acts = [Pose.Special, Pose.Trick, Pose.Dash, Pose.Treasure, Pose.Skill, Pose.Flourish, Pose.Encore];
+    public static bool CanPerform(Pose pose) => pose == Pose.Sit || Acts.Contains(pose) || Gestures.Uses(pose);
     int clickIndex;
     Rectangle screen;
     double dashRemaining;
     int brakeBeat;
-    public int Frame => Animations.Frame(State, Age + (!OnStage && State is Pose.Idle or Pose.Stand ? quietPhase : 0), kind);
+    public int Frame => overrideCel>=0 ? overrideCel : SharedCue ? Animations.CueFrame(State, Age, kind)
+        : Animations.Frame(State, Age + (State is Pose.Idle or Pose.Stand ? quietPhase : 0), kind);
+
+    public void PlayPair(Pose pose, Rectangle area)
+    {
+        Perform(pose, area);
+        if (!Animations.Solo(pose))
+        {
+            // A nod or wave must last until the next exchange, even at a low tick rate.
+            duration = Math.Max(duration, 1.9);
+            return;
+        }
+        duration = Animations.Cue(pose).Length * .1;
+        SharedCue = true;
+    }
 
     public void PlayCue(Cue cue)
     {
         Enter(cue.Pose);
         B.X = cue.X; B.Y = cue.Y; B.Direction = cue.Face;
         Age = cue.Beat * .1;
-        OnStage = true; Prop = cue.Fx;
+        OnStage = SharedCue = true; overrideCel=cue.Cel; HiddenCue=cue.Hide;
         untilShow = 70;
     }
     public void EndScene() { if (OnStage) Idle(); }
+
+    // Unlike a stage play, the conversation can be attached to a live window.
+    internal void ChatFrame(ChatScore.Actor cel,int beat,int direction, double x,double y,Edge? edge)
+    {
+        State=cel.Pose; Age=beat*.1;
+        gesture=null; OnStage=SharedCue=true; HiddenCue=false; overrideCel=cel.Cel;
+        B.Ground=edge; B.Direction=direction*cel.Face;
+        B.X=x; B.Y=y; B.Vx=B.Vy=0;
+    }
+    internal void EndChat(bool lostSupport)
+    {
+        if(!OnStage)return;
+        bool rise=State==Pose.Sit && overrideCel is >=4 and not 9;
+        sitCooldown=40;
+        if(lostSupport && B.Ground!=null) { Enter(Pose.Look,.30); return; }
+        if(B.Ground!=null) Stand(); else Idle();
+        if(rise)
+        {
+            // A departing friend leaves the other a beat to get back up.
+            SitDown(); gestureStart=-6.8; nextGesture=2.4; offeredSeat=true;
+        }
+    }
 
     // Select the pace once at departure, keeping the line and the stride constant.
     double TravelTime(double distance, double baseSpeed)
@@ -79,6 +165,12 @@ sealed class Flight(int kind, int? seed = null)
     public void Perform(Pose pose, Rectangle area, bool fromIdle = false)
     {
         screen = area;
+        if (pose == Pose.Sit)
+        {
+            if (B.Ground != null) Stand(); else Idle();
+            SitDown();
+            return;
+        }
         if ((CanPerform(pose) && pose != Pose.Dash) || pose is Pose.Think or Pose.Wave)
         {
             if (fromIdle) IdleAction(pose);
@@ -123,7 +215,18 @@ sealed class Flight(int kind, int? seed = null)
     }
     void Enter(Pose state, double seconds = 1)
     {
-        OnStage = false; Prop = Accent.None;
+        OnStage = SharedCue = false; overrideCel=-1; HiddenCue=false; gesture = null;
+        if (ChooseGesture != null && state is Pose.Idle or Pose.Stand)
+            nextGesture = rng.Next(40, 101) * .1;
+        // Roll just once per uninterrupted rest, never once per display frame.
+        seatAt = double.PositiveInfinity;
+        if (sitCooldown<=0)
+        {
+            if (state==Pose.Idle && seconds>=16 && seatRandom.Next(100)<55)
+                seatAt = Math.Min(seconds-.4, seatRandom.Next(120,171)*.1);
+            if (state==Pose.Stand && seconds>=6 && seatRandom.Next(100)<45)
+                seatAt = Math.Min(seconds-.4, seatRandom.Next(55,81)*.1);
+        }
         State = state; Age = 0; duration = seconds;
         fromX = B.X; fromY = B.Y;
         if (state is not (Pose.Land or Pose.Rest or Pose.Nap or Pose.Stand or Pose.Walk)) B.Ground = null;
@@ -136,7 +239,7 @@ sealed class Flight(int kind, int? seed = null)
         B.Direction = kind == 0 ? 1 : -1;
         screen = area; untilLanding = rng.Next(38, 90); hello = 45; untilShow = rng.Next(15, 26);
         quietPhase = kind * .59; // Desynchronise breathing even on a simultaneous recall.
-        clickIndex = 0; Idle();
+        clickIndex = 0; sitCooldown = 0; Idle();
     }
     public void Hold(bool moving)
     {
@@ -302,7 +405,11 @@ sealed class Flight(int kind, int? seed = null)
         if (roll < 90 && untilShow <= 0)
         {
             if (friend && hello <= 0) { hello = 100; untilShow = 70; IdleAction(Pose.Wave); }
-            else Perform(ChooseAction?.Invoke() ?? (roll < 65 ? Pose.Special : roll < 78 ? Pose.Trick : Pose.Treasure), area, fromIdle: true);
+            else
+            {
+                var action = ChooseAction?.Invoke() ?? (roll < 65 ? Pose.Special : roll < 78 ? Pose.Trick : Pose.Treasure);
+                Perform(action, area, fromIdle: !Animations.Solo(action));
+            }
             return;
         }
         if (roll >= 95) IdleAction(Pose.Hover);
@@ -311,9 +418,10 @@ sealed class Flight(int kind, int? seed = null)
     public void Tick(List<Edge> lines, Rectangle area, double dt, bool friend, bool busy = false)
     {
         if (OnStage) return; // The shared beat owns movement, including the dash and the pause.
-        screen = area; Age += dt; hello -= dt; untilShow -= dt;
+        screen = area; Age += dt; hello -= dt; untilShow -= dt; sitCooldown -= dt;
         if (B.Ground == null) untilLanding -= dt;
         double t = Age + 1e-9 >= duration ? 1 : Age / duration;
+        if (State is Pose.Idle or Pose.Stand) RestingGesture();
         switch (State)
         {
             case Pose.Depart: case Pose.Grab: case Pose.Swing: return;
@@ -345,6 +453,12 @@ sealed class Flight(int kind, int? seed = null)
                 B.Y = fromY + Bob[(int)(Age * 10) % Bob.Length];
                 if (t >= 1) { B.Y = fromY; Idle(); }
                 break;
+            case Pose.Encore:
+            case Pose.Yawn:
+            case Pose.Stretch:
+            case Pose.Hum:
+            case Pose.Shiver:
+            case Pose.Fan:
             case Pose.Think:
             case Pose.Skill:
             case Pose.Flourish:

@@ -9,7 +9,8 @@ sealed record Stage(int Width, int Height, int AnchorX, int AnchorY, string Body
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int[]? Y { get; init; }
     public Point Shift(int beat, bool flip) => new((flip ? -1 : 1) * (X?[beat] ?? 0), Y?[beat] ?? 0);
-    public int Count => Light.Max() - '0' + 1;
+    public const string Indices = "0123456789ABCDEF";
+    public int Count => Indices.IndexOf(Light.Max()) + 1;
     public Point Anchor(bool flip) => new(flip ? Width - AnchorX : AnchorX, AnchorY);
     public void Validate(int id, Pose pose, string file)
     {
@@ -18,7 +19,7 @@ sealed record Stage(int Width, int Height, int AnchorX, int AnchorY, string Body
             Body == null || Light == null || Body.Length != Animations.Info(pose).Beats.Length || Light.Length != Body.Length ||
             (X != null && X.Length != Body.Length) || (Y != null && Y.Length != Body.Length) ||
             Body.Any(c => c != '-' && (c < '0' || c >= '0' + count)) ||
-            Light.Any(c => c != '-' && !char.IsAsciiDigit(c)) || Count <= 0)
+            Light.Any(c => c != '-' && !Indices.Contains(c)) || Count <= 0)
             throw new InvalidDataException("特效锚点或持帧表有误 " + file);
     }
 }
@@ -26,12 +27,58 @@ sealed record Stage(int Width, int Height, int AnchorX, int AnchorY, string Body
 readonly record struct Drawing(Bitmap Body, Bitmap? Overlay, Point Anchor, Point Shift = default)
 {
     public Rectangle Canvas(Point feet) => new(feet.X - Anchor.X, feet.Y - Anchor.Y, Overlay?.Width ?? 0, Overlay?.Height ?? 0);
+
+    // Ease the visible figure in from a screen edge only while the solo
+    // opens. The logical landing site stays put. The hitbox follows her.
+    public Point FitSolo(Point feet, Rectangle area, int beat, int length)
+    {
+        var rect = Canvas(feet);
+        int roomX = area.Width - rect.Width, roomY = area.Height - rect.Height;
+        int t = Math.Min(5, Math.Min(beat, length - 1 - beat));
+        double ease = t * t * (15 - 2 * t) / 125.0;
+        int Snap(int start, int room, int pos) => room < 0 ? 0 :
+            2 * (int)Math.Round((Math.Clamp(pos, start, start + room) - pos) * ease / 2);
+        return new(feet.X + Snap(area.X, roomX, rect.X), feet.Y + Snap(area.Y, roomY, rect.Y));
+    }
 }
 
 static class Stages
 {
-    static readonly Bitmap empty = new(72, 88);
-    sealed record Animation(Stage Track, Bitmap[] Right, Bitmap?[] Left);
+    internal static readonly Bitmap Empty = new(72, 88);
+    // The full gallery would exceed 1 GB decoded in both directions. Keep
+    // compressed originals, and only retain recently used cels on the UI thread.
+    const int Budget = 128;
+    static readonly Queue<(Animation Owner, int Slot)> recent = new();
+    sealed class Animation(Stage track, byte[][] png)
+    {
+        public readonly Stage Track = track;
+        readonly Bitmap?[] cache = new Bitmap?[2 * png.Length];
+        public Bitmap Get(int index, bool flip)
+        {
+            int slot = 2 * index + (flip ? 1 : 0);
+            if (cache[slot] is Bitmap hit) return hit;
+            using var stream = new MemoryStream(png[index], writable: false);
+            using var source = new Bitmap(stream);
+            var decoded = new Bitmap(source);
+            if (flip) decoded.RotateFlip(RotateFlipType.RotateNoneFlipX);
+            cache[slot] = decoded;
+            recent.Enqueue((this, slot));
+            while (recent.Count > Budget)
+            {
+                var (owner, key) = recent.Dequeue();
+                var old = owner.cache[key]!;
+                // A window may be waiting on WM_PAINT for an earlier frame.
+                if (Application.OpenForms.OfType<LightWindow>().Any(w => w.Holds(old)))
+                {
+                    recent.Enqueue((owner, key));
+                    continue;
+                }
+                old.Dispose();
+                owner.cache[key] = null;
+            }
+            return decoded;
+        }
+    }
     static readonly Dictionary<(int, Pose), Animation> library = new();
     static string Folder(int id, Pose p) => Path.Combine("Sprites", Roster.Keys[id], p.ToString());
     static string FxFile(string folder, int index) => Path.Combine(folder, "fx", $"{index:00}.png");
@@ -50,16 +97,17 @@ static class Stages
             string folder = Path.Combine(AppContext.BaseDirectory, Folder(id, pose));
             var track = Read(id, folder, pose);
             if (track == null) continue;
-            var frames = new Bitmap[track.Count];
+            var frames = new byte[track.Count][];
             for (int j = 0; j < frames.Length; j++)
             {
                 string file = FxFile(folder, j);
-                using var image = new Bitmap(file);
+                frames[j] = File.ReadAllBytes(file);
+                using var stream = new MemoryStream(frames[j], writable: false);
+                using var image = Image.FromStream(stream, false, false);
                 if (image.Width != track.Width || image.Height != track.Height)
                     throw new InvalidDataException($"特效画布尺寸应为 {track.Width} × {track.Height}  {file}");
-                frames[j] = new Bitmap(image);
             }
-            library.Add((id, pose), new(track, frames, new Bitmap?[track.Count]));
+            library.Add((id, pose), new(track, frames));
         }
     }
 
@@ -68,29 +116,18 @@ static class Stages
         if (!library.TryGetValue((id, p), out var a) || a.Track.X == null) return 0;
         return a.Track.X.MaxBy(x => Math.Abs(x));
     }
-    public static Drawing Sample(int id, Pose p, int bodyIndex, double age, bool flip)
+    public static Drawing Sample(int id, Pose p, int bodyIndex, double age, bool flip, bool shared = false)
     {
-        if (!library.TryGetValue((id, p), out var a))
+        if (shared || !library.TryGetValue((id, p), out var a))
             return new(Sprites.Frame(id, p, bodyIndex, flip), null, default);
         // Both tracks restart on the same beat for each ambient cycle.
         int beat = Animations.Beat(p, age);
         var shift = a.Track.Shift(beat, flip);
         int cel = a.Track.Body[beat] - '0';
-        var body = cel < 0 ? empty : Sprites.Frame(id, p, cel, flip);
-        int index = a.Track.Light[beat] - '0';
+        var body = cel < 0 ? Empty : Sprites.Frame(id, p, cel, flip);
+        int index = Stage.Indices.IndexOf(a.Track.Light[beat]);
         if (index < 0) return new(body, null, default, shift);
-        Bitmap image = a.Right[index];
-        if (flip)
-        {
-            if (a.Left[index] == null)
-            {
-                var mirror = (Bitmap)image.Clone();
-                mirror.RotateFlip(RotateFlipType.RotateNoneFlipX);
-                a.Left[index] = mirror;
-            }
-            image = a.Left[index]!;
-        }
-        return new(body, image, a.Track.Anchor(flip), shift);
+        return new(body, a.Get(index, flip), a.Track.Anchor(flip), shift);
     }
     public static void Export()
     {
@@ -126,6 +163,7 @@ sealed class LightWindow : Glass
         get { var p = base.CreateParams; p.ExStyle |= 0x20; return p; }
     }
     internal bool ClickThrough => (CreateParams.ExStyle & 0x20) != 0;
+    internal bool Holds(Bitmap bitmap) => image == bitmap;
     public void Display(Pet owner, Drawing drawing, Point feet, Rectangle workArea)
     {
         var canvas = drawing.Canvas(feet);
