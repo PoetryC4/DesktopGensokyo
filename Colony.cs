@@ -73,9 +73,9 @@ sealed partial class Colony : ApplicationContext
             new Point((int)Math.Round(p.B.X),(int)Math.Round(p.B.Y)), p.Idle, Stories.Has(id,p.Id))).ToArray();
         return Arrivals.Pick(a, visitors, rng);
     }
-    void Add(int id, int[]? group)
+    void Add(int id, int[]? group,Point? nearby=null)
     {
-        var where = Spot(id, group);
+        var where = nearby ?? Spot(id, group);
         if(group==null)where=ScenicArrival(id,where);
         var p = new Pet(id) { Remaining = rng.Next(25, 91) };
         p.MouseDown += (_, e) => { if (e.Button == MouseButtons.Left && !p.Leaving) Resume(); };
@@ -146,10 +146,12 @@ sealed partial class Colony : ApplicationContext
         }
         if (stories.Playing || visit!=null || pets.Count >= limit || pets.Count >= target && invited < 0 || now < arrival) return;
         int next = invited;
+        Point? nearby=null;
+        if(next<0)next=GatherNext(out nearby);
         if (next < 0 && !climate.Quiet && pets.Count >= 2 && rng.Next(4) == 0)
             next = Stories.MissingPartner(pets.Select(p => p.Id), previous);
         if (next < 0) next = climate.Pick(Roster.Ids.Where(k => k != previous && pets.All(p => p.Id != k)), rng, LocalAttraction);
-        if (next >= 0 && pets.All(p => p.Id != next)) Add(next, null);
+        if (next >= 0 && pets.All(p => p.Id != next)) Add(next, null,nearby);
         invited = -1;
     }
     void Tick()
@@ -187,6 +189,7 @@ sealed partial class Colony : ApplicationContext
                 stories.Tick(pets, now, dt, limit, climate, now >= nextShow && pets.All(p => !p.F.Busy), request);
                 if (!playing && stories.Playing)
                 {
+                    gathering=null;
                     nextShow = now + ShowInterval;
                     arrival = Math.Max(arrival, now + 4.2);
                 }

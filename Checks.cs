@@ -263,9 +263,16 @@ static class Checks
                 Check(world.Execute("draw 不存在").Contains("没有找到"), "invalid lottery guest");
                 world.Execute("limit 1");
                 Check(world.Execute("draw").Contains("至少"), "lottery obeys cap");
+                Check(world.Execute("cross 6").Contains("limit 6") && world.Execute("cross").Contains("至少"),"crossroads obeys cap");
                 world.Execute("limit 2");
                 Check(world.Execute("抽签 正邪").Contains("link 鬼人正邪 少名针妙丸"), "personal ticket");
                 world.Execute("limit 6");
+                Check(world.Execute("cross list").Split('\n').Length==32 &&
+                    world.Execute("cross 6").Contains("签上写着") && world.Execute("cross 响子").Contains("响子") &&
+                    world.Execute("cross 7").Contains("2～6") && world.Execute("cross 不存在").Contains("没有找到"),"select by guest or cast size");
+                Check(world.Execute("link 正邪 咲夜 琪露诺").Contains("即将联动") &&
+                    world.Execute("link 正邪 正邪 琪露诺").Contains("不同角色"),"cast lookup in arbitrary order");
+                world.Execute("auto");
                 Check(Roster.Find("橙")==12 && Roster.Find("蓝")==20 && Roster.Find("紫")==21 &&
                     Roster.Find("阿燐")==51 && Roster.Find("阿空")==52 && Roster.Find("恋恋")==53 &&
                     Roster.Find("云山")==56 && Roster.Find("白莲")==59 &&
@@ -388,7 +395,7 @@ static class Checks
                 guard.F.Hold(true); Sim(20, 6);
                 Check(guard.F.State == Pose.Swing && !world.Execute("status").Contains("摸鱼执法"), "grab interrupts linked cue");
                 guard.F.Release(false);
-                foreach(var production in Chase.Groups.Where(s=>s.Ids.Length>3)
+                foreach(var production in Chase.Groups.Where(s=>s.Ids.Length>3 || s.Section==Section.Crossroads)
                     .Append(Chase.PairFor(3,30)).Append(Chase.PairFor(29,30)))
                 {
                     world.Execute(production.Command);
@@ -1007,6 +1014,16 @@ static class Checks
         keys.F.Hold(true); Tick(1);
         check(!story.Playing && !brass.F.OnStage && !violin.F.OnStage, "concert interrupted");
 
+        using var ice=new Pet(4);
+        using var maid=new Pet(8);
+        using var reverse=new Pet(78);
+        pets=[reverse,ice,maid];story=new Stories();
+        Place(ice,-96); Place(maid,0); Place(reverse,96);
+        Tick(44);
+        check(story.Name=="冰球不肯落地" && pets.All(p=>p.F.OnStage),"natural crossover before a pair");
+        reverse.F.Hold(true); Tick(1);
+        check(!story.Playing && pets.All(p=>!p.F.OnStage && !p.F.HiddenCue),"interrupt crossover without stale sprites");
+
         // Force every compact scene, even pairs that normally use a chase.
         foreach (int a in Roster.Ids) foreach (int b in Roster.Ids.Where(b => b > a && Stories.Has(a,b)))
         {
@@ -1032,7 +1049,33 @@ static class Checks
         check(Enumerable.Range(61,29).All(id=>Chase.Duets.Any(p=>p.Ids.Contains(id)) &&
             Chase.Groups.Any(p=>p.Ids.Contains(id)) && Landmark.All.Any(l=>l.Welcomes(id) || l.Host==id)),
             "a scripted duet, an ensemble and a landmark for every debut");
-        check(Chase.Duets.Length==143 && Chase.Groups.Length==59 && Chase.Jam.Length==6,"complete play catalogue");
+        check(Chase.Duets.Length==151 && Chase.Groups.Length==83 && Chase.Jam.Length==6,"complete play catalogue");
+        var newShows=Crossroads.Bill;
+        check(newShows.Length==32 && newShows.All(s=>s.Section==Section.Crossroads && s.Ids.Distinct().Count()==s.Ids.Length) &&
+            newShows.Where(s=>s.Ids.Length>2).SelectMany(s=>s.Ids).Distinct().Order().SequenceEqual(Roster.Ids),
+            "all 90 in a new ensemble");
+        check(Enumerable.Range(2,5).Select(n=>newShows.Count(s=>s.Ids.Length==n)).SequenceEqual(new[]{8,8,6,6,4}),
+            "crossroads counts by stage size");
+        check(Colony.GatherOptions([4],-1,3,null).Any(s=>s.Key=="iceball") &&
+            !Colony.GatherOptions([4],8,3,null).Any(s=>s.Key=="iceball") &&
+            !Colony.GatherOptions([4],-1,3,"iceball").Any(s=>s.Key=="iceball") &&
+            Colony.GatherOptions([4,1],-1,2,null).Length==0 &&
+            Colony.GatherOptions([4,8],-1,3,null).All(s=>s.Ids.Length<=3),
+            "arrival plans respect capacity, departures and the previous play");
+        foreach(var cornerFeet in new[]{new Point(-1150,104),new Point(-56,886)})
+        {
+            List<Point> feet=[cornerFeet];
+            var rng=new Random(701);
+            for(int k=1;k<6;k++)
+            {
+                Point p=Colony.GatherSpot(area,feet.ToArray(),[],rng)??throw new Exception("no room for gathering "+k);
+                if(!safe.Contains(new Rectangle(p.X-36,p.Y-88,72,88)) ||
+                    feet.Any(q=>double.Hypot(q.X-p.X,q.Y-p.Y)>300 || Math.Abs(q.X-p.X)<84 && Math.Abs(q.Y-p.Y)<96))
+                    throw new Exception("crowded arrival "+k);
+                feet.Add(p);
+            }
+            check(true,"six free arrival slots at "+cornerFeet);
+        }
         int count=0;
         var tapes=Chase.All.ToDictionary(s=>s.Key,s=>LinkTape.Read(s));
         foreach(int a in Roster.Ids) foreach(int b in Roster.Ids.Where(b=>b>a))
@@ -1065,6 +1108,20 @@ static class Checks
         {
             var ids=score.Ids;
             var tape=tapes[score.Key];
+            if(score.Section==Section.Crossroads)
+            {
+                int overlap=0;
+                for(int i=0;i<Chase.Beats;i++)
+                {
+                    var marks=tape.Tracks.Select(r=>r[i]).Where(c=>!c.Hide).ToArray();
+                    bool close=marks.SelectMany((p,j)=>marks.Skip(j+1).Select(q=>
+                        Math.Abs(p.X-q.X)<42 && Math.Abs(p.Y-q.Y)<50)).Any(b=>b);
+                    overlap=close?overlap+1:0;
+                    if(overlap>1)throw new Exception($"overlap {score.Key} at {i}");
+                }
+                check(tape.Tracks.All(row=>!row[^1].Hide && row.Select(q=>q.Pose).Distinct().Count()>=3),
+                    "independent cast and clear finish "+score.Key);
+            }
             if(score.Key is "duet31x32" or "duet00x32" or "duet14x32")
             {
                 // The parasol is a prop. During the hand-off Yuuka's face

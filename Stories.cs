@@ -217,6 +217,7 @@ sealed class Stories
             Play(p,first,last);
         }
     }
+    internal bool CanGather(double now)=>!Playing && now>=nextTrio && now>=nextStory;
     bool TryGroup(List<Pet> pets,double now,int limit,Climate climate)
     {
         if(now<nextTrio || pets.Count<3)return false;

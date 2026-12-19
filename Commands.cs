@@ -4,6 +4,7 @@ sealed partial class Colony
     void Resume()
     {
         preview = null;
+        gathering = null;
         stories.Cancel(); CancelVisit();
         request = null;
     }
@@ -39,14 +40,22 @@ sealed partial class Colony
         return $"随机来访 · {MinCrowd}～{limit} 人，上限 {limit} · 多余角色将在离场动画后退下";
     }
     string? previousTicket;
-    string DrawPlay(string name)
+    string DrawPlay(string name,bool cross=false)
     {
+        int size=0;
+        if(cross && int.TryParse(name,out size))
+        {
+            if(size<2 || size>6)return "跨作品联动支持 2～6 人";
+            if(size>limit)return $"当前上限 {limit}，请先输入 limit {size}";
+            name="";
+        }
         int id = name.Length == 0 ? -1 : Roster.Find(name);
         if (name.Length != 0 && id < 0) return "没有找到她，输入 cast 查看名单";
         if (limit < 2) return "联动至少需要两位演员，可先输入 limit 2";
         if (pets.Any(p => p.Held)) return "请先松开手中的角色";
-        var options = Chase.Groups.Concat(Chase.Duets)
-            .Where(c => c.Ids.Length <= limit && (id < 0 || c.Ids.Contains(id))).ToArray();
+        var pool=cross ? Crossroads.Bill : Chase.Groups.Concat(Chase.Duets);
+        var options = pool.Where(c => c.Ids.Length <= limit && (size==0 || size==c.Ids.Length) &&
+            (id<0 || c.Ids.Contains(id))).ToArray();
         if (options.Length == 0) return "这个人数下没有合适的剧目";
         var fresh = options.Where(c => c.Key != previousTicket).ToArray();
         var eligible = fresh.Length == 0 ? options : fresh;
@@ -64,6 +73,8 @@ sealed partial class Colony
         switch (tokens.FirstOrDefault())
         {
             case "help": case "帮助": return """
+                cross  跨作品抽签    cross 6  六人戏    cross 琪露诺  指名    cross list  新节目单
+                milkyway  银河末班车    stitch  绣出一只逃犯    whale  今天钓到一片云
                 draw  抽一场联动    draw 正邪  指名抽签    auto  恢复随机
                 prank  三妖精    band  第九十九拍    moon  月都休战    reverse  反过来追
                 site 针妙丸  辉针城    site 哆来咪  梦境通道    chat 正邪 针妙丸  碗底朝天
@@ -92,6 +103,9 @@ sealed partial class Colony
                 speed 4–16  帧率    pose  列表    pose auto  停止预览
                 exit  退出桌宠    Esc  收起调试台
                 """;
+            case "cross": case "串场":
+                if(arg=="list")return string.Join("\n",Crossroads.Bill.Select(s=>$"{s.Ids.Length}人　{s.Command}　{s.Title}"));
+                return DrawPlay(arg,true);
             case "draw": case "抽签": return DrawPlay(arg);
             case "chat": case "闲聊": return ChatCommand(tokens);
             case "site": case "场景": return PlaceCommand(arg);
@@ -137,6 +151,13 @@ sealed partial class Colony
             case "duo": return Group([0, 1], true);
 
             case "link":
+                if(tokens.Length>=4)
+                {
+                    var ids=tokens.Skip(1).Select(Roster.Find).ToArray();
+                    if(ids.Length>6 || ids.Contains(-1) || ids.Distinct().Count()!=ids.Length)
+                        return "请给出 3～6 位不同角色的名字，用空格分开";
+                    return Chase.Find(ids) is Chase scene ? Group(scene.Ids) : "这组人还没有合演的剧目，输入 cross list 看跨作品节目单";
+                }
                 int a = Roster.Find(arg), b = Roster.Find(tokens.ElementAtOrDefault(2) ?? "");
                 return a>=0 && b>=0 && a!=b ? Group(Chase.PairFor(a,b).Ids) : "用法 link 大妖精 琪露诺\n" + Stories.List;
             case "move": Resume(); foreach (var p in Active) p.Cruise(); return "短距离侧飞";

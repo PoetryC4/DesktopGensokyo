@@ -15,7 +15,7 @@ readonly record struct Cue(int X, int Y, int Face, Pose Pose, int Beat = 0, int 
     public int Frame(int id) => Cel >= 0 ? Cel : Animations.CueFrame(Pose, Beat * .1, id);
 }
 
-enum Section { Scarlet, Spring, Night, Guests, Ensemble, Improvised, Mountain, Lotus, Gallery }
+enum Section { Scarlet, Spring, Night, Guests, Ensemble, Improvised, Mountain, Lotus, Gallery, Crossroads }
 sealed record Chase(string Key, string Title, string Caption, Section Section, params int[] Ids)
 {
     public const int Beats = 64;
@@ -228,6 +228,7 @@ sealed record Chase(string Key, string Title, string Caption, Section Section, p
         yield return new("rabbits","前辈也来摆摊","铃仙摆出前辈架势。两只月兔抬出药箱、团子和围裙，熟练地把前辈也摆进摊位。",Section.Gallery,27,83,84);
         yield return new("underworld","地狱下班铃","映姬刚准备汇报，地狱女神就拉起一支乐队。小町偷偷放下船桨，给她竖了个拇指。",Section.Gallery,34,35,89);
         yield return new("liberty","四份恶作剧","皮丝挥起火把，三妖精合力把火光折成彩虹，四个小家伙在星旗底下接力起飞。",Section.Gallery,62,63,64,87);
+        foreach(var show in Crossroads.Bill) yield return show;
         yield return new("jam0","星球接力","两人把一颗小星星传得越来越高。它落回掌心时，已分成一对流星。",Section.Improvised,0,1);
         yield return new("jam1","镜面练习","一面魔镜升起来。两人轮流模仿对方的绝活，镜子碎成花瓣，彼此鞠躬谢幕。",Section.Improvised,0,1);
         yield return new("jam2","云上追逐","两个人追着一条风筝尾巴起飞，交错绕场，再并肩落在云朵上。",Section.Improvised,0,1);
@@ -319,7 +320,7 @@ sealed record LinkTape(Cue[][] Tracks, string[] Art)
     public static object Preview(Chase c)
     {
         var tape=Read(c,true);
-        return new { c.Key,c.Title,c.Command,c.Caption, Length=Chase.Beats, ids=c.Ids, tape.Art,
+        return new { c.Key,c.Title,c.Command,c.Caption, Cross=c.Section==Section.Crossroads, Length=Chase.Beats, ids=c.Ids, tape.Art,
             tracks=tape.Tracks.Select((row,index)=>row.Select(p=>new { p.X,p.Y,p.Face,key=p.Pose.ToString(),frame=p.Frame(c.Ids[index]),p.Hide })) };
     }
 }

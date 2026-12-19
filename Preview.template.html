@@ -295,6 +295,7 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 <button data-shelf="seats" aria-pressed="false">席地小憩</button>
 <button data-shelf="sites" aria-pressed="false">来访风景</button>
 <button data-shelf="plays" aria-pressed="false">联动小剧场</button>
+<button id="crossbill" title="只看这次新编的跨作品联动">✦ 跨作品新戏</button>
 <button data-shelf="visits" aria-pressed="false">来访绘卷</button>
 <button data-shelf="reel" aria-pressed="false">专属演出</button>
 <button id="lottery" title="从群像、专属、闲聊、风景和特别篇中抽一场">✦ 抽一签</button>
@@ -318,7 +319,8 @@ kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 
 <span>10 秒演示 · 桌面版按实际时间停留</span>
 </nav>
 <nav id="plays" aria-label="联动小剧场" hidden>
-<select aria-label="按角色或类型筛选" id="theatreFilter"><option value="all">全部剧目</option><option value="debut">文花帖 DS 至绀珠传</option><option value="duo">双人戏</option><option value="company">群像</option></select>
+<select aria-label="按角色或类型筛选" id="theatreFilter"><option value="all">全部剧目</option><option value="cross">跨作品新戏</option>
+<option value="cross3">新戏 · 三人</option><option value="cross4">新戏 · 四人</option><option value="cross5">新戏 · 五人</option><option value="cross6">新戏 · 六人</option><option value="cross2">新戏 · 双人</option><option value="debut">文花帖 DS 至绀珠传</option><option value="duo">双人戏</option><option value="company">群像</option></select>
 <button id="backPlay">上一场</button><button id="forwardPlay">下一场</button><button id="playlist">▶ 联动轮播</button>
 <div id="duoControls"><span>自由配对</span><select id="castA" aria-label="第一位演员"></select> × <select id="castB" aria-label="第二位演员"></select><button id="pairGo">开演</button></div>
 </nav>
@@ -597,7 +599,7 @@ const library=__SCENES__, counts=__PROPS__;
 const chats=__CHATS__;
 const jam=library.filter(s=>s.Key.startsWith('jam'));
 const shorts=library.filter(s=>!s.Key.startsWith('jam'));
-const featuredPlays=['prank','moon','masque','reverse','band','dream','scoop','duet78x79','duet53x72','fairies','council','selfie','petals','crossover','liberty','underworld','palace','scare','sutra','duet44x45','duet04x52','duet50x53','thunder','bridge','duet55x60','duet54x58','sunrise','duet46x47','treasurehunt','duet51x52','pets','duet59x60','toast','peach','moriya','duet33x40','festival','duet31x32','mountain','duet34x35','garden','harvest','misfortune','rivals','press','repair','patrol','duet29x30','manor','duet09x10','orchestra','duet01x13','medical','duet01x10','supper','family','duet18x27','feast','arcade','bookclub','duet00x21'];
+const featuredPlays=['milkyway','stitch','whale','aviary','airshow','iceball','cart','bookwall','orrery','duet07x85','prank','moon','masque','reverse','band','dream','scoop','duet78x79','duet53x72','fairies','council','selfie','petals','crossover','liberty','underworld','palace','scare','sutra','duet44x45','duet04x52','duet50x53','thunder','bridge','duet55x60','duet54x58','sunrise','duet46x47','treasurehunt','duet51x52','pets','duet59x60','toast','peach','moriya','duet33x40','festival','duet31x32','mountain','duet34x35','garden','harvest','misfortune','rivals','press','repair','patrol','duet29x30','manor','duet09x10','orchestra','duet01x13','medical','duet01x10','supper','family','duet18x27','feast','arcade','bookclub','duet00x21'];
 const priority=s=>{const n=featuredPlays.indexOf(s.Key);return n<0?100:n};
 shorts.sort((a,b)=>priority(a)-priority(b));
 const byKey=new Map(clips.map(c=>[c.key,c]));
@@ -741,7 +743,15 @@ const programs=shorts.map((s,i)=>{
 });
 function filterPlays(mode,start=true){
   filter=mode;
-  queue=shorts.filter(s=>mode==='all'||(mode==='debut'?s.ids.some(id=>debut.includes(id)):mode==='duo'?s.ids.length===2:mode==='company'?s.ids.length>2:s.ids.includes(+mode)));
+  queue=shorts.filter(s=>{
+    if(mode==='all')return true;
+    if(mode==='cross')return s.Cross;
+    if(/^cross[2-6]$/.test(mode))return s.Cross && s.ids.length===Number(mode[5]);
+    if(mode==='debut')return !s.Cross && s.ids.some(id=>debut.includes(id));
+    if(mode==='duo')return s.ids.length===2;
+    if(mode==='company')return s.ids.length>2;
+    return s.ids.includes(+mode);
+  });
   $('theatreFilter').value=mode;
   $('librarySize').textContent=queue.length+' 场';
   programs.forEach((b,i)=>b.hidden=!queue.includes(shorts[i]));
@@ -749,6 +759,7 @@ function filterPlays(mode,start=true){
   if(start){playlist=false;chooseStory(queue[0])}
 }
 $('theatreFilter').onchange=e=>filterPlays(e.target.value);
+$('crossbill').onclick=()=>filterPlays('cross');
 function nextPlay(d=1){
   const pos=queue.indexOf(story);
   chooseStory(queue[pos<0?(d>0?0:queue.length-1):(pos+d+queue.length)%queue.length]);
@@ -1068,6 +1079,7 @@ filterPlays('all',false);
 filterChats('all');
 shelf('reel');focusMode(true);showChapter(0);setSlot(0);
 select(byKey.get('Special'));
+if(location.hash==='#cross')filterPlays('cross');
 </script>
 </body>
 </html>

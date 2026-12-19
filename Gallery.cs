@@ -14,7 +14,10 @@ static partial class StageArt
             else GMoon(a,b);
 
             // Props are above every actor. Preserve the eyes except for the mask hand-off.
-            if((a,b)==(53,72))return;
+            if((a,b)!=(53,72))ClearFaces();
+        }
+        void ClearFaces()
+        {
             foreach(var row in cast)
             {
                 var c=row[f];
