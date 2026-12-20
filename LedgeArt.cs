@@ -1,6 +1,6 @@
 // Coordinates in the drawing routines are half-resolution pixels relative
 // to the left perch. No scaling, rotation or resampling of actor sprites.
-static class LedgeArt
+static partial class LedgeArt
 {
     public static Bitmap Paint(LedgeRoute route,int beat)
     {
@@ -8,7 +8,7 @@ static class LedgeArt
         new Pixels(route,b,beat).Draw();
         return b;
     }
-    sealed class Pixels(LedgeRoute route,Bitmap b,int t)
+    sealed partial class Pixels(LedgeRoute route,Bitmap b,int t)
     {
         const int Ink=0x2d2340, Black=0x17102b, White=0xfffbe1, Gold=0xffbf46, Peach=0xff7953,
             Red=0xd2344f,Ruby=0x80213d,Wood=0xab5139,Honey=0xf49a45,Jade=0x207372,
@@ -57,7 +57,8 @@ static class LedgeArt
         {
             if(route.Model)
             {
-                Rail(0,0);
+                if(t>=0 && route.Act.Key is "flutter" or "tide" or "well")PartedRail();
+                else Rail(0,0);
                 if(route.Act.Pair)Rail(dx,dy);
             }
             if(t<0)return;
@@ -67,6 +68,7 @@ static class LedgeArt
                 case "swing":Swing();break;
                 case "gap":Gap();break;
                 case "bridge":Bridge();break;
+                default:if(route.Act.Across)DrawCrossing();else DrawSolo();break;
             }
         }
         void Fish()

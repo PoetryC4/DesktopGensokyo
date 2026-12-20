@@ -40,7 +40,11 @@ sealed partial class Colony
         spot=null;
         if(!errands || !FreeMoment || now<nextInvitation || traceRng.Next(100)>=42)return -1;
         var area=Screen.PrimaryScreen!.WorkingArea;
-        foreach(var e in ErrandCatalog.All.OrderByDescending(e=>Current(e)?.At))
+        // Prefer filling a vacancy for an existing
+        // partner elsewhere on screen. Older unfinished work gets a turn.
+        foreach(var e in ErrandCatalog.All.Where(e=>Current(e) is {Done:1 or 2})
+            .OrderByDescending(e=>Current(e)!.Done==1 && pets.Any(p=>p.Id==e.Lead || p.Id==e.Friend))
+            .ThenBy(e=>Current(e)!.At))
         {
             var chapter=Current(e);
             if(chapter is not {Done:1 or 2} || (localTime-chapter.At).TotalSeconds<45)continue;
@@ -62,7 +66,7 @@ sealed partial class Colony
                 }
             }
             if(pets.Any(p=>p.Id==missing) || missing==previous){spot=null;continue;}
-            nextInvitation=now+20;
+            nextInvitation=now+(chapter.Done==1 && spot==null?4:20);
             return missing;
         }
         return -1;
@@ -110,7 +114,7 @@ sealed partial class Colony
             if(!errands || !allow || now<nextWork)return false;
             nextWork=now+4;
             // Prefer unfinished plans. Roll once for the first chapter per visit.
-            foreach(var e in ErrandCatalog.All.OrderByDescending(e=>Current(e)?.At))
+            foreach(var e in ErrandCatalog.All.OrderBy(e=>Current(e)?.At??DateTime.MaxValue))
             {
                 if(!TryChapter(e))continue;
                 if(work!.Act!=0 || traceRng.Next(100)<58)break;
@@ -128,7 +132,7 @@ sealed partial class Colony
                 !w.Cast.All(id=>pets.Any(p=>p.Id==id && p.Idle && p.F.Age>=.6))))return true;
             var lead=pets.Single(p=>p.Id==script.Lead);
             var friend=w.Act==1?pets.Single(p=>p.Id==script.Friend):null;
-            w.Scene=new Exchange(lead,friend,act.Start,act.End,TaleCels.ErrandKey(script.Key,w.Act));
+            w.Scene=new Exchange(lead,friend,act.Start,act.End,TaleCels.ErrandKey(script.Key,w.Act),story:script);
             w.Elapsed=0;
         }
         int t=(int)(w.Elapsed*10+1e-7);
@@ -174,7 +178,15 @@ sealed partial class Colony
     string MemoryCommand(string[] tokens)
     {
         string arg=tokens.ElementAtOrDefault(1)??"";
-        if(arg=="list")return string.Join("\n",ErrandCatalog.All.Select(e=>$"{e.Key} · {e.Name}　{People(e.Lead)} / {People(e.Friend)}"));
+        if(arg=="list")
+        {
+            string filter=tokens.ElementAtOrDefault(2)??"";
+            var selected=filter switch {
+                "cross"=>ErrandCatalog.Cross, ""=>ErrandCatalog.All,
+                _=>ErrandCatalog.Find(filter) is { } found?[found]:Array.Empty<Errand>()};
+            return selected.Length==0?"未找到篇目，试试 memory list 帕秋莉":
+                string.Join("\n",selected.Select(e=>$"{e.Key} · {e.Name}　{People(e.Lead)} / {People(e.Friend)}"));
+        }
         if(arg=="on"){errands=true;return "已开启自动续篇和熟人偏好";}
         if(arg is "stop" or "off")
         {
@@ -188,9 +200,9 @@ sealed partial class Colony
             return id<0?"输入 memory list 查看故事，或 memory 角色名 看近期往事":Journal(id);
         }
         string key=tokens.ElementAtOrDefault(2)??"mushroom";
-        int name=Roster.Find(key);
-        var e=ErrandCatalog.All.FirstOrDefault(e=>e.Key==key || e.Name==key || e.Lead==name);
-        if(e==null)return "这位没有独立的连续故事，输入 memory list 查看名单";
+        var e=arg=="demo" && key=="cross"?ErrandCatalog.Cross[traceRng.Next(ErrandCatalog.Cross.Length)]:
+            ErrandCatalog.Find(key);
+        if(e==null)return "未找到故事，可直接输入 memory demo 搭档名 或 memory list";
         bool sample=arg=="demo";
         int act=sample?0:Current(e)?.Done??0;
         if(act>=3)return "已经收尾，明天再来。现在可用 memory demo "+e.Key+" 重看";

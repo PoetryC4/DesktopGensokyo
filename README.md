@@ -1,4 +1,4 @@
-# 桌上幻想乡 0.23.0 · 红魔乡至绀珠传
+# 桌上幻想乡 0.24.0 · 红魔乡至绀珠传
 
 [幻想乡异闻录](Tales.html) · [连续故事、异变与窗沿](JOURNEYS.md) · [拾遗绘卷](LostGallery.html) · [拾遗与重逢](TRACES.md) · [0.21.1 检查记录](QA.md) · [联动剧目与企划核对表](LINKS.md) · [查看更新日志](CHANGELOG.md) · [打开离线预览](Preview.html) · [90 组角色的造型依据与取舍](APPEARANCE.md)
 
@@ -6,15 +6,19 @@
 
 ## 幻想乡异闻录
 
-[魔理沙的蘑菇夜灯](Tales.html#mushroom) · [青蛙合唱团](Tales.html#frog) · [荷取的折叠桥](Tales.html#bridge) · [全部 20 篇和触发条件](JOURNEYS.md)
+[芙兰和小伞排练吓人](Tales.html#boo) · [文与探女赶头版](Tales.html#headline) · [橙追蝴蝶](Tales.html#flutter) · [莉莉卡踩琴键](Tales.html#keys) · [全部 69 篇和触发条件](JOURNEYS.md)
 
-魔理沙这次只带来一朵蘑菇。等她遇见帕秋莉，才有了盛得下星光的瓶子。十二件小事都分成三次来访完成。所有角色也会记住最近同台的人，结伴短飞时更可能去看熟人。
+魔理沙这次只带来一朵蘑菇。等她遇见帕秋莉，才有了盛得下星光的瓶子。这次新增了 33 篇跨作品故事。现在 45 篇三幕故事覆盖全部 90 组角色。所有角色也会记住最近同台的人，结伴短飞时更可能去看熟人。
 
 启动后按 **Ctrl + Alt + G**，输入一行命令再回车，按 **Esc** 收起调试台。想先看动作，直接打开 [Tales.html](Tales.html) 即可。
 
 | 想看什么 | 命令 |
 | --- | --- |
 | 试映三幕，不改进度 | `memory demo mushroom` |
+| 指定任一搭档看故事 | `memory demo 小伞` 或 `memory demo 芙兰` |
+| 抽取一篇跨作品新故事、查看全部新篇 | `memory demo cross`、`memory list cross` |
+| 点播窗沿节目、查看 20 种玩法 | `ledge 橙`、`ledge` |
+| 模拟单窗或双窗，随机看一段 | `ledge demo single`、`ledge demo pair` |
 | 只演下一幕并保存 | `memory step shrine` |
 | 翻看某人的往事 | `memory 灵梦` |
 | 速览四幕异变 | `incident demo frog` |

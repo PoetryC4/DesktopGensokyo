@@ -222,8 +222,15 @@ sealed partial class Colony
         }
         bool mock=key=="demo";
         if(mock)key=tokens.ElementAtOrDefault(2)??"fish";
-        var act=LedgeAct.All.FirstOrDefault(a=>a.Key==key || a.Title==key);
-        if(act==null)return LedgeStatus()+"\n"+
+        int named=Roster.Find(key);
+        var act=LedgeAct.All.FirstOrDefault(a=>a.Key==key || a.Title==key) ??
+            LedgeAct.All.FirstOrDefault(a=>a.Id==named);
+        if(mock && key is "single" or "pair")
+        {
+            var pool=LedgeAct.All.Where(a=>a.Pair==(key=="pair")).ToArray();
+            act=pool[rng.Next(pool.Length)];
+        }
+        if(act==null)return LedgeStatus()+"　ledge demo 角色名 / single / pair\n"+
             string.Join("\n",LedgeAct.All.Select(a=>$"ledge {a.Key}　{People(a.Id)} · {a.Title}"+(a.Pair?"（双窗）":"")))+
             "\n无合适窗沿时使用模拟窗沿。ledge demo bridge 强制模拟，ledge drop 抽走支撑，ledge on / off / stop";
         if(!timer.Enabled)return "先输入 show 恢复桌面";

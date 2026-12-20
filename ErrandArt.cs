@@ -1,6 +1,6 @@
 // Hand-placed cels on a 56 × 48 grid. (28,32) is the hand-off point.
 // Frames 0..3 carry the action. Frames 4 and 5 allow the result to settle.
-internal static class ErrandArt
+internal static partial class ErrandArt
 {
     public static Bitmap Paint(string key,int act,int f)
     {
@@ -11,7 +11,7 @@ internal static class ErrandArt
         return sheet.Bitmap();
     }
 
-    sealed class Tile(int act,int f)
+    sealed partial class Tile(int act,int f)
     {
         readonly char[,] pixels=new char[56,48];
         static Color Ink(char c)=>Color.FromArgb(unchecked((int)0xff000000) | (c switch {
@@ -88,7 +88,10 @@ internal static class ErrandArt
                 case "echo":Echo();break;
                 case "boat":Boat();break;
                 case "planet":Planet();break;
-                default:throw new ArgumentOutOfRangeException(nameof(key));
+                default:
+                    if(!DrawDawn(key) && !DrawDusk(key) && !DrawStars(key))
+                        throw new ArgumentOutOfRangeException(nameof(key));
+                    break;
             }
         }
 

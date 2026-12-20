@@ -30,12 +30,13 @@ static class Tales
             var path=TaleCels.Relative($"{Roster.Keys[id]}/{pose}",frame);
             return Add(path,()=>File.ReadAllBytes(path));
         }
-        int[] Figure(int id,int x,int face,Pose first,Pose last,int t,bool other=false,int top=72)
+        int[] Figure(int id,int x,int face,Pose first,Pose last,int t,bool other=false,int top=72,Errand? script=null)
         {
-            (Pose pose,int age)=t<Exchange.Beats?Exchange.Action(first,last,t,other):(Pose.Idle,t-Exchange.Beats);
+            (Pose pose,int age)=t<Exchange.Beats?Exchange.Action(first,last,t,other,script):(Pose.Idle,t-Exchange.Beats);
             int frame=Animations.CueFrame(pose,.1*age,id);
             return [Actor(id,pose,frame),x-36,top,face<0?1:0];
         }
+        object Cast(params int[] ids)=>new{names=ids.Select(i=>Roster.Names[i]),keys=ids.Select(i=>Roster.Keys[i])};
         foreach(var story in ErrandCatalog.All)
         {
             var parts=new List<object>();
@@ -46,14 +47,14 @@ static class Tales
                 for(int t=0;t<Exchange.Beats;t++)
                 {
                     List<int[]> frame=[Figure(story.Lead,138,1,a.Start,a.End,t)];
-                    if(i==1)frame.Add(Figure(story.Friend,246,-1,a.Start,a.End,t,true));
+                    if(i==1)frame.Add(Figure(story.Friend,246,-1,a.Start,a.End,t,true,script:story));
                     int item=Art(TaleCels.ErrandKey(story.Key,i),Exchange.Page(t,false));
-                    frame.Add([item,(i==1?192:184)-56,96+Exchange.Height(t),0]);
+                    frame.Add([item,(i==1?192+Exchange.Pass(t,108):184)-56,96+Exchange.Height(t),0]);
                     frames.Add(frame);
                 }
                 parts.Add(new{name=a.Name,text=a.Report,frames});
             }
-            entries.Add(new{key=story.Key,group="往事",title=story.Name,command="memory demo "+story.Key,icon=Actor(story.Lead),parts});
+            entries.Add(new{key=story.Key,cast=Cast(story.Lead,story.Friend),tag=ErrandCatalog.Cross.Contains(story)?"跨作品":"往事",group="往事",title=story.Name,command="memory demo "+story.Key,icon=Actor(story.Lead),parts});
         }
         foreach(var story in IncidentSpec.All)
         {
@@ -73,7 +74,7 @@ static class Tales
                 }
                 parts.Add(new{name=a.Name,text=a.Text,frames});
             }
-            entries.Add(new{key=story.Key,group="异变",title=story.Name,command="incident demo "+story.Key,icon=Actor(story.Source),parts});
+            entries.Add(new{key=story.Key,cast=Cast(story.Source,story.Solver),tag="异变",group="异变",title=story.Name,command="incident demo "+story.Key,icon=Actor(story.Source),parts});
         }
         foreach(var act in LedgeAct.All)
         {
@@ -89,7 +90,7 @@ static class Tales
                 frames.Add(frame);
             }
             var parts=new[]{new{name=Roster.Names[act.Id],text=act.Caption,frames}};
-            entries.Add(new{key=act.Key,group="窗沿",title=act.Title,command="ledge demo "+act.Key,icon=Actor(act.Id),parts});
+            entries.Add(new{key=act.Key,cast=Cast(act.Id),tag=act.Pair?"双窗":"单窗",group="窗沿",title=act.Title,command="ledge demo "+act.Key,icon=Actor(act.Id),parts});
         }
         string template=File.ReadAllText("Tales.template.html");
         if(!template.Contains("__TALES__"))throw new InvalidDataException("Missing tales placeholder");

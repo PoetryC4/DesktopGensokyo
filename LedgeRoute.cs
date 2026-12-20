@@ -14,18 +14,19 @@ readonly record struct LedgePin(Edge Edge, int X)
     }
 }
 
-sealed record LedgeAct(string Key,int Id,string Title,string Caption,int Length)
+sealed record LedgeAct(string Key,int Id,string Title,string Caption,int Length,bool Across=false)
 {
-    public bool Pair=>Key is "gap" or "bridge";
+    public bool Pair=>Across || Key is "gap" or "bridge";
     public static readonly LedgeAct[] All=[
         new("fish",34,"三途川的午休","小町把鱼线垂下窗沿，鱼漂连点三下。收竿时，金鱼带着枚方孔钱跃了上来。",70),
         new("swing",13,"红线上的秋千","爱丽丝打了两枚蝴蝶结，把一块小木板吊在窗沿下。试坐的人正是人偶师自己。",72),
         new("gap",21,"两扇窗只隔一眨眼","紫在两扇窗之间拉开隙间。缎带在这头打结，她已经在那头挥手了。",56),
-        new("bridge",39,"河童折叠桥","荷取从包里掏出一座折叠桥，铺好、试走、收回，全程没往窗框里钉一颗钉子。",78)
+        new("bridge",39,"河童折叠桥","荷取从包里掏出一座折叠桥，铺好、试走、收回，全程没往窗框里钉一颗钉子。",78),
+        ..SoloLedges.All, ..Crossings.All
     ];
 }
 
-sealed record LedgeRoute(LedgeAct Act, Rectangle Area, LedgePin A, LedgePin B, bool Model)
+sealed partial record LedgeRoute(LedgeAct Act, Rectangle Area, LedgePin A, LedgePin B, bool Model)
 {
     public Rectangle Field
     {
@@ -33,7 +34,7 @@ sealed record LedgeRoute(LedgeAct Act, Rectangle Area, LedgePin A, LedgePin B, b
         {
             var p=A.Feet;var q=B.Feet;
             int top=Math.Min(p.Y,q.Y)-104;
-            int lower=Act.Pair?50:116;
+            int lower=Act.Key=="maple"?78:Act.Pair?50:116;
             int left=p.X-(Act.Pair?68:96),right=q.X+(Act.Pair?68:96);
             return Rectangle.FromLTRB(left,top,right,Math.Max(p.Y,q.Y)+lower);
         }
@@ -70,7 +71,7 @@ sealed record LedgeRoute(LedgeAct Act, Rectangle Area, LedgePin A, LedgePin B, b
             int mid=area.Left+area.Width/2,y=area.Top+area.Height/2;
             int x=act.Pair?mid-92:mid;
             var a=new LedgePin(new(-1,x-66,x+34,y),x);
-            int dy=act.Key=="gap"?46:10;
+            int dy=act.Key switch{"gap"=>46,"web"=>28,"maple"=>38,"keys"=>-14,"bolt"=>-12,"frost"=>36,_=>10};
             var b=act.Pair?new LedgePin(new(-2,mid+58,mid+158,y+dy),mid+92):a;
             var content=new LedgeRoute(act,area,a,b,true);
             return content.Valid()?content:null;
@@ -158,11 +159,12 @@ sealed record LedgeRoute(LedgeAct Act, Rectangle Area, LedgePin A, LedgePin B, b
                 if(t<33)return Draw(t<28?p:q,Pose.Idle,23,hide:true);
                 if(t<39)return Draw(q,Pose.Look,33,-1);
                 return Draw(q,Pose.Wave,39,-1);
-            default:
+            case "bridge":
                 if(t<18)return Draw(p,Pose.Trick,4);
                 if(t<60)return Draw(LostScore.Between(p,q,t-18,42),Pose.Walk,18);
                 if(t<70)return Draw(q,Pose.Skill,60,-1);
                 return Draw(q,Pose.Hum,70,-1);
+            default:return Act.Across?CrossCue(t):SoloCue(t);
         }
     }
 }

@@ -43,18 +43,47 @@ sealed partial class Colony
                 if(png.Size!=size)throw new Exception(path);
                 seen.Add(Convert.ToBase64String(File.ReadAllBytes(path)));
             }
-            check(seen.Count>=Math.Min(count,4),"independent object cels "+key);
+            check(seen.Count>=(count==6?6:4),"independent object cels "+key);
         }
         Execute("mode normal");Execute("site off");Execute("trace off");Execute("news clear");
         Execute("memory on");Execute("incident on");Execute("ledge on");
         afterWonder=now+5000;
         Run(1);
         CheckLedges(check);
-        check(ErrandCatalog.All.Length==12 && IncidentSpec.All.Length==4 && LedgeAct.All.Length==4,"20 tales");
+        check(ErrandCatalog.All.Length==45 && ErrandCatalog.Cross.Length==33 && IncidentSpec.All.Length==4 &&
+            LedgeAct.All.Length==20 && LedgeAct.All.Count(e=>e.Pair)==9,"69 tales");
+        check(ErrandCatalog.All.SelectMany(e=>new[]{e.Lead,e.Friend}).Order().SequenceEqual(Roster.Ids),
+            "all 90 guests have an individual story role");
+        check(ErrandCatalog.All.Select(e=>e.Key).Concat(IncidentSpec.All.Select(e=>e.Key))
+            .Concat(LedgeAct.All.Select(e=>e.Key)).Distinct().Count()==69,"unique anchors");
+        foreach(var id in Roster.Ids)
+        {
+            var story=ErrandCatalog.All.Single(e=>e.Lead==id || e.Friend==id);
+            check(ErrandCatalog.Find(People(id))==story && ErrandCatalog.Find(Roster.Keys[id].ToLowerInvariant())==story &&
+                Execute("memory list "+People(id)).Contains(story.Name),"story lookup "+People(id));
+        }
+        foreach(int span in new[]{86,96,108,146})
+        for(int t=0;t<Exchange.Beats;t++)
+        {
+            int offset=Exchange.Pass(t,span);
+            if(offset!=-Exchange.Pass(t,-span) || offset%2!=0 || span/2-Math.Abs(offset)<43)
+                throw new Exception("handoff drift");
+        }
+        check(Exchange.Pass(14,108)>0 && Exchange.Pass(35,108)<0,"hand-off returns to lead");
+        Execute("memory demo cross");
+        check(work is {Sample:true} && ErrandCatalog.Cross.Contains(work.Story),"cross-title sampling");
+        Execute("memory stop");
+        check(Execute("memory list cross").Split('\n').Length==33,"cross-title list");
+        foreach(string type in new[]{"single","pair"})
+        {
+            Execute("ledge demo "+type);
+            check(reservation is {Model:true} && reservation.Act.Pair==(type=="pair"),"window sampling "+type);
+            Execute("ledge stop");
+        }
         foreach(var script in ErrandCatalog.All)
         {
             for(int i=0;i<3;i++)CheckArt(TaleCels.ErrandKey(script.Key,i),6,new(112,96));
-            Execute("memory demo "+script.Key);
+            Execute("memory demo "+People(script.Friend));
             check(work?.Sample==true && work.Story==script,"rehearsal assembled "+script.Key);
             Until(()=>work==null);
             check(gazette.Chapters.Count==0 && gazette.Issues.Take(3).Select(b=>b.Headline).SequenceEqual(
@@ -150,7 +179,7 @@ sealed partial class Colony
         check(incident==null && !incidents && gazette.Incident==null,"incident stop");
         foreach(var a in LedgeAct.All)
         {
-            Execute("ledge demo "+a.Key);
+            Execute("ledge demo "+People(a.Id));
             Until(()=>ledge is {Landed:true,Beat:>=6});
             check(ledge!.Route.Model && ledge.Overlay.Visible && ledge.Actor.F.OnStage,"window command "+a.Key);
             Execute("hide");check(!ledge.Overlay.Visible,"hide ledge "+a.Key);

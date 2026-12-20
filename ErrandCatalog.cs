@@ -3,10 +3,32 @@ using static Pose;
 // The second beat brings in the friend. The last one belongs to the
 // returning lead, even if the friend is no longer on the same screen.
 internal sealed record ErrandBeat(string Name, Pose Start, Pose End, string Report);
-internal sealed record Errand(string Key, int Lead, int Friend, string Name, params ErrandBeat[] Acts);
+internal sealed record Errand(string Key, int Lead, int Friend, string Name, params ErrandBeat[] Acts)
+{
+    public (Pose Offer,Pose Parting) Response=>Friend switch
+    {
+        7 or 25 or 35 or 40 or 50 or 86=>(Think,Look),
+        23 or 64 or 73 or 85=>(Hum,Wave),
+        46 or 49 or 51 or 71 or 74=>(Trick,Hum),
+        18 or 47 or 67 or 68 or 80 or 83=>(Skill,Wave),
+        8 or 41 or 52 or 60 or 88 or 89=>(Special,Hum),
+        3 or 36 or 38 or 55 or 65 or 78=>(Flourish,Wave),
+        45 or 69 or 75 or 81=>(Shock,Hum),
+        63=>(Wave,Yawn),66=>(Stretch,Hum),
+        82=>(Trick,Wave),
+        _=>(Treasure,Hum)
+    };
+}
 
 internal static class ErrandCatalog
 {
+    public static Errand? Find(string key)
+    {
+        var exact=All.FirstOrDefault(e=>e.Key==key || e.Name==key);
+        if(exact!=null)return exact;
+        int id=Roster.Find(key);
+        return All.FirstOrDefault(e=>e.Lead==id || e.Friend==id);
+    }
     internal static readonly Errand[] All =
     [
         new("mushroom", 1, 7, "给图书馆的夜灯",
@@ -67,6 +89,8 @@ internal static class ErrandCatalog
         new("planet", 87, 89, "三颗星星的提灯",
             new("一颗星绕着火苗转", Hover, Look, "克劳恩皮丝试着点亮一盏小灯。一颗蓝星凑近了火苗，绕着它转了一圈。"),
             new("赫卡提亚的三色轨道", Wave, Skill, "赫卡提亚给蓝星找来两个伴。克劳恩皮丝举着灯，三颗小星球各自找到了轨道。"),
-            new("地狱也有星夜", Stretch, Hum, "克劳恩皮丝拎着三色提灯走了几步。脚下的影子分成三道，像极了主人来接她。"))
+            new("地狱也有星夜", Stretch, Hum, "克劳恩皮丝拎着三色提灯走了几步。脚下的影子分成三道，像极了主人来接她。")),
+        ..ErrandDawn.All, ..ErrandDusk.All, ..ErrandStars.All
     ];
+    public static readonly Errand[] Cross=[..ErrandDawn.All,..ErrandDusk.All,..ErrandStars.All];
 }

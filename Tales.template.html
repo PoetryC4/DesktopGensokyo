@@ -57,6 +57,12 @@ aside{display:flex;flex-direction:column;min-height:0;min-width:0}
 h3{font-size:22px}
 .headingList{margin:6px 0 12px}
 small,.foot{color:#805739;font-size:13px}
+#finder{display:flex;gap:6px;align-items:center;margin:10px 0 0}
+#query{flex:1;min-width:0;width:90px;border:1px solid var(--line);background:#fff9e8;padding:6px 9px;font-size:13px;cursor:text}
+#finder button{padding:5px 8px;border:1px solid #bc9366;color:var(--rust);font-size:13px}
+#finder button[aria-pressed=true]{background:var(--rust);color:var(--pale)}
+#entries button>div{min-width:0;overflow-wrap:anywhere;flex:1}
+#entries>p{grid-column:1/-1;padding:8px;color:#7c5442}
 #groups{display:flex;border-bottom:2px solid var(--ink)}
 #groups button{flex:1;padding:7px 0;font:bold 18px var(--song);letter-spacing:.2em}
 #groups button[aria-pressed=true]{background:var(--ink);color:#ffe7ad}
@@ -99,6 +105,9 @@ aside{margin-top:22px}.scroller{min-height:230px}.scroller.short{min-height:154p
 #entries button{margin:0}.heading{gap:7px}
 }
 @media(max-width:700px){
+#entries,.short #entries{display:block}
+#entries button,.short #entries button{margin-bottom:6px}
+.scroller.short{min-height:230px}
 #parts{gap:0 2%}
 #parts button{font-size:14px}
 #parts:has(:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}
@@ -120,7 +129,7 @@ h2{font-size:clamp(13px,4vw,17px)}.heading{top:5%;left:5%}#volume{font-size:10px
 #entries button{gap:5px;padding:5px}
 #entries button:after{display:none}#entries canvas,.short #entries canvas{width:44px;height:41px}
 #entries strong{font-size:15px;letter-spacing:0}#entries span{font-size:11px}
-h3{font-size:20px}.foot span{display:none}
+h3{font-size:20px}.foot>span{display:none}
 }
 </style>
 <div class="wrap">
@@ -217,6 +226,10 @@ h3{font-size:20px}.foot span{display:none}
 <aside>
 <div class="row headingList"><h3>夜话卷目</h3><small id="total"></small></div>
 <nav id="groups" aria-label="卷别"></nav>
+<div id="finder">
+<input type="search" id="query" placeholder="搜角色或篇名" aria-label="搜索全部篇目的角色、英文代号或篇名" autocomplete="off">
+<button type="button" aria-pressed="false">跨作品</button><button type="button" aria-pressed="false">单窗</button><button type="button" aria-pressed="false">双窗</button>
+</div>
 <div class="scroller"><div id="entries" aria-label="篇目"></div></div>
 <section class="command">
 <div class="row"><h3>桌面点播</h3><button id="copy">复制指令</button></div>
@@ -224,7 +237,7 @@ h3{font-size:20px}.foot span{display:none}
 <small>按 <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>G</kbd> 唤出调试台，粘贴后回车。</small>
 </section>
 <div class="foot">
-<label><input type="checkbox" id="auto">连播全卷</label>
+<label><input type="checkbox" id="auto"><span id="autoLabel">连播全卷</span></label>
 <span><kbd>空格</kbd> 播放 / 暂停　<kbd>←</kbd> <kbd>→</kbd> 逐拍</span>
 </div>
 </aside>
@@ -267,28 +280,58 @@ function portrait(parent,id){
   else img.addEventListener("load",paint,{once:true});
 }
 function press(el,active){el.setAttribute("aria-pressed",active);}
+const query=$("query"),filters=[...$("finder").querySelectorAll("button")];
+const fullTitle=$("total").textContent;
+const term=()=>query.value.trim().toLowerCase();
+function matches(){
+  const q=term();
+  return !q?entries:entries.filter(e=>[e.title,e.key,e.tag,e.group,...e.cast.names,...e.cast.keys]
+    .some(s=>s.toLowerCase().includes(q)));
+}
+query.oninput=()=>book(current);
+query.onkeydown=e=>{
+  if(e.isComposing)return;
+  if(e.key==="Enter" && matches().length)openEntry(matches()[0]);
+  if(e.key==="Escape"){query.value="";book(current);}
+};
+for(const b of filters)b.onclick=()=>{
+  query.value=term()===b.textContent?"":b.textContent;
+  const result=matches();
+  if(term() && result.length)openEntry(result[0]);else book(current);
+};
 for(const g of groups){
   const first=entries.find(e=>e.group===g);
-  if(first)button($("groups"),g,()=>openEntry(first));
+  if(first)button($("groups"),g,()=>{query.value="";openEntry(first);});
 }
 function book(entry){
   const list=$("entries");
-  if(group!==entry.group){
-    group=entry.group;
+  const view=term()?"find/"+term():entry.group;
+  if(group!==view){
+    group=view;
+    const pool=term()?matches():entries.filter(e=>e.group===group);
     for(const b of $("groups").children)press(b,b.textContent===group);
-    list.replaceChildren();
-    list.parentElement.classList.toggle("short",entries.filter(e=>e.group===group).length===4);
-    for(const e of entries.filter(e=>e.group===group)){
+    for(const b of filters)press(b,b.textContent===term());
+    $("total").textContent=term()?("找到 "+pool.length+" 篇"):fullTitle;
+    $("autoLabel").textContent=term()?"连播结果":"连播全卷";
+    list.replaceChildren();list.scrollTop=0;
+    list.parentElement.classList.toggle("short",pool.length===4 && !term());
+    if(!pool.length){
+      const empty=document.createElement("p");
+      empty.textContent="没有找到这一篇。试试搭档的名字，或清空搜索。";
+      list.append(empty);
+    }
+    for(const e of pool){
       const b=button(list,"",()=>openEntry(e));
       b.dataset.key=e.key;
       portrait(b,e.icon);
       const item=document.createElement("div"),title=document.createElement("strong"),length=document.createElement("span");
       title.textContent=e.title;
-      length.textContent=e.parts.length+" 幕　·　"+Number((sum(e)/10).toFixed(1))+" 秒";
+      length.textContent=e.tag+" · "+e.cast.names.map(n=>n.split("·")[0]).join(" × ");
+      b.title=e.title+" · "+e.parts.length+" 幕 · "+Number((sum(e)/10).toFixed(1))+" 秒";
       item.append(title,length);b.append(item);
     }
   }
-  for(const b of list.children){
+  for(const b of list.querySelectorAll("button")){
     const active=b.dataset.key===entry.key;
     press(b,active);
     if(active){
@@ -339,7 +382,6 @@ function openEntry(entry){
   $("volume").textContent=entry.group;
   $("command").textContent=entry.command;
   $("copy").textContent="复制指令";
-  book(entry);
   timeline=[];selectedPart=-1;
   $("parts").replaceChildren();
   const ids=new Set();
@@ -358,10 +400,14 @@ function openEntry(entry){
     },{once:true});
   }
   $("seek").max=timeline.length-1;
-  play(true);go(0);
+  play(true);go(0);book(entry);
 }
-function fromHash(){openEntry(entries.find(e=>e.key===location.hash.slice(1))||entries[0]);}
-function advance(){openEntry(entries[(entries.indexOf(current)+1)%entries.length]);}
+function fromHash(){query.value="";openEntry(entries.find(e=>e.key===location.hash.slice(1))||entries.find(e=>e.key==="boo")||entries[0]);}
+function advance(){
+  const pool=matches();
+  if(pool.length)openEntry(pool[(pool.indexOf(current)+1)%pool.length]);
+  else play(false);
+}
 function step(delta){play(false);go(frame+delta);}
 function toggle(){play(!running);}
 $("stage").onclick=$("play").onclick=toggle;
@@ -387,7 +433,7 @@ $("copy").onclick=async()=>{
   }
 };
 addEventListener("keydown",e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.ctrlKey||e.altKey||e.metaKey||e.target===query||e.isComposing)return;
   if(e.code==="Space"&&e.target===$("auto"))return;
   if(e.code==="Space"){if(!e.repeat)toggle();}
   else if(e.key==="ArrowLeft")step(-1);

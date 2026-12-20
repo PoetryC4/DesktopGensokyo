@@ -87,7 +87,7 @@ sealed class TaleWindow : Glass
 
 // The same small exchange is used for a carried project and an investigation.
 // Neither participant is ever moved to join an automatic encounter.
-sealed class Exchange(Pet lead,Pet? friend,Pose first,Pose last,string key,bool clue=false) : IDisposable
+sealed class Exchange(Pet lead,Pet? friend,Pose first,Pose last,string key,bool clue=false,Errand? story=null) : IDisposable
 {
     public readonly Pet Lead=lead;
     public readonly Pet? Friend=friend;
@@ -100,13 +100,26 @@ sealed class Exchange(Pet lead,Pet? friend,Pose first,Pose last,string key,bool 
     bool Live(Pet p)=>!p.IsDisposed && p.Free && p.ScreenArea==area && (beat<0 || p.F.OnStage);
     static int Grid(double n)=>LostScore.Grid(n);
 
-    public static (Pose pose,int age) Action(Pose first,Pose last,int t,bool other)
+    public static (Pose pose,int age) Action(Pose first,Pose last,int t,bool other,Errand? story=null)
     {
+        if(other && story!=null)
+        {
+            var reply=story.Response;
+            return t switch{<5=>(Pose.Think,t),<9=>(Pose.Look,t-5),<23=>(reply.Offer,t-9),
+                <33=>(reply.Parting,t-23),_=>(Pose.Idle,t-33)};
+        }
         if(other)return t switch {
             <7=>(Pose.Think,t),<15=>(Pose.Look,t-7),<24=>(first==Pose.Shock?Pose.Shock:Pose.Treasure,t-15),
             <32=>(last==Pose.Yawn?Pose.Yawn:Pose.Wave,t-24),_=>(Pose.Idle,t-32)
         };
         return t switch {<4=>(Pose.Look,t),<18=>(first,t-4),<33=>(last,t-18),_=>(Pose.Idle,t-33)};
+    }
+    public static int Pass(int beat,double span)
+    {
+        // On narrow perches leave the whole gap clear of both faces.
+        int reach=Math.Clamp((int)(Math.Abs(span)/2)-46,0,10)/2;
+        int step=beat switch{<6=>-4,<8=>-2,<10=>0,<12=>2,<21=>4,<23=>2,<25=>0,<27=>-2,_=>-4};
+        return 2*Math.Sign(span)*(reach*step/4);
     }
     public static int Page(int beat,bool clue)=>Math.Clamp(beat*(clue?8:6)/Beats,0,clue?7:5);
     public static int Height(int beat)=>beat switch { <3=>-20,<6=>-26,<10=>-30,<23=>-34,<29=>-30,<33=>-26,_=>-20 };
@@ -117,7 +130,7 @@ sealed class Exchange(Pet lead,Pet? friend,Pose first,Pose last,string key,bool 
         int face=Friend==null?(Lead.B.X>area.Left+area.Width/2?-1:1):Math.Sign(Friend.B.X-Lead.B.X);
         void Hold(Pet p,int dir,bool other)
         {
-            var a=Action(first,last,beat,other);
+            var a=Action(first,last,beat,other,story);
             p.F.PlayCue(new(Grid(p.B.X),Grid(p.B.Y),dir,a.pose,a.age));
         }
         Hold(Lead,face,false);
@@ -127,6 +140,7 @@ sealed class Exchange(Pet lead,Pet? friend,Pose first,Pose last,string key,bool 
     {
         if(beat<0 || !Lead.Visible)return;
         int x=Friend==null?Grid(Lead.B.X)+Lead.B.Direction*46:Grid((Lead.B.X+Friend.B.X)/2);
+        if(story!=null && Friend!=null)x+=Pass(beat,Friend.B.X-Lead.B.X);
         int y=Friend==null?Grid(Lead.B.Y):Grid((Lead.B.Y+Friend.B.Y)/2);
         layer.Present(key,Page(beat,clue),new(x,y+Height(beat)),clue?new(48,40):new(56,64));
     }
