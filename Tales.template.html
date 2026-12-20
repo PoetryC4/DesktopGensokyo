@@ -25,8 +25,19 @@ article{background:var(--pale);border:1px solid var(--line);box-shadow:0 4px 0 #
 .scene:after{content:"";position:absolute;inset:7px;border:1px solid #f9d89069;pointer-events:none}
 .heading{position:absolute;z-index:1;left:4.8%;top:5%;gap:10px;text-shadow:0 1px 7px #0e162c;pointer-events:none}
 #volume{color:#fff2c6;padding:2px 5px;font:700 clamp(10px,1.1vw,13px) var(--song);background:var(--rust);border:1px solid #f1d4a5;letter-spacing:.08em}
-h2{font-size:clamp(20px,2.2vw,28px)}
-.scene[data-story="night"] .moon{opacity:0}
+h2{font-size:clamp(20px,2.2vw,28px);text-shadow:1px 1px #192339,-1px 1px #192339,1px -1px #192339,-1px -1px #192339,0 1px 7px #101630}
+.scene:is([data-story="night"],[data-story="orbit"],[data-story="aurora"],[data-story="ticker"]) .moon{opacity:0}
+.scene:is([data-story="pillow"],[data-story="orbit"],[data-story="stairs"]){--tips:#d1b5ee;--leaves:#98629d;--low:#534675}
+.scene:is([data-story="harbor"],[data-story="aurora"],[data-story="hush"]){--tips:#a6f6ff;--leaves:#529a98;--low:#446487}
+.scene:is([data-story="fortune"],[data-story="banquet"],[data-story="lanterns"]){--tips:#ffd982;--leaves:#d46443;--low:#94424c}
+#crew:not([hidden]){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:#d7c6a5;border-bottom:1px solid var(--line)}
+#crew button{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;height:47px;background:#f5e9d0;color:#605046;font-size:12px}
+#crew button[aria-pressed=true]{background:#273552;color:#ffe29c;box-shadow:inset 0 -3px #dca653}
+#crew button:hover{box-shadow:inset 0 -3px #b03c36}
+#crew canvas{width:40px;height:37px;image-rendering:pixelated;flex:none}
+#crew span{line-height:1.25;max-width:6em;text-wrap:balance}
+@media(max-width:1090px){#crew button{height:62px;flex-direction:column;font-size:11px;gap:0}#crew span{max-width:100%}}
+@media(max-width:560px){#crew button{height:46px}#crew span{display:none}}
 .scene[data-story="night"] .reflection{opacity:.22}
 .scene[data-story="spring"]{--leaves:#da8299;--tips:#ffc3c9;--low:#a87690}
 .scene[data-story="frog"]{--leaves:#3d9370;--tips:#a9c463;--low:#54898c}
@@ -42,7 +53,7 @@ h2{font-size:clamp(20px,2.2vw,28px)}
 #parts button[aria-pressed=false]{font-weight:400;color:#ded7cb}
 #parts button[aria-pressed=true]:before{content:"◆"}
 #parts button:hover{color:#fff}
-#caption{font:700 clamp(15px,1.45vw,18px)/1.6 var(--song);padding:11px 24px;min-height:4.6em;display:flex;align-items:center;margin:0;border-bottom:1px solid var(--rule)}
+#caption{text-wrap:balance;font:700 clamp(15px,1.45vw,18px)/1.6 var(--song);padding:11px 24px;min-height:4.6em;display:flex;align-items:center;margin:0;border-bottom:1px solid var(--rule)}
 .controls{gap:12px;padding:12px 18px;justify-content:space-between}
 .transport{gap:4px}
 .transport button{width:34px;height:36px;display:grid;place-content:center}
@@ -59,7 +70,7 @@ h3{font-size:22px}
 small,.foot{color:#805739;font-size:13px}
 #finder{display:flex;gap:6px;align-items:center;margin:10px 0 0}
 #query{flex:1;min-width:0;width:90px;border:1px solid var(--line);background:#fff9e8;padding:6px 9px;font-size:13px;cursor:text}
-#finder button{padding:5px 8px;border:1px solid #bc9366;color:var(--rust);font-size:13px}
+#finder button{padding:5px 5px;border:1px solid #bc9366;color:var(--rust);font-size:13px}
 #finder button[aria-pressed=true]{background:var(--rust);color:var(--pale)}
 #entries button>div{min-width:0;overflow-wrap:anywhere;flex:1}
 #entries>p{grid-column:1/-1;padding:8px;color:#7c5442}
@@ -210,6 +221,7 @@ h3{font-size:20px}.foot>span{display:none}
 <canvas id="stage" width="384" height="240" title="播放或暂停"></canvas>
 </div>
 <nav id="parts" aria-label="选幕"></nav>
+<nav id="crew" aria-label="调查接力，点选角色跳到参与的幕次" hidden></nav>
 <p id="caption"></p>
 <div class="controls">
 <div class="transport">
@@ -227,8 +239,8 @@ h3{font-size:20px}.foot>span{display:none}
 <div class="row headingList"><h3>夜话卷目</h3><small id="total"></small></div>
 <nav id="groups" aria-label="卷别"></nav>
 <div id="finder">
-<input type="search" id="query" placeholder="搜角色或篇名" aria-label="搜索全部篇目的角色、英文代号或篇名" autocomplete="off">
-<button type="button" aria-pressed="false">跨作品</button><button type="button" aria-pressed="false">单窗</button><button type="button" aria-pressed="false">双窗</button>
+<input type="search" id="query" placeholder="搜角色 / 篇名" aria-label="搜索全部篇目的角色、英文代号或篇名" autocomplete="off">
+<button type="button" aria-pressed="false">跨作品</button><button type="button" aria-pressed="false">接力</button><button type="button" aria-pressed="false">单窗</button><button type="button" aria-pressed="false">双窗</button>
 </div>
 <div class="scroller"><div id="entries" aria-label="篇目"></div></div>
 <section class="command">
@@ -285,6 +297,7 @@ const fullTitle=$("total").textContent;
 const term=()=>query.value.trim().toLowerCase();
 function matches(){
   const q=term();
+  if(filters.some(b=>b.textContent===q))return entries.filter(e=>e.tag===q);
   return !q?entries:entries.filter(e=>[e.title,e.key,e.tag,e.group,...e.cast.names,...e.cast.keys]
     .some(s=>s.toLowerCase().includes(q)));
 }
@@ -326,7 +339,8 @@ function book(entry){
       portrait(b,e.icon);
       const item=document.createElement("div"),title=document.createElement("strong"),length=document.createElement("span");
       title.textContent=e.title;
-      length.textContent=e.tag+" · "+e.cast.names.map(n=>n.split("·")[0]).join(" × ");
+      const names=e.cast.names.map(n=>n.split("·")[0]);
+      length.textContent=e.crew?"六人接力 · "+names[0]+" → "+names[5]:e.tag+" · "+names.join(" × ");
       b.title=e.title+" · "+e.parts.length+" 幕 · "+Number((sum(e)/10).toFixed(1))+" 秒";
       item.append(title,length);b.append(item);
     }
@@ -358,6 +372,7 @@ function go(n){
   if(i!==selectedPart){
     selectedPart=i;
     $("caption").textContent=current.parts[i].text;
+    if(current.crew)[...$("crew").children].forEach((b,j)=>press(b,current.parts[i].pair.includes(current.crew[j].id)));
     [...$("parts").children].forEach((b,j)=>press(b,j===i));
   }
   $("count").textContent=(frame+1)+" / "+timeline.length;
@@ -379,11 +394,25 @@ function openEntry(entry){
   $("maple").setAttribute("d",entry.key==="spring"?sakuraPath:leafPath);
   if(location.hash!=="#"+entry.key)history.replaceState(null,"","#"+entry.key);
   $("title").textContent=entry.title;
-  $("volume").textContent=entry.group;
+  $("volume").textContent=entry.crew?"异变接力":entry.group;
   $("command").textContent=entry.command;
   $("copy").textContent="复制指令";
   timeline=[];selectedPart=-1;
   $("parts").replaceChildren();
+  const panel=$("crew");
+  panel.replaceChildren();
+  panel.hidden=!entry.crew;
+  for(const actor of entry.crew||[]){
+    const acts=entry.parts.flatMap((p,i)=>p.pair.includes(actor.id)?[i]:[]);
+    const b=button(panel,"",()=>{
+      const i=acts.find(index=>index>selectedPart)??acts[0];
+      go(timeline.findIndex(t=>t.part===i));
+    });
+    b.title=actor.name+" · "+acts.map(i=>entry.parts[i].name).join(" / ");
+    b.setAttribute("aria-label",b.title);
+    portrait(b,actor.icon);
+    const name=document.createElement("span");name.textContent=actor.name.split("·")[0];b.append(name);
+  }
   const ids=new Set();
   entry.parts.forEach((part,i)=>{
     const start=timeline.length;
@@ -402,7 +431,7 @@ function openEntry(entry){
   $("seek").max=timeline.length-1;
   play(true);go(0);book(entry);
 }
-function fromHash(){query.value="";openEntry(entries.find(e=>e.key===location.hash.slice(1))||entries.find(e=>e.key==="boo")||entries[0]);}
+function fromHash(){query.value="";openEntry(entries.find(e=>e.key===location.hash.slice(1))||entries.find(e=>e.key==="ticker")||entries[0]);}
 function advance(){
   const pool=matches();
   if(pool.length)openEntry(pool[(pool.indexOf(current)+1)%pool.length]);

@@ -23,7 +23,7 @@ sealed partial class Colony
     readonly HashSet<Pet> worked=[];
     Chapter? Current(Errand e)=>gazette.Chapters.FirstOrDefault(c=>c.Key==e.Key && c.Current(localTime));
 
-    static bool Shares(Bulletin b,int id)=>b.Category!="试映" && b.Cast.Length>=2 && b.Cast.Contains(id);
+    static bool Shares(Bulletin b,int id)=>!b.Separate && b.Category!="试映" && b.Cast.Length>=2 && b.Cast.Contains(id);
     // A small preference for a familiar face, without increasing step length
     // or making any additional movement decisions.
     double Familiarity(int a,int b)

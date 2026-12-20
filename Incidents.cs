@@ -1,41 +1,20 @@
-using static Pose;
-
-sealed record IncidentPart(string Name,string Text,Pose First,Pose Last);
-sealed record IncidentSpec(string Key,string Name,int Source,int Solver,int[] Cast,IncidentPart[] Parts)
-{
-    public static readonly IncidentSpec[] All=[
-        new("mist","红雾异变",9,0,[9,0,1,8,7,6,5,10],[
-            new("钟楼漏了一缕红","红魔馆的钟声响了。雾沿着钟楼的砖缝溜出来，还没走远就露出一对小翅膀。",Look,Hum),
-            new("红云压过塔尖","屋檐和月亮都染上了红色。几只蝙蝠逆着雾飞，像是在给谁带路。",Hover,Wave),
-            new("跟着小蝙蝠","蝙蝠绕了三圈，停在钟面上。雾的源头藏在分针背面。",Think,Look),
-            new("把清晨拨回来","钟面上的红雾被封进符纸，钟楼又敲了一下。天亮了。",Special,Wave)]),
-        new("spring","春雪异变",19,18,[19,18,11,14,0,1,8,21],[
-            new("樱树结霜","一片不肯融的雪花停在枝头。花苞缩回去了。",Look,Shiver),
-            new("白玉楼的迟春","积雪一层层覆上花枝，冰里却有一粒粉红的光。",Shiver,Think),
-            new("数一数花瓣","每颗冰晶都少了一个角。把缺口拼起来，正好是一朵樱花。",Treasure,Shock),
-            new("这一刀，春分","冰壳裂开，春度沿树枝一路跑到梢头。雪落下来的时候已经成了花。",Skill,Hum)]),
-        new("night","永夜异变",29,1,[29,1,0,27,28,30,21,8],[
-            new("月亮慢了一拍","檐角下的星星眨了两次眼，月亮还在原来的位置。",Look,Think),
-            new("三更又三更","夜露落完了，月亮依然没有西沉。窗下打盹的人又做了一轮梦。",Yawn,Stretch),
-            new("找回缺掉的一角","一片弯弯的月光卡在屋檐上。细看才发现，天上的月轮也缺了同样的一角。",Think,Treasure),
-            new("替夜空补一笔","那一小片光回到了月轮上。星星熄了几盏，檐下终于有了晨色。",Flourish,Wave)]),
-        new("frog","青蛙异变",43,41,[43,41,4,3,39,42],[
-            new("荷塘响了一声","荷叶底下多了一双眼睛。刚数到一，旁边又冒出来一双。",Look,Hum),
-            new("一池子指挥家","青蛙越聚越多，谁也不肯唱第二声部，连浮萍都跟着一起抖。",Shock,Hover),
-            new("领唱藏在哪儿","一只小青蛙跳上荷叶。它向左一歪头，整座池塘都安静了。",Look,Trick),
-            new("散场也得排队","领唱一挥前爪，大家排队跳回水里。荷叶上只剩一串水珠。",Wave,Hum)])
-    ];
-}
-
-sealed record IncidentProgress(string Key,int Phase,double Elapsed,bool Acted,int[]? Witnesses=null)
+sealed record IncidentProgress(string Key,int Phase,double Elapsed,bool Acted,int[]? Witnesses=null,bool Joint=false)
 {
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool Valid=>Phase is >=0 and <4 && double.IsFinite(Elapsed) && Elapsed>=0 &&
-        IncidentSpec.All.Any(e=>e.Key==Key && (Witnesses==null || Witnesses.Length<=2 && Witnesses.All(e.Cast.Contains)));
+    public bool Valid
+    {
+        get
+        {
+            if(Phase is <0 or >3 || !double.IsFinite(Elapsed) || Elapsed<0)return false;
+            var story=IncidentSpec.All.FirstOrDefault(e=>e.Key==Key);
+            if(story==null || Elapsed>Disturbance.Length(story,Phase)+5)return false;
+            var ids=Witnesses??[];
+            if(ids.Length>2 || ids.Distinct().Count()!=ids.Length || ids.Any(i=>!story.Cast.Contains(i)))return false;
+            return !story.Relay || ids.All(story.Team(Phase).Includes) && Acted==(ids.Length==2) && (!Joint || Acted);
+        }
+    }
 }
 
-// Long incidents reserve no cast slots. The scenery outlives its witnesses.
-// In a rehearsal the same four scenes are condensed into four short exchanges.
 sealed class Disturbance(IncidentSpec story,bool staged,IncidentProgress? resume=null) : IDisposable
 {
     public readonly IncidentSpec Story=story;
@@ -44,22 +23,38 @@ sealed class Disturbance(IncidentSpec story,bool staged,IncidentProgress? resume
     public double Elapsed=resume?.Elapsed??0;
     public bool Acted=resume?.Acted??false;
     public int[] Witnesses=resume?.Witnesses??[];
+    public bool Joint=resume?.Joint??false;
     public bool Paused;
-    public double SceneAge, SearchAt;
+    public double SceneAge, SearchAt, Waiting;
     public Exchange? Scene;
     public readonly TaleWindow Scenery=new();
-    public double Duration=>Staged?4.2:Phase switch{0=>150,1=>360,2=>300,_=>6};
-    public IncidentProgress Progress=>new(Story.Key,Phase,Elapsed,Acted,Witnesses);
+    public static double Length(IncidentSpec spec,int phase)=>spec.Relay?
+        phase switch{0=>150,1=>270,2=>300,_=>96}:phase switch{0=>150,1=>360,2=>300,_=>6};
+    public double Duration=>Staged?4.2:Length(Story,Phase);
+    public Investigators Team=>Story.Team(Phase);
+    public bool Needed(int id)=>!Acted && Team.Includes(id) && !Witnesses.Contains(id);
+    public IncidentProgress Progress=>new(Story.Key,Phase,Elapsed,Acted,Witnesses,Joint);
     public static int Frame(int phase,double elapsed,double length)
     {
         if(phase==3)return Math.Clamp((int)(elapsed*8/length),0,7);
         return (int)(elapsed*(length<10?4:1.6))%8;
     }
+    public (int Phase,int Frame) Picture()
+    {
+        if(!Staged && Story.Relay && Phase==3)
+        {
+            // While the last two visitors assemble, loop the investigation
+            // backdrop. Only the six-second coda plays the resolution frames.
+            double coda=Elapsed-(Duration-6);
+            return coda<0?(2,Frame(2,Elapsed,300)):(3,Frame(3,coda,6));
+        }
+        return (Phase,Frame(Phase,Elapsed,Duration));
+    }
     public void StopAct()
     {
-        Scene?.Dispose(); Scene=null;
+        Scene?.Dispose();Scene=null;
     }
-    public void Hide(){Scenery.Hide(); Scene?.Hide();}
+    public void Hide(){Scenery.Hide();Scene?.Hide();}
     public void Dispose(){StopAct();Scenery.Dispose();}
 }
 
@@ -87,7 +82,7 @@ sealed partial class Colony
         }
         else
         {
-            if(finished)gazette.LastIncident=run.Story.Key;
+            if(finished)gazette.Resolved(run.Story);
             gazette.Incident=null;
             gazette.UntilIncident=traceRng.Next(21600,43201);
             SaveIncident();
@@ -104,17 +99,37 @@ sealed partial class Colony
     {
         incident=new(spec,demoMode);
         if(!demoMode){SaveIncident();return;}
-        fixedCast=limit==1?[spec.Solver]:[spec.Source,spec.Solver];
+        fixedCast=spec.OnStage(0,limit);
         foreach(var p in Active.Where(p=>fixedCast.Contains(p.Id)))
         {
             p.Spawn(cache,Spot(p.Id,fixedCast));p.Remaining=60;
         }
     }
+
     string IncidentStatus()
     {
         if(incident==null)return incidents?"异变 · 平静":"异变 · 自动关闭";
         var d=incident;var part=d.Story.Parts[d.Phase];
-        return $"{d.Story.Name} · {d.Phase+1}/4 {part.Name}"+(d.Staged?" · 试映":d.Paused?" · 暂停":$" · 余 {Math.Max(0,Math.Ceiling(d.Duration-d.Elapsed))} 秒");
+        string state=d.Staged?"试映":d.Paused?"暂停":$"余 {Math.Max(0,Math.Ceiling(d.Duration-d.Elapsed))} 秒";
+        string team=d.Story.Relay?"　"+(d.Staged && limit==1?People(d.Team.Lead):d.Team.Names):"";
+        return $"{d.Story.Name} · {d.Phase+1}/4 {part.Name} · {state}"+team;
+    }
+    string IncidentLog()
+    {
+        List<string> text=[IncidentStatus()];
+        if(incident is { } d)
+        {
+            if(d.Witnesses.Length>0)text.Add("本幕已查验　"+string.Join("、",d.Witnesses.Select(People)));
+            if(d.Scene is { } scene)text.Add("正在查验　"+People(scene.Lead.Id)+(scene.Friend==null?"":"、"+People(scene.Friend.Id)));
+        }
+        foreach(var issue in gazette.Issues.Where(n=>n.Category=="异变").Take(12))
+        {
+            var spec=IncidentSpec.All.FirstOrDefault(s=>TaleCels.Clue(s.Key)==issue.Item);
+            string team=issue.Cast.Length==0?"环境记录":string.Join(issue.Separate?" → ":" × ",issue.Cast.Select(People));
+            text.Add($"{issue.At:MM-dd HH:mm}　{spec?.Name} · {issue.Headline}　{team}\n{issue.Detail}");
+        }
+        if(text.Count==1)text.Add("暂无长篇调查记录。试映见 news，不写入调查手记。");
+        return string.Join("\n",text);
     }
     string IncidentCommand(string[] tokens)
     {
@@ -125,34 +140,135 @@ sealed partial class Colony
             if(arg!="on")EndIncident();
             return IncidentStatus();
         }
+        if(arg=="log")return IncidentLog();
         if(arg=="next")
         {
-            if(incident==null || DirectingIncident)return "用 incident start frog 开始长篇，next 只用于长篇";
-            incident.StopAct();incident.Elapsed=incident.Duration;return "进入下一阶段";
+            if(incident==null || DirectingIncident)return "用 incident start harbor 开始长篇，next 只用于长篇";
+            incident.StopAct();incident.Elapsed=incident.Duration;
+            return "下一次运行时进入下一阶段";
         }
-        if(arg is "" or "list")return IncidentStatus()+"\nincident demo 试映 / start 长篇 / next 推进 / stop 停止 / off / on\n"+
-            string.Join("\n",IncidentSpec.All.Select(t=>$"{t.Key} · {t.Name}　{string.Join(" → ",t.Parts.Select(p=>p.Name))}"));
+        var name=tokens.ElementAtOrDefault(2)??"";
+        if(arg is "" or "list")
+        {
+            if(name is not ("" or "cross"))
+            {
+                var found=IncidentSpec.Find(name);
+                if(found==null)return "未找到异变，输入 incident list 查看目录";
+                return found.Name+" · incident demo "+found.Key+"\n"+string.Join("\n",found.Parts.Select((p,i)=>
+                    $"{i+1}　{p.Name}　{found.Team(i).Names}"));
+            }
+            var list=name=="cross"?IncidentSpec.Cross:IncidentSpec.All;
+            return IncidentStatus()+"\nincident demo cross 随机接力 / list 角色名 分工 / start 长篇 / next 推进 / log 手记 / stop / off / on\n"+
+                string.Join("\n",list.Select(s=>$"{s.Key} · {s.Name}　{People(s.Source)} → {People(s.Solver)}"));
+        }
         bool quick=arg!="start";
-        var key=arg is "start" or "demo"?tokens.ElementAtOrDefault(2)??"mist":arg;
-        var spec=IncidentSpec.All.FirstOrDefault(i=>i.Key==key || i.Name==key);
-        if(spec==null)return "可选 mist / spring / night / frog";
+        var key=arg is "start" or "demo"?name.Length==0?"mist":name:arg;
+        var spec=key=="cross"?IncidentSpec.Cross[traceRng.Next(IncidentSpec.Cross.Length)]:IncidentSpec.Find(key);
+        if(spec==null)return "输入 incident list 查看目录，也可直接用 incident demo 角色名";
         if(!timer.Enabled || pets.Any(p=>p.Held))return "请先 show 恢复桌面并松开角色";
         if(incident is {Staged:false})return "当前长篇仍在进行，可用 incident stop 结束后再点播";
-        if(!quick && climate.Quiet)return "夜间勿扰时仅开放 incident demo "+key;
+        if(!quick && climate.Quiet)return "夜间勿扰时仅开放 incident demo "+spec.Key;
         Automatic();ClearSite();
         bool removed=!quick && dropped!=null;
         if(removed)RemoveItem();
         StartIncident(spec,quick);
-        return IncidentStatus()+(quick?" · 四幕结束后恢复随机":" · 约 14 分钟")+(removed?" · 已收起地上的遗失物":"");
+        return IncidentStatus()+(quick?" · 四幕结束后恢复随机":spec.Relay?" · 约 12～14 分钟":" · 约 14 分钟")+
+            (removed?" · 已收起地上的遗失物":"");
     }
 
-    int IncidentGuest()
+    int IncidentGuest(out Point? spot)
     {
-        if(incident is not {Staged:false,Paused:false} d || climate.Quiet || traceRng.Next(100)>=48)return -1;
-        var pool=d.Story.Cast.Where(i=>i!=previous && pets.All(p=>p.Id!=i)).ToArray();
-        int preferred=d.Phase<2?d.Story.Source:d.Story.Solver;
-        if(pool.Contains(preferred) && traceRng.Next(2)==0)return preferred;
+        spot=null;
+        if(incident is not {Staged:false,Paused:false} d || climate.Quiet)return -1;
+        bool Absent(int id)=>id!=previous && pets.All(p=>p.Id!=id);
+        if(d.Story.Relay)
+        {
+            if(d.Acted || d.Phase==3 && d.Duration-d.Elapsed<10 || traceRng.Next(100)>=68)return -1;
+            var candidates=d.Team.Both.Where(i=>d.Needed(i) && Absent(i)).ToArray();
+            if(candidates.Length==0)return -1;
+            int chosen=candidates[0];
+            var host=pets.FirstOrDefault(p=>d.Needed(p.Id) && p.Idle && p.Remaining>7 &&
+                p.ScreenArea==Screen.PrimaryScreen!.WorkingArea);
+            if(host!=null)spot=Nearby(Feet(host),host.ScreenArea,120);
+            return chosen;
+        }
+        if(traceRng.Next(100)>=48)return -1;
+        var pool=d.Story.Cast.Where(Absent).ToArray();
+        if(pool.Contains(d.Team.Lead) && traceRng.Next(2)==0)return d.Team.Lead;
         return pool.Length==0?-1:pool[traceRng.Next(pool.Length)];
+    }
+
+    void LookForInvestigators(Disturbance d)
+    {
+        if(d.Acted || d.Scene!=null || now<d.SearchAt || d.Elapsed>=d.Duration-.1)return;
+        // Keep the last six seconds free for the resolution animation.
+        if(!d.Staged && d.Story.Relay && d.Phase==3 && d.Duration-d.Elapsed<10)return;
+        d.SearchAt=now+2;
+        if(!d.Staged && (now<nextShow || pets.Any(p=>p.F.Busy || p.Held)))return;
+        var team=d.Team;
+        var eligible=pets.Where(p=>p.Idle && p.Remaining>5 && p.ScreenArea==Screen.PrimaryScreen!.WorkingArea &&
+            (d.Story.Relay?d.Needed(p.Id):d.Story.Cast.Contains(p.Id))).OrderByDescending(p=>p.Id==team.Lead).ToArray();
+        if(eligible.Length==0)return;
+        var lead=eligible[0];
+        var partner=eligible.Skip(1).FirstOrDefault(p=>Math.Abs(p.B.X-lead.B.X) is >=84 and <=158 &&
+            Math.Abs(p.B.Y-lead.B.Y)<=38);
+        if(d.Staged && fixedCast!.Length>1 && partner==null)return;
+        if(!d.Staged && d.Story.Relay && partner==null && limit>1 && d.Witnesses.Length==0 &&
+            d.Elapsed<14 && lead.Remaining>9)return;
+        var part=d.Story.Parts[d.Phase];
+        bool substitute=d.Story.Relay && lead.Id==team.Partner;
+        d.Scene=new(lead,partner,substitute?part.Partner:part.First,substitute?part.Reply:part.Last,
+            TaleCels.Clue(d.Story.Key),true,part:d.Story.Relay?part:null);
+        d.SceneAge=0;
+    }
+
+    void FinishInquiry(Disturbance d,Exchange action)
+    {
+        // Keep individual observations across visits. Only a simultaneous
+        // exchange counts as a meeting for the familiar-face preference.
+        d.Joint=action.Friend!=null;
+        d.Witnesses=action.Friend is { } mate?[action.Lead.Id,mate.Id]:[..d.Witnesses,action.Lead.Id];
+        d.Acted=d.Staged || !d.Story.Relay || d.Witnesses.Length>=2;
+        d.StopAct();nextShow=now+16;
+        if(!d.Staged)
+        {
+            if(d.Story.Relay && d.Phase==3 && d.Acted)d.Elapsed=Math.Max(d.Elapsed,d.Duration-6);
+            SaveIncident();
+        }
+    }
+
+    void NextIncidentPart(Disturbance d)
+    {
+        int phase=d.Phase;
+        var part=d.Story.Parts[phase];
+        int[] ids=d.Witnesses;
+        string text=part.Text;
+        bool separate=d.Story.Relay && ids.Length>1 && !d.Joint;
+        if(d.Story.Relay && !d.Joint)
+        {
+            string note=ids.Length switch{
+                0=>"",
+                1=>People(ids[0])+"独自查验了现场。",
+                _=>People(ids[0])+"留下记录，"+People(ids[1])+"接手复查。"
+            };
+            text=note+part.Brief;
+        }
+        if(phase==3)EndIncident(true);
+        else
+        {
+            d.Phase++;
+            d.Elapsed=d.SceneAge=d.SearchAt=d.Waiting=0;
+            d.Acted=d.Joint=false;d.Witnesses=[];
+            if(!d.Staged)gazette.Incident=d.Progress;
+            else if(d.Story.Relay)
+            {
+                // The outgoing cast keeps its places until the exit cels
+                // finish. A returning partner stays exactly where she was.
+                fixedCast=d.Story.OnStage(d.Phase,limit);
+                arrival=now+1.3;
+            }
+        }
+        gazette.Record(new(localTime,d.Staged?"试映":"异变",part.Name,text,ids,TaleCels.Clue(d.Story.Key),separate));
     }
 
     bool AdvanceIncident(double dt)
@@ -163,8 +279,7 @@ sealed partial class Colony
             gazette.UntilIncident=Math.Max(0,gazette.UntilIncident-dt);
             if(now>=nextJournalSave)SaveIncident();
             if(gazette.UntilIncident>0 || OtherVisit || dropped!=null || pets.Any(p=>p.Held))return false;
-            var pool=IncidentSpec.All.Where(t=>t.Key!=gazette.LastIncident).ToArray();
-            StartIncident(pool[traceRng.Next(pool.Length)],false);
+            StartIncident(gazette.DrawIncident(traceRng),false);
         }
         var d=incident!;
         if(!d.Staged)
@@ -173,51 +288,28 @@ sealed partial class Colony
             if(d.Paused){d.StopAct();d.Hide();return false;}
             if(now>=nextJournalSave)SaveIncident();
         }
-        else if(d.Scene==null && (pets.Count!=fixedCast!.Length ||
-            !fixedCast.All(k=>pets.Any(p=>p.Id==k && p.Idle && p.F.Age>=.25))))return true;
-
-        var s=d.Story;
-        var part=s.Parts[d.Phase];
         if(d.Scene!=null && !d.Scene.Intact)
         {
             if(d.Staged){EndIncident();return true;}
             d.StopAct();d.SearchAt=now+4;
         }
-        if(!d.Acted && d.Scene==null && now>=d.SearchAt && d.Elapsed<d.Duration-.1)
+        if(d.Staged && !d.Acted && d.Scene==null)
         {
-            d.SearchAt=now+2;
-            int id=d.Phase<2?s.Source:s.Solver;
-            var eligible=pets.Where(p=>p.Idle && p.Remaining>5 && p.ScreenArea==Screen.PrimaryScreen!.WorkingArea &&
-                (d.Staged || s.Cast.Contains(p.Id))).OrderByDescending(p=>p.Id==id).ToArray();
-            if(eligible.Length>0 && (d.Staged || now>=nextShow && pets.All(p=>!p.F.Busy)))
-            {
-                var lead=eligible[0];
-                var partner=eligible.Skip(1).FirstOrDefault(p=>Math.Abs(p.B.X-lead.B.X) is >=84 and <=158 && Math.Abs(p.B.Y-lead.B.Y)<=32);
-                d.Scene=new(lead,partner,part.First,part.Last,TaleCels.Clue(s.Key),true);
-                d.SceneAge=0;
-            }
+            d.Waiting+=dt;
+            if(d.Waiting>16 || fixedCast==null){EndIncident();return true;}
+            if(pets.Count!=fixedCast.Length || !fixedCast.All(k=>pets.Any(p=>p.Id==k && p.Idle && p.F.Age>=.25)))
+                return true;
         }
+        LookForInvestigators(d);
+        if(d.Staged && !d.Acted && d.Scene==null)return true;
         if(d.Scene is { } action)
         {
             int beat=(int)(d.SceneAge*10+1e-7);
-            if(beat>=Exchange.Beats)
-            {
-                d.Witnesses=action.Friend==null?[action.Lead.Id]:[action.Lead.Id,action.Friend.Id];
-                d.Acted=true;d.StopAct();nextShow=now+16;
-            }
-            else {action.Step(beat); d.SceneAge+=dt;}
+            if(beat>=Exchange.Beats)FinishInquiry(d,action);
+            else {action.Step(beat);d.SceneAge+=dt;}
         }
         d.Elapsed+=dt;
-        if(d.Elapsed>=d.Duration && d.Scene==null)
-        {
-            int stage=d.Phase;
-            int[] ids=d.Staged?fixedCast!.ToArray():d.Witnesses;
-            d.Witnesses=[];
-            d.Phase++;d.Elapsed=d.SceneAge=0;d.Acted=false;d.SearchAt=0;
-            if(stage==3)EndIncident(true);
-            else if(!d.Staged)gazette.Incident=d.Progress;
-            gazette.Record(new(localTime,d.Staged?"试映":"异变",part.Name,part.Text,ids,TaleCels.Clue(s.Key)));
-        }
+        if(d.Elapsed>=d.Duration && d.Scene==null)NextIncidentPart(d);
         return d.Staged || d.Scene!=null;
     }
     void PresentIncident()
@@ -228,8 +320,8 @@ sealed partial class Colony
         var center=d.Staged?new Point(a.Left+a.Width/2,a.Top+a.Height*2/3-82):
             new Point(a.Right-152,a.Bottom-92);
         bool newlyVisible=!d.Scenery.Visible;
-        d.Scenery.Present(TaleCels.Field(d.Story.Key,d.Phase),
-            Disturbance.Frame(d.Phase,d.Elapsed,d.Duration),center,new(144,84));
+        var page=d.Picture();
+        d.Scenery.Present(TaleCels.Field(d.Story.Key,page.Phase),page.Frame,center,new(144,84));
         if(newlyVisible)foreach(var p in pets)if(p.Visible && !p.Leaving)p.BringToFront();
         d.Scene?.Present();
     }

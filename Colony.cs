@@ -72,7 +72,7 @@ sealed partial class Colony : ApplicationContext
         if (work is {Directed:true} job)
             return Snap(new(a.Left+a.Width/2+(id==job.Story.Lead?-54:54),a.Top+a.Height*2/3));
         if (incident is {Staged:true} run)
-            return Snap(new(a.Left+a.Width/2+(limit==1?0:id==run.Story.Source?-76:76),a.Top+a.Height*2/3));
+            return Snap(new(a.Left+a.Width/2+(limit==1?0:id==run.Story.Left(run.Phase)?-76:76),a.Top+a.Height*2/3));
         if (demo!=null)return demo.Mark(id);
         if (wish!=null && group!=null)
         {
@@ -117,7 +117,7 @@ sealed partial class Colony : ApplicationContext
         p.F.ChooseAction = () =>
         {
             if(incident is {Paused:false} effect && effect.Story.Cast.Contains(id) && traceRng.Next(100)<45)
-                return effect.Story.Key switch { "spring"=>Pose.Snow,"night"=>Pose.Yawn,"frog"=>Pose.Hum,_=>Pose.Breeze };
+                return effect.Story.Reaction;
             var pose = climate.PickAction(id, rng);
             if (pose is Pose.Rain or Pose.Snow or Pose.Breeze or Pose.Sun) return pose;
             if (now < nextShow) return climate.Reaction ?? Pose.Think;
@@ -179,7 +179,7 @@ sealed partial class Colony : ApplicationContext
         if (LedgeBusy || work!=null || IncidentBusy || stories.Playing || visit!=null || finding!=null || wonder!=null || pets.Count >= limit || pets.Count >= target && invited < 0 || now < arrival) return;
         int next = invited;
         Point? nearby=null;
-        if(next<0)next=IncidentGuest();
+        if(next<0)next=IncidentGuest(out nearby);
         if(next<0)next=TraceGuest(out nearby);
         if(next<0)next=ErrandGuest(out nearby);
         if(next<0 && incident==null)next=GatherNext(out nearby);

@@ -77,7 +77,8 @@ sealed partial class Colony
             case "help": case "帮助": return """
                 memory demo 文  按搭档试映    memory demo cross  跨作抽签    memory list  故事簿
                 memory step shrine  续一幕    memory list 橙  角色查篇
-                incident demo mist  红雾    incident start frog  长篇    incident  四种异变
+                incident demo cross  六人接力    incident demo 橙  按角色试映    incident list  异变簿
+                incident start harbor  长篇    incident next  推进    incident log  调查手记
                 ledge  窗沿目录    ledge 橙  点播    ledge demo pair  双窗抽签    ledge drop  抽走支撑
                 wonder clock / nine / dream  奇闻试映    wonder off / on  自然奇闻开关
                 trace demo book  遗失的魔导书    trace list  物品簿    memory  往事

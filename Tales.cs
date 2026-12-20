@@ -30,9 +30,9 @@ static class Tales
             var path=TaleCels.Relative($"{Roster.Keys[id]}/{pose}",frame);
             return Add(path,()=>File.ReadAllBytes(path));
         }
-        int[] Figure(int id,int x,int face,Pose first,Pose last,int t,bool other=false,int top=72,Errand? script=null)
+        int[] Figure(int id,int x,int face,Pose first,Pose last,int t,bool other=false,int top=72,Errand? script=null,IncidentPart? part=null)
         {
-            (Pose pose,int age)=t<Exchange.Beats?Exchange.Action(first,last,t,other,script):(Pose.Idle,t-Exchange.Beats);
+            (Pose pose,int age)=t<Exchange.Beats?Exchange.Action(first,last,t,other,script,part):(Pose.Idle,t-Exchange.Beats);
             int frame=Animations.CueFrame(pose,.1*age,id);
             return [Actor(id,pose,frame),x-36,top,face<0?1:0];
         }
@@ -62,19 +62,26 @@ static class Tales
             for(int i=0;i<story.Parts.Length;i++)
             {
                 var a=story.Parts[i];
+                var team=story.Team(i);
+                int left=story.Left(i);
+                int right=left==team.Lead?team.Partner:team.Lead;
+                IncidentPart? response=story.Relay?a:null;
                 var frames=new List<List<int[]>>();
                 for(int t=0;t<42;t++)
                 {
                     int bg=Art(TaleCels.Field(story.Key,i),Disturbance.Frame(i,t*.1,4.2));
                     List<int[]> frame=[[bg,48,8,0],
-                        Figure(story.Source,116,1,a.First,a.Last,t,i>=2,86),
-                        Figure(story.Solver,268,-1,a.First,a.Last,t,i<2,86)];
-                    if(t<Exchange.Beats)frame.Add([Art(TaleCels.Clue(story.Key),Exchange.Page(t,true)),144,134+Exchange.Height(t),0]);
+                        Figure(left,116,1,a.First,a.Last,t,left==team.Partner,86,part:response),
+                        Figure(right,268,-1,a.First,a.Last,t,right==team.Partner,86,part:response)];
+                    if(t<Exchange.Beats)frame.Add([Art(TaleCels.Clue(story.Key),Exchange.Page(t,true)),144+(story.Relay?Exchange.Pass(t,152):0),134+Exchange.Height(t),0]);
                     frames.Add(frame);
                 }
-                parts.Add(new{name=a.Name,text=a.Text,frames});
+                parts.Add(new{name=a.Name,text=a.Text,pair=team.Both,frames});
             }
-            entries.Add(new{key=story.Key,cast=Cast(story.Source,story.Solver),tag="异变",group="异变",title=story.Name,command="incident demo "+story.Key,icon=Actor(story.Source),parts});
+            var crew=story.Relay?story.Cast.Select(id=>new{id,icon=Actor(id),name=Roster.Names[id]}).ToArray():null;
+            entries.Add(new{key=story.Key,cast=story.Relay?Cast(story.Cast):Cast(story.Source,story.Solver),
+                tag=story.Relay?"接力":"异变",group="异变",title=story.Name,command="incident demo "+story.Key,
+                icon=Actor(story.Source),crew,parts});
         }
         foreach(var act in LedgeAct.All)
         {

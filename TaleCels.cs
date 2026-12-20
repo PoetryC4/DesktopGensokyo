@@ -87,7 +87,7 @@ sealed class TaleWindow : Glass
 
 // The same small exchange is used for a carried project and an investigation.
 // Neither participant is ever moved to join an automatic encounter.
-sealed class Exchange(Pet lead,Pet? friend,Pose first,Pose last,string key,bool clue=false,Errand? story=null) : IDisposable
+sealed class Exchange(Pet lead,Pet? friend,Pose first,Pose last,string key,bool clue=false,Errand? story=null,IncidentPart? part=null) : IDisposable
 {
     public readonly Pet Lead=lead;
     public readonly Pet? Friend=friend;
@@ -100,8 +100,13 @@ sealed class Exchange(Pet lead,Pet? friend,Pose first,Pose last,string key,bool 
     bool Live(Pet p)=>!p.IsDisposed && p.Free && p.ScreenArea==area && (beat<0 || p.F.OnStage);
     static int Grid(double n)=>LostScore.Grid(n);
 
-    public static (Pose pose,int age) Action(Pose first,Pose last,int t,bool other,Errand? story=null)
+    public static (Pose pose,int age) Action(Pose first,Pose last,int t,bool other,Errand? story=null,IncidentPart? part=null)
     {
+        if(other && part!=null)
+        {
+            return t switch {<4=>(Pose.Think,t),<8=>(Pose.Look,t-4),<23=>(part.Partner,t-8),
+                <34=>(part.Reply,t-23),_=>(Pose.Idle,t-34)};
+        }
         if(other && story!=null)
         {
             var reply=story.Response;
@@ -130,7 +135,7 @@ sealed class Exchange(Pet lead,Pet? friend,Pose first,Pose last,string key,bool 
         int face=Friend==null?(Lead.B.X>area.Left+area.Width/2?-1:1):Math.Sign(Friend.B.X-Lead.B.X);
         void Hold(Pet p,int dir,bool other)
         {
-            var a=Action(first,last,beat,other,story);
+            var a=Action(first,last,beat,other,story,part);
             p.F.PlayCue(new(Grid(p.B.X),Grid(p.B.Y),dir,a.pose,a.age));
         }
         Hold(Lead,face,false);
@@ -140,7 +145,7 @@ sealed class Exchange(Pet lead,Pet? friend,Pose first,Pose last,string key,bool 
     {
         if(beat<0 || !Lead.Visible)return;
         int x=Friend==null?Grid(Lead.B.X)+Lead.B.Direction*46:Grid((Lead.B.X+Friend.B.X)/2);
-        if(story!=null && Friend!=null)x+=Pass(beat,Friend.B.X-Lead.B.X);
+        if((story!=null || part!=null) && Friend!=null)x+=Pass(beat,Friend.B.X-Lead.B.X);
         int y=Friend==null?Grid(Lead.B.Y):Grid((Lead.B.Y+Friend.B.Y)/2);
         layer.Present(key,Page(beat,clue),new(x,y+Height(beat)),clue?new(48,40):new(56,64));
     }

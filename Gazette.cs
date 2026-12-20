@@ -12,11 +12,28 @@ sealed record Keepsake(DateTime At, string Key, int Owner, int Finder)
 sealed class Gazette
 {
     sealed record Archive(Bulletin[] Issues, Keepsake[] Memories, Chapter[]? Chapters=null,
-        double? UntilIncident=null, string? LastIncident=null, IncidentProgress? Incident=null);
+        double? UntilIncident=null, string? LastIncident=null, IncidentProgress? Incident=null, string[]? Completed=null);
     readonly List<Chapter> chapters=[];
     public IReadOnlyList<Chapter> Chapters=>chapters;
     public double UntilIncident=Random.Shared.Next(21600,43201);
     public string? LastIncident;
+    readonly HashSet<string> completed=[];
+    // A round is consumed only on resolution, never on a rehearsal or interruption.
+    public IncidentSpec DrawIncident(Random random)
+    {
+        var choices=IncidentSpec.All.Where(s=>!completed.Contains(s.Key) && s.Key!=LastIncident).ToArray();
+        if(choices.Length==0)
+        {
+            completed.Clear();
+            choices=IncidentSpec.All.Where(s=>s.Key!=LastIncident).ToArray();
+        }
+        return choices[random.Next(choices.Length)];
+    }
+    public void Resolved(IncidentSpec story)
+    {
+        LastIncident=story.Key;
+        completed.Add(story.Key);
+    }
     public IncidentProgress? Incident;
     public void Checkpoint()=>Save(false);
     public static string LocalPath => Path.Combine(Environment.GetFolderPath(
@@ -46,6 +63,8 @@ sealed class Gazette
                 ErrandCatalog.All.Any(e=>e.Key==c.Key)).DistinctBy(c=>c.Key));
             if(data.UntilIncident is >=0 and <=43200)UntilIncident=data.UntilIncident.Value;
             LastIncident=data.LastIncident;
+            foreach(var key in data.Completed??[])
+                if(IncidentSpec.All.Any(s=>s.Key==key))completed.Add(key);
             if(data.Incident is { Valid:true })Incident=data.Incident;
         }
         catch(Exception ex) when(ex is JsonException or IOException or InvalidDataException or UnauthorizedAccessException)
@@ -82,7 +101,7 @@ sealed class Gazette
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             string next=path+".tmp";
-            File.WriteAllBytes(next,JsonSerializer.SerializeToUtf8Bytes(new Archive([..issues],[..memories],[..chapters],UntilIncident,LastIncident,Incident)));
+            File.WriteAllBytes(next,JsonSerializer.SerializeToUtf8Bytes(new Archive([..issues],[..memories],[..chapters],UntilIncident,LastIncident,Incident,[..completed])));
             File.Move(next,path,true);
             Warning="";
         }

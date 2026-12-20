@@ -1,7 +1,7 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 
-internal sealed record Bulletin(DateTime At, string Category, string Headline, string Detail, int[] Cast, string? Item = null);
+internal sealed record Bulletin(DateTime At, string Category, string Headline, string Detail, int[] Cast, string? Item = null, bool Separate=false);
 
 // An issue consists only of the events supplied by the colony. Illustrations
 // use the same sprite cache as the actors and never sample the desktop.
@@ -299,7 +299,7 @@ internal sealed class Bunbun : Form
         var ids=news.Cast.Where(id=>id>=0 && id<Roster.Count).Take(6).ToArray();
         Illustration(g,ids,news.Item,news.At.Hour);
         var names=ids.Select(id=>Roster.Names[id]).ToArray();
-        string credit=names.Length==0?"幻想乡观测记":string.Join("　·　",names);
+        string credit=names.Length==0?"幻想乡观测记":string.Join(news.Separate?"　接力　":"　·　",names);
         if(credit.Length<=34)
             Print(g,credit,13,new(30,368,465,27),Sepia,Center);
         else

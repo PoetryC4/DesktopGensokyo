@@ -50,12 +50,12 @@ sealed partial class Colony
         afterWonder=now+5000;
         Run(1);
         CheckLedges(check);
-        check(ErrandCatalog.All.Length==45 && ErrandCatalog.Cross.Length==33 && IncidentSpec.All.Length==4 &&
-            LedgeAct.All.Length==20 && LedgeAct.All.Count(e=>e.Pair)==9,"69 tales");
+        check(ErrandCatalog.All.Length==45 && ErrandCatalog.Cross.Length==33 && IncidentSpec.All.Length==19 &&
+            LedgeAct.All.Length==20 && LedgeAct.All.Count(e=>e.Pair)==9,"84 tales");
         check(ErrandCatalog.All.SelectMany(e=>new[]{e.Lead,e.Friend}).Order().SequenceEqual(Roster.Ids),
             "all 90 guests have an individual story role");
         check(ErrandCatalog.All.Select(e=>e.Key).Concat(IncidentSpec.All.Select(e=>e.Key))
-            .Concat(LedgeAct.All.Select(e=>e.Key)).Distinct().Count()==69,"unique anchors");
+            .Concat(LedgeAct.All.Select(e=>e.Key)).Distinct().Count()==84,"unique anchors");
         foreach(var id in Roster.Ids)
         {
             var story=ErrandCatalog.All.Single(e=>e.Lead==id || e.Friend==id);
@@ -145,14 +145,27 @@ sealed partial class Colony
         {
             for(int i=0;i<4;i++)CheckArt(TaleCels.Field(story.Key,i),8,new(288,168));
             CheckArt(TaleCels.Clue(story.Key),8,new(96,80));
-            Execute("incident demo "+story.Key);Until(()=>incident?.Scene!=null);
-            check(incident!.Scene!.Friend!=null && incident.Scene.Lead.Id==story.Source,"source in first phase "+story.Key);
-            Until(()=>incident is {Phase:2,Scene:not null});
-            check(incident!.Scene!.Lead.Id==story.Solver,"investigation changes hands "+story.Key);
+            Execute("incident demo "+(story.Relay?People(story.Cast[4]):story.Key));
+            for(int stage=0;stage<4;stage++)
+            {
+                Until(()=>incident?.Phase==stage && incident.Scene!=null);
+                var team=story.Team(stage);
+                check(incident!.Scene!.Lead.Id==team.Lead && incident.Scene.Friend?.Id==team.Partner &&
+                    pets.Count==2 && pets.All(p=>p.F.OnStage),"pair "+story.Key+"/"+stage);
+                if(stage==1 && story.Relay)
+                {
+                    Execute("hide");
+                    check(!incident.Scenery.Visible && pets.All(p=>!p.Visible),"hide "+story.Key);
+                    Execute("show");
+                }
+            }
             Until(()=>incident==null);
+            check(gazette.Issues.Take(4).Reverse().Select((issue,i)=>issue.Cast.SequenceEqual(story.Team(i).Both) &&
+                issue.Detail==story.Parts[i].Text && !issue.Separate).All(x=>x),"actual pair credited "+story.Key);
             check(gazette.Issues.Take(4).Select(b=>b.Headline).SequenceEqual(story.Parts.Reverse().Select(p=>p.Name))
                 && gazette.LastIncident==null && fixedCast==null && pets.All(p=>!p.F.OnStage),"four short scenes "+story.Key);
         }
+        CheckRelays(check);
         Execute("limit 1"); Execute("incident demo mist");Until(()=>incident?.Scene!=null);
         check(pets.Count==1 && pets[0].Id==0,"one-person incident");
         PickUp(pets[0]);

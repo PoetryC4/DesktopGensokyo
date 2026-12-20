@@ -1,13 +1,13 @@
 // The scenery and evidence are separate 2x layers. Draw with integer ink
 // on the logical grid: no opacity curves, interpolation or scaled sprites.
-internal static class IncidentArt
+internal static partial class IncidentArt
 {
     internal static Bitmap Paint(string key,int phase,int frame) =>
         new Tile(144,84,phase,frame).Draw(key,false);
     internal static Bitmap Clue(string key,int frame) =>
         new Tile(48,40,2,frame).Draw(key,true);
 
-    sealed class Tile(int width,int height,int phase,int f)
+    sealed partial class Tile(int width,int height,int phase,int f)
     {
         readonly int[,] ink=new int[width,height];
         const int Plum=0x34223f,Violet=0x59406b,Heather=0x967798,Lilac=0xc8abd3,
@@ -51,7 +51,10 @@ internal static class IncidentArt
                     }
                     else Pond();
                     break;
-                default:throw new ArgumentOutOfRangeException(nameof(key));
+                default:
+                    if(!DrawDawn(key,clue) && !DrawDusk(key,clue) && !DrawStars(key,clue))
+                        throw new ArgumentOutOfRangeException(nameof(key));
+                    break;
             }
             if(!clue && End && f<5)
             {

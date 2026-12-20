@@ -1,4 +1,4 @@
-# 桌上幻想乡 0.24.0 · 红魔乡至绀珠传
+# 桌上幻想乡 0.25.0 · 红魔乡至绀珠传
 
 [幻想乡异闻录](Tales.html) · [连续故事、异变与窗沿](JOURNEYS.md) · [拾遗绘卷](LostGallery.html) · [拾遗与重逢](TRACES.md) · [0.21.1 检查记录](QA.md) · [联动剧目与企划核对表](LINKS.md) · [查看更新日志](CHANGELOG.md) · [打开离线预览](Preview.html) · [90 组角色的造型依据与取舍](APPEARANCE.md)
 
@@ -6,14 +6,21 @@
 
 ## 幻想乡异闻录
 
-[芙兰和小伞排练吓人](Tales.html#boo) · [文与探女赶头版](Tales.html#headline) · [橙追蝴蝶](Tales.html#flutter) · [莉莉卡踩琴键](Tales.html#keys) · [全部 69 篇和触发条件](JOURNEYS.md)
+[芙兰和小伞排练吓人](Tales.html#boo) · [文与探女赶头版](Tales.html#headline) · [橙追蝴蝶](Tales.html#flutter) · [莉莉卡踩琴键](Tales.html#keys) · [全部 84 篇和触发条件](JOURNEYS.md)
 
-魔理沙这次只带来一朵蘑菇。等她遇见帕秋莉，才有了盛得下星光的瓶子。这次新增了 33 篇跨作品故事。现在 45 篇三幕故事覆盖全部 90 组角色。所有角色也会记住最近同台的人，结伴短飞时更可能去看熟人。
+**新增 15 起跨作品异变**，与原有四场合计 19 起。每起新异变由六位角色分四幕调查，覆盖全部 90 组角色。打开[第十三拍](Tales.html#ticker)、[枕中猫](Tales.html#pillow)或[夜宵行军](Tales.html#banquet)，点下方头像可以直接跳到这位角色出现的一幕。选「接力」能把新篇单独连播。
+
+比如《枕中猫》里，哆来咪发现枕头长出了猫耳朵。橙和阿燐一路追到屋顶，扯了一下尾巴，隔壁三户人家同时翻了个身。接下来，觉和恋要弄明白那只猫铃为什么没响，秦心则要找出能让大家安心入睡的表情。
+
+此外还有 45 篇三幕故事和 20 种窗沿互动。角色会记住最近同台的人，结伴短飞时更可能去看熟人。
 
 启动后按 **Ctrl + Alt + G**，输入一行命令再回车，按 **Esc** 收起调试台。想先看动作，直接打开 [Tales.html](Tales.html) 即可。
 
 | 想看什么 | 命令 |
 | --- | --- |
+| 随机试映一篇六人接力 | `incident demo cross` |
+| 点名一位调查员，或查看她的分工 | `incident demo 橙`、`incident list 橙` |
+| 在桌角开始长篇、查阅实际来访记录 | `incident start ticker`、`incident log` |
 | 试映三幕，不改进度 | `memory demo mushroom` |
 | 指定任一搭档看故事 | `memory demo 小伞` 或 `memory demo 芙兰` |
 | 抽取一篇跨作品新故事、查看全部新篇 | `memory demo cross`、`memory list cross` |
