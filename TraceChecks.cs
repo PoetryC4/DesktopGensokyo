@@ -4,6 +4,7 @@ sealed partial class Colony
     {
         var log=new List<string>();
         var world=new Colony();
+        world.Execute("memory off");world.Execute("ledge off");world.Execute("incident off");
         try
         {
             world.CheckTraces((ok,name)=>{

@@ -299,7 +299,7 @@ internal sealed class Bunbun : Form
         var ids=news.Cast.Where(id=>id>=0 && id<Roster.Count).Take(6).ToArray();
         Illustration(g,ids,news.Item,news.At.Hour);
         var names=ids.Select(id=>Roster.Names[id]).ToArray();
-        string credit=string.Join("　·　",names);
+        string credit=names.Length==0?"幻想乡观测记":string.Join("　·　",names);
         if(credit.Length<=34)
             Print(g,credit,13,new(30,368,465,27),Sepia,Center);
         else
@@ -392,8 +392,8 @@ internal sealed class Bunbun : Form
         }
         if(prop)
         {
-            using var sprite=ObjectCels.Frame(item!,3);
-            Image(sprite,CenterX(middle)-56,28);
+            using var sprite=TaleCels.ForNews(item!);
+            Image(sprite,CenterX(middle)-sprite.Width/2,100-sprite.Height*3/4);
         }
         g.Restore(state);
         Border(g,Ink,box);

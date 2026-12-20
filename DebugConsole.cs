@@ -66,7 +66,7 @@ sealed class DebugConsole : Form
         HandleCreated += (_, _) => LayoutPanel();
         Shown += (_, _) => LayoutPanel();
         DpiChanged += (_, _) => BeginInvoke((Action)LayoutPanel);
-        Print("博丽神社　trace demo book 试映拾遗　news 读报　help 全部指令", Gold);
+        Print("博丽神社　memory 往事　incident 异变　ledge 窗沿　help 指令", Gold);
         Print("cast    ·    summon 芙兰    ·    act encore    ·    bookclub    ·    breaktime    ·    status\n", Pink);
         FormClosing += (_, e) =>
         {

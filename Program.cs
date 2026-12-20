@@ -7,10 +7,11 @@ static class Program
     static int Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
-        if (args.Contains("--objects")) { ObjectCels.Export(); return 0; }
+        if (args.Contains("--objects")) { ObjectCels.Export(); TaleCels.Export(); return 0; }
+        if (args.Contains("--tales")) { Tales.Export(); return 0; }
         if (args.Contains("--gallery")) { LostGallery.Export(); return 0; }
-        if (args.Contains("--preview")) { Sprites.Preview(); LostGallery.Export(); return 0; }
-        if (args.Contains("--export")) { Sprites.Export(); ObjectCels.Export(); return 0; }
+        if (args.Contains("--preview")) { Sprites.Preview(); LostGallery.Export(); Tales.Export(); return 0; }
+        if (args.Contains("--export")) { Sprites.Export(); ObjectCels.Export(); TaleCels.Export(); return 0; }
         if (args.Contains("--seats")) { Sprites.Export(seatsOnly: true); return 0; }
         if (args.Contains("--links")) { LinkTape.Export(); return 0; }
         if (args.Contains("--places")) { Landmark.Export(); return 0; }
@@ -22,6 +23,7 @@ static class Program
             MessageBox.Show("无法加载角色帧图，请检查 Sprites 文件夹。\n" + e.Message, "桌上幻想乡", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return 1;
         }
+        if (args.Contains("--test-journeys")) return Colony.TestJourneys();
         if (args.Contains("--test-traces")) return Colony.TestTraces();
         if (args.Contains("--test")) return Checks.Run();
         using var mutex = new Mutex(true, "DesktopGensokyo_01", out bool first);

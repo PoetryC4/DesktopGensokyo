@@ -1,8 +1,26 @@
-# 桌上幻想乡 0.22.0 · 红魔乡至绀珠传
+# 桌上幻想乡 0.23.0 · 红魔乡至绀珠传
 
-[拾遗绘卷](LostGallery.html) · [拾遗与重逢](TRACES.md) · [0.21.1 检查记录](QA.md) · [联动剧目与企划核对表](LINKS.md) · [查看更新日志](CHANGELOG.md) · [打开离线预览](Preview.html) · [90 组角色的造型依据与取舍](APPEARANCE.md)
+[幻想乡异闻录](Tales.html) · [连续故事、异变与窗沿](JOURNEYS.md) · [拾遗绘卷](LostGallery.html) · [拾遗与重逢](TRACES.md) · [0.21.1 检查记录](QA.md) · [联动剧目与企划核对表](LINKS.md) · [查看更新日志](CHANGELOG.md) · [打开离线预览](Preview.html) · [90 组角色的造型依据与取舍](APPEARANCE.md)
 
 解压后在 Windows 双击 `release/DesktopGensokyo.exe`，保留旁边的 Sprites 文件夹和运行文件。需要 .NET 10 Desktop Runtime。程序只运行一个实例，升级前请先退出旧版。也可直接打开 `Preview.html` 离线选角，放大、暂停、逐拍查看。预览页的运动距离按比例示意，实际来访节奏以桌面程序为准。
+
+## 幻想乡异闻录
+
+[魔理沙的蘑菇夜灯](Tales.html#mushroom) · [青蛙合唱团](Tales.html#frog) · [荷取的折叠桥](Tales.html#bridge) · [全部 20 篇和触发条件](JOURNEYS.md)
+
+魔理沙这次只带来一朵蘑菇。等她遇见帕秋莉，才有了盛得下星光的瓶子。十二件小事都分成三次来访完成。所有角色也会记住最近同台的人，结伴短飞时更可能去看熟人。
+
+启动后按 **Ctrl + Alt + G**，输入一行命令再回车，按 **Esc** 收起调试台。想先看动作，直接打开 [Tales.html](Tales.html) 即可。
+
+| 想看什么 | 命令 |
+| --- | --- |
+| 试映三幕，不改进度 | `memory demo mushroom` |
+| 只演下一幕并保存 | `memory step shrine` |
+| 翻看某人的往事 | `memory 灵梦` |
+| 速览四幕异变 | `incident demo frog` |
+| 在主屏桌角开始约 14 分钟的红雾异变 | `incident start mist`，用 `incident next` 推进 |
+| 小町钓鱼、爱丽丝荡秋千、紫穿隙间、荷取搭桥 | `ledge fish` / `ledge swing` / `ledge gap` / `ledge bridge` |
+| 模拟抽走窗沿 | `ledge demo swing`，坐稳后输入 `ledge drop` |
 
 ## 拾遗与重逢
 
@@ -449,7 +467,7 @@
 - `StageArt.cs` 提供绘图工具。`GrandScarlet.cs`、`GrandSpring.cs`、`GrandNight.cs`、`GrandFlowers.cs`、`GrandMountain.cs`、`GrandAutumn.cs`、`GrandRiver.cs`、`GrandMoriya.cs`、`GrandLotus.cs`、`GrandHeaven.cs`、`GrandCavern.cs`、`GrandPalace.cs`、`GrandReactor.cs`、`GrandTemple.cs`、`GrandVessel.cs`、`GrandSpell.cs`、`GrandCoda.cs`、`Quartet.cs` 和 `Finale*.cs` 编排专属演出。`Stages.cs` 读取动作目录下的 `fx.json`。画布宽高与脚底锚点均使用物理像素。每拍 `Body` 指定人物帧，`Light` 用十六进制字符 0～F 指定特效帧，文件名仍用十进制 00～15。重复字符表示持帧，`-` 隐藏该层。原始特效以 PNG 缓存在内存中，按需解码，最多保留 128 张解码特效。
 - `Sprites.cs` 记录持帧表，人物图只保留压缩数据和最近使用的 384 张解码帧。`Animations.Sequence` 可为单个角色指定等长的持帧表。橙的闲时在普通睁眼帧中穿插 03～06 号图片，桌面与离线预览使用同一节拍。每个数字代表一张图，默认每拍 100 毫秒。可替换发布目录中的 PNG 后重启，长期修改也请保留在源码目录。重新导出会覆盖 PNG 和特效配置，手绘修改前先备份。
 
-在源码目录用 .NET 10 SDK 执行以下命令。只改来访概率时可跳过导出和预览。仅导出遗留物品和奇闻贴图用 `--objects`，仅重建拾遗绘卷用 `--gallery`。新版 `--preview` 会同时重建两份预览。仅修改联动时可将 `--export` 换为 `--links`，仅修改布景时换为 `--places`，仅修改坐姿时换为 `--seats`。改动场景信息或画面后请重新生成预览并发布。
+在源码目录用 .NET 10 SDK 执行以下命令。只改来访概率时可跳过导出和预览。只重绘物品、奇闻、连续故事和异变贴图用 `--objects`，只重建拾遗绘卷用 `--gallery`，只重建异闻录用 `--tales`。`--preview` 会同时重建三份预览。仅修改联动时可将 `--export` 换为 `--links`，仅修改布景时换为 `--places`，仅修改坐姿时换为 `--seats`。改动场景信息或画面后请重新生成预览并发布。
 
 ~~~powershell
 dotnet build -c Release

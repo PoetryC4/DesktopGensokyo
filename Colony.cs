@@ -48,6 +48,8 @@ sealed partial class Colony : ApplicationContext
     public Colony(string? archivePath=null)
     {
         gazette=new(archivePath);
+        if(gazette.Incident is {Valid:true} saved)
+            incident=new(IncidentSpec.All.Single(i=>i.Key==saved.Key),false,saved);
         gazette.Changed=()=>{ if(paper is {Visible:true})paper.ReadIssue(gazette.Issues); };
         stories.Finished=PublishPlay;
         console = new(Execute);
@@ -66,6 +68,11 @@ sealed partial class Colony : ApplicationContext
     Point Spot(int id, int[]? group)
     {
         var a = Screen.PrimaryScreen!.WorkingArea;
+        if (LedgeEntrance(id) is Point rail)return rail;
+        if (work is {Directed:true} job)
+            return Snap(new(a.Left+a.Width/2+(id==job.Story.Lead?-54:54),a.Top+a.Height*2/3));
+        if (incident is {Staged:true} run)
+            return Snap(new(a.Left+a.Width/2+(limit==1?0:id==run.Story.Source?-76:76),a.Top+a.Height*2/3));
         if (demo!=null)return demo.Mark(id);
         if (wish!=null && group!=null)
         {
@@ -84,6 +91,8 @@ sealed partial class Colony : ApplicationContext
     }
     internal void PickUp(Pet p)
     {
+        if(work?.Scene is { } act && !act.Includes(p) ||
+           ledge!=null && ledge.Actor!=p || incident?.Scene is { } scene && !scene.Includes(p))return;
         // An observer can be dragged without cutting short another pair's scene.
         if ((stories.Playing || visit != null || finding!=null) && !stories.Includes(p)) return;
         Resume();
@@ -91,7 +100,7 @@ sealed partial class Colony : ApplicationContext
     void Add(int id, int[]? group,Point? nearby=null)
     {
         var where = nearby ?? Spot(id, group);
-        if(group==null && nearby==null)where=ScenicArrival(id,where);
+        if(group==null && nearby==null && (incident==null || promised!=null))where=ScenicArrival(id,where);
         var p = new Pet(id) { Remaining = rng.Next(25, 91) };
         p.MouseDown += (_, e) =>
         {
@@ -103,9 +112,12 @@ sealed partial class Colony : ApplicationContext
             return pets.Where(q => q != p && q.Free && q.ScreenArea == screen)
                 .Select(q => q.F).ToArray();
         };
+        p.F.Preference=q=>Familiarity(id,q.Identity);
         p.F.ChooseGesture = previous => climate.PickGesture(id, rng, previous);
         p.F.ChooseAction = () =>
         {
+            if(incident is {Paused:false} effect && effect.Story.Cast.Contains(id) && traceRng.Next(100)<45)
+                return effect.Story.Key switch { "spring"=>Pose.Snow,"night"=>Pose.Yawn,"frog"=>Pose.Hum,_=>Pose.Breeze };
             var pose = climate.PickAction(id, rng);
             if (pose is Pose.Rain or Pose.Snow or Pose.Breeze or Pose.Sun) return pose;
             if (now < nextShow) return climate.Reaction ?? Pose.Think;
@@ -128,6 +140,7 @@ sealed partial class Colony : ApplicationContext
     {
         foreach (var p in pets.Where(p => p.F.Gone).ToArray())
         {
+            worked.Remove(p);
             previous = p.Id;
             pets.Remove(p);
             p.Dispose();
@@ -163,11 +176,13 @@ sealed partial class Colony : ApplicationContext
             arrival = now + (replace ? .1 : rng.Next(2, 6));
             return;
         }
-        if (stories.Playing || visit!=null || finding!=null || wonder!=null || pets.Count >= limit || pets.Count >= target && invited < 0 || now < arrival) return;
+        if (LedgeBusy || work!=null || IncidentBusy || stories.Playing || visit!=null || finding!=null || wonder!=null || pets.Count >= limit || pets.Count >= target && invited < 0 || now < arrival) return;
         int next = invited;
         Point? nearby=null;
+        if(next<0)next=IncidentGuest();
         if(next<0)next=TraceGuest(out nearby);
-        if(next<0)next=GatherNext(out nearby);
+        if(next<0)next=ErrandGuest(out nearby);
+        if(next<0 && incident==null)next=GatherNext(out nearby);
         if (next < 0 && !climate.Quiet && pets.Count >= 2 && rng.Next(4) == 0)
             next = Stories.MissingPartner(pets.Select(p => p.Id), previous);
         if (next < 0) next = climate.Pick(Roster.Ids.Where(k => k != previous && pets.All(p => p.Id != k)), rng, LocalAttraction);
@@ -182,7 +197,7 @@ sealed partial class Colony : ApplicationContext
         if (now >= scanTime)
         {
             cache = Desktop.Scan();
-            bool active = guide.Visible || pets.Any(p => p.B.Ground != null || p.F.State is Pose.Approach or Pose.Fall or Pose.Toss);
+            bool active = LedgeBusy || guide.Visible || pets.Any(p => p.B.Ground != null || p.F.State is Pose.Approach or Pose.Fall or Pose.Toss);
             scanTime = now + (active ? .016 : .35);
         }
         Advance(dt, DateTime.Now);
@@ -210,13 +225,14 @@ sealed partial class Colony : ApplicationContext
         if (preview == null)
         {
             Rotate(dt);
-            if (demo==null && wish==null && weather != climate.Reaction && climate.Reaction is Pose cue && request == null && pets.All(p => !p.F.Busy))
+            if (work==null && !LedgeBusy && incident==null && demo==null && wish==null && weather != climate.Reaction && climate.Reaction is Pose cue && request == null && pets.All(p => !p.F.Busy))
                 pets.FirstOrDefault(p => p.Idle && p.Remaining > 4)?.Perform(cue, fromIdle: true);
             // Guests from the previous cast still occupy their spots for the
             // entire exit. Do not plan a chase around a disappearing bystander.
             bool ready = request != null && pets.Count == request.Length &&
                 request.All(k => pets.Any(p => p.Id == k && p.Idle));
-            if (!UpdateWonder(dt) && !UpdateTraces() && !UpdateVisits(ready) && (ready || request == null))
+            if (!AdvanceIncident(dt) && !UpdateLedges(dt,FreeMoment) && !UpdateErrands(dt,FreeMoment) &&
+                !UpdateWonder(dt) && !UpdateTraces() && !UpdateVisits(ready) && (ready || request == null))
             {
                 bool playing = stories.Playing;
                 stories.Tick(pets, now, dt, limit, climate, now >= nextShow && pets.All(p => !p.F.Busy), request);
@@ -232,6 +248,7 @@ sealed partial class Colony : ApplicationContext
         bool render = clock.Advance(dt);
         if (render)
         {
+            PresentIncident(); PresentLedges(); work?.Scene?.Present();
             stories.Present();
             visit?.Present();
             DisplayItem();
@@ -253,6 +270,10 @@ sealed partial class Colony : ApplicationContext
     }
     protected override void ExitThreadCore()
     {
+        StopLedges(); StopErrand();
+        if(!DirectingIncident && incident!=null)SaveIncident();
+        else if(!DirectingIncident && now>=30)gazette.Checkpoint();
+        incident?.Dispose();
         ClearSite(); stories.Cancel(); CancelVisit();
         StopFinding(); StopWonder(); RemoveItem(); paper?.Dispose();
         timer.Dispose(); shortcut.Dispose(); tray.Dispose(); guide.Dispose(); console.Dispose();

@@ -84,6 +84,8 @@ sealed class Flight(int kind, int? seed = null)
         nextGesture = Age + rng.Next(40, 101) * .1;
     }
     // Queried once per decision, never per frame. A visit has a fixed endpoint even if a friend moves.
+    internal int Identity=>kind;
+    internal Func<Flight,double>? Preference;
     public Func<Flight[]> Company = () => [];
     const int PersonalSpace = 98;
     const int VisitChance = 85;
@@ -361,7 +363,7 @@ sealed class Flight(int kind, int? seed = null)
         var friends = Company();
         if (friends.Length != 0 && rng.Next(100) < VisitChance)
         {
-            foreach (var q in friends.OrderBy(p => double.Hypot(p.B.X - B.X, p.B.Y - B.Y)))
+            foreach (var q in friends.OrderBy(p => double.Hypot(p.B.X - B.X, p.B.Y - B.Y) - (Preference?.Invoke(p) ?? 0)))
             {
                 var (friendX, friendY) = q.MeetingPoint;
                 int facing = friendX >= B.X ? 1 : -1;

@@ -3,6 +3,7 @@ sealed partial class Colony
     IEnumerable<Pet> Active => pets.Where(p => p.Free);
     void Resume()
     {
+        StopLedges(); StopErrand(); PauseIncident();
         EndDemo(); StopFinding(); StopWonder();
         preview = null;
         gathering = null;
@@ -74,6 +75,9 @@ sealed partial class Colony
         switch (tokens.FirstOrDefault())
         {
             case "help": case "帮助": return """
+                memory demo mushroom  三幕试映    memory step shrine  续一幕    memory list  故事簿
+                incident demo mist  红雾    incident start frog  长篇    incident  四种异变
+                ledge fish / swing / gap / bridge  窗沿点播    ledge drop  抽走支撑
                 wonder clock / nine / dream  奇闻试映    wonder off / on  自然奇闻开关
                 trace demo book  遗失的魔导书    trace list  物品簿    memory  往事
                 news  文文。新闻    news text  最近见闻    news clear  清空新闻和记忆
@@ -109,7 +113,9 @@ sealed partial class Colony
                 """;
             case "wonder": case "奇闻": return WonderCommand(arg);
             case "trace": case "拾遗": return TraceCommand(tokens);
-            case "memory": case "记忆": return MemoryStatus();
+            case "memory": case "记忆": return MemoryCommand(tokens);
+            case "incident": case "异变": return IncidentCommand(tokens);
+            case "ledge": case "窗沿": return LedgeCommand(tokens);
             case "news": case "新闻": return NewsCommand(arg);
             case "cross": case "串场":
                 if(arg=="list")return string.Join("\n",Crossroads.Bill.Select(s=>$"{s.Ids.Length}人　{s.Command}　{s.Title}"));
@@ -122,7 +128,7 @@ sealed partial class Colony
                 return string.Join("\n", Roster.Ids.Select(i => $"{Roster.Names[i]}  {Roster.Keys[i]}   {Acts.Name(i, Pose.Special)} · {Acts.Name(i, Pose.Skill)}"));
             case "status":
             case "状态":
-                return $"{clock.Fps} fps · {(timer.Enabled ? "运行" : "隐藏")} · 同屏 {pets.Count}/{limit} · {(fixedCast == null ? "随机来访" : "固定阵容")} {stories.Name}{ChatStatus}\n{climate.Status}\n{PlaceStatus()}\n{TraceStatus()}　新闻 {gazette.Issues.Count} 条{gazette.Warning}\n" +
+                return $"{clock.Fps} fps · {(timer.Enabled ? "运行" : "隐藏")} · 同屏 {pets.Count}/{limit} · {(fixedCast == null ? "随机来访" : "固定阵容")} {stories.Name}{ChatStatus}\n{climate.Status}\n{PlaceStatus()}\n{IncidentStatus()}　{LedgeStatus()}\n{TraceStatus()}　新闻 {gazette.Issues.Count} 条{gazette.Warning}\n" +
                     string.Join("\n", pets.Select(p => $"{Roster.Names[p.Id]}  {(p.Leaving ? p.F.State : preview ?? p.F.DisplayPose)} · {Roster.Title(p.Id, p.Leaving ? p.F.State : preview ?? p.F.DisplayPose)}  ({p.B.X:0}, {p.B.Y:0})" +
                         (fixedCast == null && !p.Leaving ? $"  余 {Math.Max(0, p.Remaining):0} 秒" : "")));
             case "mode":
@@ -190,7 +196,7 @@ sealed partial class Colony
             case "hide":
             case "show":
                 bool visible = tokens[0] == "show";
-                if (!visible) { stories.Cancel(); visit?.Stop(); visit=null; Site?.Window.Hide(); dropped?.Window.Hide(); wonder?.Hide(); paper?.Hide(); }
+                if (!visible) { HideLedges(); work?.Scene?.Hide(); incident?.Hide(); stories.Cancel(); visit?.Stop(); visit=null; Site?.Window.Hide(); dropped?.Window.Hide(); wonder?.Hide(); paper?.Hide(); }
                 guide.Hide(); timer.Enabled = visible; last = watch.Elapsed.TotalSeconds;
                 foreach (var p in pets) p.Visible = visible;
                 if(visible){RefreshSite();DisplayItem();}

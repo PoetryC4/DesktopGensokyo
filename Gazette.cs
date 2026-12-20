@@ -11,7 +11,14 @@ sealed record Keepsake(DateTime At, string Key, int Owner, int Finder)
 
 sealed class Gazette
 {
-    sealed record Archive(Bulletin[] Issues, Keepsake[] Memories);
+    sealed record Archive(Bulletin[] Issues, Keepsake[] Memories, Chapter[]? Chapters=null,
+        double? UntilIncident=null, string? LastIncident=null, IncidentProgress? Incident=null);
+    readonly List<Chapter> chapters=[];
+    public IReadOnlyList<Chapter> Chapters=>chapters;
+    public double UntilIncident=Random.Shared.Next(21600,43201);
+    public string? LastIncident;
+    public IncidentProgress? Incident;
+    public void Checkpoint()=>Save(false);
     public static string LocalPath => Path.Combine(Environment.GetFolderPath(
         Environment.SpecialFolder.LocalApplicationData),"DesktopGensokyo","events-v1.json");
     readonly string? path;
@@ -32,9 +39,14 @@ sealed class Gazette
             var data=JsonSerializer.Deserialize<Archive>(File.ReadAllBytes(file));
             if(data?.Issues==null || data.Memories==null)throw new InvalidDataException();
             issues.AddRange(data.Issues.Where(b=>b is { Category:not null, Headline:not null, Detail:not null,
-                Cast:{Length:>=1 and <=6} } && b.Cast.All(i=>i>=0 && i<Roster.Count) &&
-                (b.Item==null || LostCatalog.All.Any(t=>t.Key==b.Item))).Take(100));
+                Cast:{Length:<=6} } && (b.Cast.Length>0 || b.Category=="异变") && b.Cast.All(i=>i>=0 && i<Roster.Count) &&
+                (b.Item==null || TaleCels.Valid(b.Item))).Take(100));
             memories.AddRange(data.Memories.Where(m=>m?.Reply!=null).Take(16));
+            chapters.AddRange((data.Chapters??[]).Where(c=>c is { Done:>=1 and <=3 } &&
+                ErrandCatalog.All.Any(e=>e.Key==c.Key)).DistinctBy(c=>c.Key));
+            if(data.UntilIncident is >=0 and <=43200)UntilIncident=data.UntilIncident.Value;
+            LastIncident=data.LastIncident;
+            if(data.Incident is { Valid:true })Incident=data.Incident;
         }
         catch(Exception ex) when(ex is JsonException or IOException or InvalidDataException or UnauthorizedAccessException)
         {
@@ -43,8 +55,13 @@ sealed class Gazette
         }
     }
 
-    public void Record(Bulletin note, Keepsake? add=null, Keepsake? consumed=null)
+    public void Record(Bulletin note, Keepsake? add=null, Keepsake? consumed=null, Chapter? chapter=null)
     {
+        if(chapter!=null)
+        {
+            chapters.RemoveAll(c=>c.Key==chapter.Key);
+            chapters.Insert(0,chapter);
+        }
         issues.Insert(0,note);
         if(issues.Count>100)issues.RemoveRange(100,issues.Count-100);
         memories.RemoveAll(m=>note.At-m.At>=TimeSpan.FromDays(3) || m==consumed ||
@@ -55,17 +72,17 @@ sealed class Gazette
     }
     public void Clear()
     {
-        issues.Clear(); memories.Clear(); readOnly=false; Save();
+        issues.Clear(); memories.Clear(); chapters.Clear(); readOnly=false; Save();
     }
-    void Save()
+    void Save(bool notify=true)
     {
-        Changed?.Invoke();
+        if(notify)Changed?.Invoke();
         if(readOnly || path==null)return;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             string next=path+".tmp";
-            File.WriteAllBytes(next,JsonSerializer.SerializeToUtf8Bytes(new Archive([..issues],[..memories])));
+            File.WriteAllBytes(next,JsonSerializer.SerializeToUtf8Bytes(new Archive([..issues],[..memories],[..chapters],UntilIncident,LastIncident,Incident)));
             File.Move(next,path,true);
             Warning="";
         }
@@ -90,8 +107,8 @@ sealed partial class Colony
         if(arg=="clear")
         {
             if(finding?.Owner!=null && demo==null)StopFinding();
-            gazette.Clear();
-            return "已清空新闻和未完成的重逢记录。"+gazette.Warning;
+            StopErrand(); gazette.Clear();
+            return "已清空新闻、重逢记录和连续故事进度。"+gazette.Warning;
         }
         if(arg=="text")
             return gazette.Warning+(gazette.Issues.Count==0?"暂时没有新消息。":

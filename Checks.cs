@@ -198,7 +198,24 @@ static class Checks
                     edge = lines.FirstOrDefault(e => e.Id == id);
                     return edge.Id == id && edge.Right > edge.Left;
                 }), "live DWM edge");
-                Check(Observe(lines => lines.Any(e => e.Id == id && e.Y > edge.Y + 60)), "live move");
+                var fishing=LedgeAct.All.First(a=>a.Key=="fish");
+                var perch=LedgeRoute.Choose(fishing,Screen.PrimaryScreen!.WorkingArea,[edge],
+                    new((edge.Left+edge.Right)/2,edge.Y),[]);
+                Check(perch is {Model:false},"real window fishing perch");
+                using var angler=new Pet(fishing.Id);
+                angler.F.Spawn(perch!.Area);
+                angler.B.X=perch.A.X;angler.B.Y=edge.Y;
+                var fishingScene=new LedgeScene(angler,perch,false);
+                fishingScene.Step(1.4,[edge]);
+                List<Edge> movedLines=[];
+                Check(Observe(lines => {
+                    if(!lines.Any(e => e.Id == id && e.Y > edge.Y + 60))return false;
+                    movedLines=lines;return true;
+                }), "live move");
+                bool lostSupport=!fishingScene.Step(.04,movedLines);
+                fishingScene.Close(lostSupport);
+                Check(lostSupport && angler.F.State==Pose.Look && angler.B.Y==edge.Y &&
+                    fishingScene.Overlay.IsDisposed,"live DWM drop interrupts fishing before gravity");
                 Check(Observe(lines => !lines.Any(e => e.Id == id)) && !p.HasExited, "live minimize");
             }
             finally { p.WaitForExit(4000); }
@@ -257,6 +274,7 @@ static class Checks
                 Check(clip.Beats.All(b => b >= '0' && b < '0'+count) && clip.Beats.Distinct().Count()==count, "exposure " + key);
             }
             var world = new Colony();
+            world.Execute("memory off"); world.Execute("ledge off"); world.Execute("incident off");
             try
             {
                 Check(world.Execute("status").Contains("/6") && world.Execute("limit 7") == "limit 1–6" &&
@@ -433,6 +451,7 @@ static class Checks
                 Check(world.Site==null,"remove scenery on request");
                 ChatChecks(world,Check);
                 world.CheckTraces(Check);
+                world.CheckJourneys(Check);
             }
             finally { world.ExitThread(); }
             return 0;
