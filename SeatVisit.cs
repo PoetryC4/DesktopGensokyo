@@ -13,6 +13,7 @@ internal sealed class SeatVisit
     ChatWindow? art;
     internal Teatime Script { get; }
     internal int Beat => last;
+    internal bool Completed {get; private set;}
     internal bool Captions => captions;
     internal SeatVisit(Teatime script,Pet seated,Pet visitor,double now,bool requested,bool text)
     {
@@ -70,7 +71,7 @@ internal sealed class SeatVisit
             host.B.X=probe.X; host.B.Y=probe.Y; host.B.Ground=edge;
         }
         int beat=(int)((now-start)*10+1e-7);
-        if(beat>=score.Length){ Stop(); return false; }
+        if(beat>=score.Length){ Completed=true; Stop(); return false; }
         if(last!=beat || onEdge)Apply(beat);
         return true;
     }

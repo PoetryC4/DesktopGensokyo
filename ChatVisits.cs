@@ -54,7 +54,13 @@ sealed partial class Colony
     {
         if(visit!=null)
         {
-            if(!visit.Advance(now,cache))visit=null;
+            if(!visit.Advance(now,cache))
+            {
+                var line=visit.Script;
+                if(visit.Completed && visit.Captions)
+                    gazette.Record(new(localTime,"闲话",line.Title,$"{People(line.A)}说「{line.First}」{People(line.B)}答「{line.Reply}」",[line.A,line.B]));
+                visit=null;
+            }
             return true;
         }
         if(ready && requestedChat!=null && request!=null)

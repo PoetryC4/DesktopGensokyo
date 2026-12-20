@@ -1,8 +1,28 @@
-# 桌上幻想乡 0.21.1 · 红魔乡至绀珠传
+# 桌上幻想乡 0.22.0 · 红魔乡至绀珠传
 
-[本次检查记录](QA.md) · [联动剧目与企划核对表](LINKS.md) · [查看更新日志](CHANGELOG.md) · [打开离线预览](Preview.html) · [90 组角色的造型依据与取舍](APPEARANCE.md)
+[拾遗绘卷](LostGallery.html) · [拾遗与重逢](TRACES.md) · [0.21.1 检查记录](QA.md) · [联动剧目与企划核对表](LINKS.md) · [查看更新日志](CHANGELOG.md) · [打开离线预览](Preview.html) · [90 组角色的造型依据与取舍](APPEARANCE.md)
 
 解压后在 Windows 双击 `release/DesktopGensokyo.exe`，保留旁边的 Sprites 文件夹和运行文件。需要 .NET 10 Desktop Runtime。程序只运行一个实例，升级前请先退出旧版。也可直接打开 `Preview.html` 离线选角，放大、暂停、逐拍查看。预览页的运动距离按比例示意，实际来访节奏以桌面程序为准。
+
+## 拾遗与重逢
+
+[去图书馆看借书条](LostGallery.html#book/7) · [妹红接住冰晶](LostGallery.html#ice/30) · [橙遇到斯塔的绊线](LostGallery.html#thread/12/64)
+
+魔理沙离开后，书还在。帕秋莉翻到自己写的「概不外借」，底下多了个「已借」。她会把这件事记上一阵子。下回两个人又凑到一起，也许就该办张借书证了。
+
+**Ctrl + Alt + G** 打开调试台，输入 `trace demo book`，按 Esc 收起调试台。看完输入 `news`，点右栏切换新闻。桌上最多留一件小物品，不占角色名额。所有 90 组角色都有可以发现的东西。物品点播和奇闻试映结束后回到随机模式。
+
+| 指令 | 用途 |
+| --- | --- |
+| `trace` / `trace list` | 查看现场和物品簿 |
+| `trace demo ice 妹红` / `trace demo thread Chen Star` | 点指定来客和物品来源 |
+| `trace clear` / `trace off` / `trace on` | 收起物品、暂停或恢复自动拾遗和重逢 |
+| `memory` | 查看还没有发生后续的往事 |
+| `news` / `news text` / `news clear` | 打开报纸、读最近十二条、清空报道和往事 |
+| `wonder clock` / `wonder nine` / `wonder dream` | 试映咲夜时停、冰晶⑨、梦泡枕头 |
+| `wonder off` / `wonder on` | 关闭或恢复随机奇闻 |
+
+新闻和待重逢记录保存在本机 `%LOCALAPPDATA%\DesktopGensokyo\events-v1.json`。不收集屏幕内容、窗口标题和文件名。每条试映都会标明来源，试映不新增往事。详见[玩法、概率及保存规则](TRACES.md)。
 
 ## 跨作品小剧场
 
@@ -429,7 +449,7 @@
 - `StageArt.cs` 提供绘图工具。`GrandScarlet.cs`、`GrandSpring.cs`、`GrandNight.cs`、`GrandFlowers.cs`、`GrandMountain.cs`、`GrandAutumn.cs`、`GrandRiver.cs`、`GrandMoriya.cs`、`GrandLotus.cs`、`GrandHeaven.cs`、`GrandCavern.cs`、`GrandPalace.cs`、`GrandReactor.cs`、`GrandTemple.cs`、`GrandVessel.cs`、`GrandSpell.cs`、`GrandCoda.cs`、`Quartet.cs` 和 `Finale*.cs` 编排专属演出。`Stages.cs` 读取动作目录下的 `fx.json`。画布宽高与脚底锚点均使用物理像素。每拍 `Body` 指定人物帧，`Light` 用十六进制字符 0～F 指定特效帧，文件名仍用十进制 00～15。重复字符表示持帧，`-` 隐藏该层。原始特效以 PNG 缓存在内存中，按需解码，最多保留 128 张解码特效。
 - `Sprites.cs` 记录持帧表，人物图只保留压缩数据和最近使用的 384 张解码帧。`Animations.Sequence` 可为单个角色指定等长的持帧表。橙的闲时在普通睁眼帧中穿插 03～06 号图片，桌面与离线预览使用同一节拍。每个数字代表一张图，默认每拍 100 毫秒。可替换发布目录中的 PNG 后重启，长期修改也请保留在源码目录。重新导出会覆盖 PNG 和特效配置，手绘修改前先备份。
 
-在源码目录用 .NET 10 SDK 执行以下命令。只改来访概率时可跳过导出和预览。仅修改联动时可将 `--export` 换为 `--links`，仅修改布景时换为 `--places`，仅修改坐姿时换为 `--seats`。改动场景信息或画面后请重新生成预览并发布。
+在源码目录用 .NET 10 SDK 执行以下命令。只改来访概率时可跳过导出和预览。仅导出遗留物品和奇闻贴图用 `--objects`，仅重建拾遗绘卷用 `--gallery`。新版 `--preview` 会同时重建两份预览。仅修改联动时可将 `--export` 换为 `--links`，仅修改布景时换为 `--places`，仅修改坐姿时换为 `--seats`。改动场景信息或画面后请重新生成预览并发布。
 
 ~~~powershell
 dotnet build -c Release

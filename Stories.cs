@@ -157,6 +157,8 @@ sealed class Stories
         }
         return -1;
     }
+    public Action<Chase>? Finished;
+    Chase? active;
     Performance? performance;
     double opening;
     int lastBeat;
@@ -166,13 +168,14 @@ sealed class Stories
     public bool Includes(Pet p) => p.F.OnStage || cast.Any(c => c.actor == p);
     public void Cancel()
     {
-        performance?.Stop(); performance = null;
+        performance?.Stop(); performance = null; active=null;
         cast.Clear(); Name = ""; near.Clear();
     }
     bool Begin(Chase script,Pet[] members, List<Pet> pets, double now)
     {
         performance = Performance.Prepare(script,members, pets);
         if (performance == null) return false;
+        active=script;
         opening = now; lastBeat = 0;
         performance.Apply(0);
         return true;
@@ -290,7 +293,12 @@ sealed class Stories
         if (performance != null)
         {
             int beat = (int)((now - opening) * 10 + 1e-7);
-            if (!performance.Intact || beat >= performance.Length) { Cancel(); return; }
+            if (!performance.Intact) { Cancel(); return; }
+            if (beat >= performance.Length)
+            {
+                if(active!=null)Finished?.Invoke(active);
+                Cancel();return;
+            }
             if (beat != lastBeat) performance.Apply(lastBeat = beat);
             return;
         }

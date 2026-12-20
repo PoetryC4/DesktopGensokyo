@@ -45,8 +45,11 @@ sealed partial class Colony : ApplicationContext
     internal DebugConsole Panel => console;
     internal IReadOnlyList<Pet> Pets => pets;
 
-    public Colony()
+    public Colony(string? archivePath=null)
     {
+        gazette=new(archivePath);
+        gazette.Changed=()=>{ if(paper is {Visible:true})paper.ReadIssue(gazette.Issues); };
+        stories.Finished=PublishPlay;
         console = new(Execute);
         shortcut = new(console.Toggle);
         tray = new NotifyIcon { Text = "桌上幻想乡 · 双击打开调试台", Icon = SystemIcons.Information, Visible = true };
@@ -63,6 +66,12 @@ sealed partial class Colony : ApplicationContext
     Point Spot(int id, int[]? group)
     {
         var a = Screen.PrimaryScreen!.WorkingArea;
+        if (demo!=null)return demo.Mark(id);
+        if (wish!=null && group!=null)
+        {
+            int index=Array.IndexOf(group,id);
+            return Snap(new(a.Left+a.Width/2+(index==1?-110:index==2?110:0),a.Top+a.Height*2/3));
+        }
         if (group != null)
         {
             int index = Array.IndexOf(group, id);
@@ -76,13 +85,13 @@ sealed partial class Colony : ApplicationContext
     internal void PickUp(Pet p)
     {
         // An observer can be dragged without cutting short another pair's scene.
-        if ((stories.Playing || visit != null) && !stories.Includes(p)) return;
+        if ((stories.Playing || visit != null || finding!=null) && !stories.Includes(p)) return;
         Resume();
     }
     void Add(int id, int[]? group,Point? nearby=null)
     {
         var where = nearby ?? Spot(id, group);
-        if(group==null)where=ScenicArrival(id,where);
+        if(group==null && nearby==null)where=ScenicArrival(id,where);
         var p = new Pet(id) { Remaining = rng.Next(25, 91) };
         p.MouseDown += (_, e) =>
         {
@@ -148,14 +157,16 @@ sealed partial class Colony : ApplicationContext
         var oldest = pets.Where(p => p.Free && (replace || !p.F.Busy && !p.F.Seated)).MinBy(p => p.Remaining);
         if (oldest != null && (replace || present >= MinCrowd && oldest.Remaining <= 0 && now >= arrival))
         {
+            if(!replace)TryLeave(oldest);
             oldest.F.Depart();
             target = RollCrowd();
             arrival = now + (replace ? .1 : rng.Next(2, 6));
             return;
         }
-        if (stories.Playing || visit!=null || pets.Count >= limit || pets.Count >= target && invited < 0 || now < arrival) return;
+        if (stories.Playing || visit!=null || finding!=null || wonder!=null || pets.Count >= limit || pets.Count >= target && invited < 0 || now < arrival) return;
         int next = invited;
         Point? nearby=null;
+        if(next<0)next=TraceGuest(out nearby);
         if(next<0)next=GatherNext(out nearby);
         if (next < 0 && !climate.Quiet && pets.Count >= 2 && rng.Next(4) == 0)
             next = Stories.MissingPartner(pets.Select(p => p.Id), previous);
@@ -179,6 +190,19 @@ sealed partial class Colony : ApplicationContext
     }
     internal void Advance(double dt, DateTime local)
     {
+        localTime=local;
+        // Sakuya stops only the simulation. The UI, drag cancellation and
+        // her own 10-beat timeline keep running on the regular timer.
+        if(wonder is {Frozen:true} clockScene)
+        {
+            UpdateWonder(dt);
+            if(clock.Advance(dt) && wonder!=null)
+            {
+                clockScene.Present();
+                clockScene.Actor.UpdatePet(cache,now,0,false,true,null,clock.Fps,true);
+            }
+            return;
+        }
         now += dt;
         Pose? weather = climate.Reaction;
         climate.Tick(local, dt);
@@ -186,13 +210,13 @@ sealed partial class Colony : ApplicationContext
         if (preview == null)
         {
             Rotate(dt);
-            if (weather != climate.Reaction && climate.Reaction is Pose cue && request == null && pets.All(p => !p.F.Busy))
+            if (demo==null && wish==null && weather != climate.Reaction && climate.Reaction is Pose cue && request == null && pets.All(p => !p.F.Busy))
                 pets.FirstOrDefault(p => p.Idle && p.Remaining > 4)?.Perform(cue, fromIdle: true);
             // Guests from the previous cast still occupy their spots for the
             // entire exit. Do not plan a chase around a disappearing bystander.
             bool ready = request != null && pets.Count == request.Length &&
                 request.All(k => pets.Any(p => p.Id == k && p.Idle));
-            if (!UpdateVisits(ready) && (ready || request == null))
+            if (!UpdateWonder(dt) && !UpdateTraces() && !UpdateVisits(ready) && (ready || request == null))
             {
                 bool playing = stories.Playing;
                 stories.Tick(pets, now, dt, limit, climate, now >= nextShow && pets.All(p => !p.F.Busy), request);
@@ -210,6 +234,8 @@ sealed partial class Colony : ApplicationContext
         {
             stories.Present();
             visit?.Present();
+            DisplayItem();
+            wonder?.Present();
         }
         if(render && Site is { } site)
         {
@@ -228,6 +254,7 @@ sealed partial class Colony : ApplicationContext
     protected override void ExitThreadCore()
     {
         ClearSite(); stories.Cancel(); CancelVisit();
+        StopFinding(); StopWonder(); RemoveItem(); paper?.Dispose();
         timer.Dispose(); shortcut.Dispose(); tray.Dispose(); guide.Dispose(); console.Dispose();
         foreach (var p in pets) p.Dispose();
         base.ExitThreadCore();

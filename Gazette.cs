@@ -1,0 +1,113 @@
+using System.Text.Json;
+
+// Only game events live here. Positions, screen contents and window titles
+// never enter the archive. A null path is an isolated, in-memory edition.
+sealed record Keepsake(DateTime At, string Key, int Owner, int Finder)
+{
+    public LostItem? Item => LostCatalog.All.FirstOrDefault(i=>i.Key==Key && i.Owners.Contains(Owner));
+    public LostReply? Reply => Item?.Replies.FirstOrDefault(r=>r.Id==Finder);
+    public bool Active(DateTime now) => now>=At && now-At<TimeSpan.FromDays(3);
+}
+
+sealed class Gazette
+{
+    sealed record Archive(Bulletin[] Issues, Keepsake[] Memories);
+    public static string LocalPath => Path.Combine(Environment.GetFolderPath(
+        Environment.SpecialFolder.LocalApplicationData),"DesktopGensokyo","events-v1.json");
+    readonly string? path;
+    readonly List<Bulletin> issues=[];
+    readonly List<Keepsake> memories=[];
+    public IReadOnlyList<Bulletin> Issues=>issues;
+    public IReadOnlyList<Keepsake> Memories=>memories;
+    public Action? Changed;
+    bool readOnly;
+    public string Warning {get; private set;}="";
+    public Gazette(string? file=null)
+    {
+        path=file;
+        if(file==null || !File.Exists(file))return;
+        try
+        {
+            if(new FileInfo(file).Length>1024*1024)throw new InvalidDataException();
+            var data=JsonSerializer.Deserialize<Archive>(File.ReadAllBytes(file));
+            if(data?.Issues==null || data.Memories==null)throw new InvalidDataException();
+            issues.AddRange(data.Issues.Where(b=>b is { Category:not null, Headline:not null, Detail:not null,
+                Cast:{Length:>=1 and <=6} } && b.Cast.All(i=>i>=0 && i<Roster.Count) &&
+                (b.Item==null || LostCatalog.All.Any(t=>t.Key==b.Item))).Take(100));
+            memories.AddRange(data.Memories.Where(m=>m?.Reply!=null).Take(16));
+        }
+        catch(Exception ex) when(ex is JsonException or IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            readOnly=true;
+            Warning="本地记录无法读取，保留原文件，本次仅在内存中记录。";
+        }
+    }
+
+    public void Record(Bulletin note, Keepsake? add=null, Keepsake? consumed=null)
+    {
+        issues.Insert(0,note);
+        if(issues.Count>100)issues.RemoveRange(100,issues.Count-100);
+        memories.RemoveAll(m=>note.At-m.At>=TimeSpan.FromDays(3) || m==consumed ||
+            add!=null && m.Finder==add.Finder && m.Owner==add.Owner);
+        if(add!=null)memories.Insert(0,add);
+        if(memories.Count>16)memories.RemoveRange(16,memories.Count-16);
+        Save();
+    }
+    public void Clear()
+    {
+        issues.Clear(); memories.Clear(); readOnly=false; Save();
+    }
+    void Save()
+    {
+        Changed?.Invoke();
+        if(readOnly || path==null)return;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            string next=path+".tmp";
+            File.WriteAllBytes(next,JsonSerializer.SerializeToUtf8Bytes(new Archive([..issues],[..memories])));
+            File.Move(next,path,true);
+            Warning="";
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException)
+        {
+            Warning="暂时无法写入本地记录，仍可阅读本次的新闻。";
+        }
+    }
+}
+
+sealed partial class Colony
+{
+    readonly Gazette gazette;
+    Bunbun? paper;
+    DateTime localTime=DateTime.Now;
+    void PublishPlay(Chase show)
+    {
+        gazette.Record(new(localTime,"剧场",show.Title,show.Caption,show.Ids));
+    }
+    string NewsCommand(string arg)
+    {
+        if(arg=="clear")
+        {
+            if(finding?.Owner!=null && demo==null)StopFinding();
+            gazette.Clear();
+            return "已清空新闻和未完成的重逢记录。"+gazette.Warning;
+        }
+        if(arg=="text")
+            return gazette.Warning+(gazette.Issues.Count==0?"暂时没有新消息。":
+                string.Join("\n",gazette.Issues.Take(12).Select(b=>$"{b.At:MM-dd HH:mm} · {b.Headline}　{b.Detail}")));
+        if(arg!="")return "news 阅读　news text 最近消息　news clear 清空新闻和重逢记录";
+        if(paper==null || paper.IsDisposed)paper=new Bunbun();
+        paper.ReadIssue(gazette.Issues);
+        if(!paper.Visible)paper.Show();
+        if(paper.WindowState==FormWindowState.Minimized)paper.WindowState=FormWindowState.Normal;
+        paper.Activate();
+        return $"文文。新闻 · {gazette.Issues.Count} 条见闻。"+gazette.Warning;
+    }
+    string MemoryStatus()
+    {
+        var lines=gazette.Memories.Where(m=>m.Active(localTime))
+            .Select(m=>$"{m.At:MM-dd HH:mm}　{Roster.Names[m.Finder]} 记得 {Roster.Names[m.Owner]} 的{m.Item!.Name}").ToArray();
+        return lines.Length==0?"没有尚待重逢的往事。trace demo book 可试映完整故事，试映不会写入往事。":string.Join("\n",lines);
+    }
+}

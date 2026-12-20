@@ -432,6 +432,7 @@ static class Checks
                 world.Execute("site clear");
                 Check(world.Site==null,"remove scenery on request");
                 ChatChecks(world,Check);
+                world.CheckTraces(Check);
             }
             finally { world.ExitThread(); }
             return 0;
