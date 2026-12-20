@@ -4,6 +4,7 @@ sealed partial class Colony
     {
         var log=new List<string>();
         var world=new Colony();
+        world.DisableVillage();
         world.Execute("memory off");world.Execute("ledge off");world.Execute("incident off");
         try
         {

@@ -296,7 +296,7 @@ internal sealed class Bunbun : Form
         Fill(g,Rule,new(182,146,243,1));
         Print(g,article==0?"头条":$"第 {article+1} 则",13,new(424,132,68,28),Red,RightAlign,true);
         Print(g,news.Headline,26,new(28,165,467,44),Ink,bold:true,face:"SimSun");
-        var ids=news.Cast.Where(id=>id>=0 && id<Roster.Count).Take(6).ToArray();
+        var ids=news.Cast.Where(id=>id>=0 && id<Roster.Count).Take(10).ToArray();
         Illustration(g,ids,news.Item,news.At.Hour);
         var names=ids.Select(id=>Roster.Names[id]).ToArray();
         string credit=names.Length==0?"幻想乡观测记":string.Join(news.Separate?"　接力　":"　·　",names);
@@ -304,7 +304,7 @@ internal sealed class Bunbun : Form
             Print(g,credit,13,new(30,368,465,27),Sepia,Center);
         else
         {
-            // Never lose a cast member to a long six-person credit line.
+            // Never lose a cast member to a long ensemble credit line.
             int cut=(names.Length+1)/2;
             Print(g,string.Join(" · ",names[..cut]),12,new(30,366,465,17),Sepia,Center);
             Print(g,string.Join(" · ",names[cut..]),12,new(30,383,465,17),Sepia,Center);
@@ -380,6 +380,23 @@ internal sealed class Bunbun : Form
             Tile(near,x,63+(x*7%9),3,1);
         void Image(Bitmap png,int x,int y)=>g.DrawImage(png,new Rectangle(x,y,png.Width,png.Height),
             0,0,png.Width,png.Height,GraphicsUnit.Pixel);
+        if(item!=null && item.StartsWith("Village/Fair/"))
+        {
+            // Party photographs use a half-size pixel grid so even ten names
+            // get a place beside the shrine without covering the offering table.
+            using var hall=TaleCels.ForNews(item);
+            g.InterpolationMode=InterpolationMode.NearestNeighbor;
+            g.PixelOffsetMode=PixelOffsetMode.Half;
+            g.DrawImage(hall,new Rectangle(138,12,180,92),0,0,360,184,GraphicsUnit.Pixel);
+            for(int i=0;i<ids.Length;i++)
+            {
+                var p=VillageScore.Seat(Point.Empty,i);
+                int x=228+p.X*2/3,y=136+p.Y/2;
+                var cel=Sprites.Frame(ids[i],Pose.Idle,0,x>228);
+                g.DrawImage(cel,new Rectangle(x-18,y-44,36,44),0,0,72,88,GraphicsUnit.Pixel);
+            }
+            g.Restore(state);Border(g,Ink,box);Border(g,Ink,Rectangle.Inflate(box,3,3));return;
+        }
         bool prop=!string.IsNullOrEmpty(item);
         int slots=ids.Length+(prop?1:0), step=Math.Min(108,376/Math.Max(1,slots-1));
         int CenterX(int index)=>228+(2*index+1-slots)*step/2;

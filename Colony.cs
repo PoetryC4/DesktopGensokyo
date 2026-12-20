@@ -48,6 +48,7 @@ sealed partial class Colony : ApplicationContext
     public Colony(string? archivePath=null)
     {
         gazette=new(archivePath);
+        ScheduleVillage();
         if(gazette.Incident is {Valid:true} saved)
             incident=new(IncidentSpec.All.Single(i=>i.Key==saved.Key),false,saved);
         gazette.Changed=()=>{ if(paper is {Visible:true})paper.ReadIssue(gazette.Issues); };
@@ -91,6 +92,14 @@ sealed partial class Colony : ApplicationContext
     }
     internal void PickUp(Pet p)
     {
+        if(day!=null)
+        {
+            if(!day.Includes(p))return;
+            // MouseDown is raised before Pet marks the participant as held.
+            // Keep her among the returning guests even if she was seat ten.
+            StopDay(keep:p);
+            return;
+        }
         if(work?.Scene is { } act && !act.Includes(p) ||
            ledge!=null && ledge.Actor!=p || incident?.Scene is { } scene && !scene.Includes(p))return;
         // An observer can be dragged without cutting short another pair's scene.
@@ -136,7 +145,7 @@ sealed partial class Colony : ApplicationContext
         arrival = now + (group != null ? .35 : rng.Next(2, 5));
     }
     int ShowInterval => lively ? 6 : limit <= 3 ? 60 : 30;
-    void Rotate(double dt)
+    void RemoveDeparted()
     {
         foreach (var p in pets.Where(p => p.F.Gone).ToArray())
         {
@@ -145,6 +154,9 @@ sealed partial class Colony : ApplicationContext
             pets.Remove(p);
             p.Dispose();
         }
+    }
+    void Rotate(double dt)
+    {
         var group = request ?? fixedCast;
         if (group != null)
         {
@@ -222,7 +234,8 @@ sealed partial class Colony : ApplicationContext
         Pose? weather = climate.Reaction;
         climate.Tick(local, dt);
         if(Site!=null && Site.Remaining(now)<=0)ClearSite();
-        if (preview == null)
+        if(preview==null)RemoveDeparted();
+        if (preview == null && !UpdateDay(dt))
         {
             Rotate(dt);
             if (work==null && !LedgeBusy && incident==null && demo==null && wish==null && weather != climate.Reaction && climate.Reaction is Pose cue && request == null && pets.All(p => !p.F.Busy))
@@ -248,6 +261,7 @@ sealed partial class Colony : ApplicationContext
         bool render = clock.Advance(dt);
         if (render)
         {
+            day?.Present();
             PresentIncident(); PresentLedges(); work?.Scene?.Present();
             stories.Present();
             visit?.Present();
@@ -270,7 +284,7 @@ sealed partial class Colony : ApplicationContext
     }
     protected override void ExitThreadCore()
     {
-        StopLedges(); StopErrand();
+        StopDay(); StopLedges(); StopErrand();
         if(!DirectingIncident && incident!=null)SaveIncident();
         else if(!DirectingIncident && now>=30)gazette.Checkpoint();
         incident?.Dispose();

@@ -1,14 +1,32 @@
-# 桌上幻想乡 0.25.0 · 红魔乡至绀珠传
+# 桌上幻想乡 0.26.0 · 红魔乡至绀珠传
 
-[幻想乡异闻录](Tales.html) · [连续故事、异变与窗沿](JOURNEYS.md) · [拾遗绘卷](LostGallery.html) · [拾遗与重逢](TRACES.md) · [0.21.1 检查记录](QA.md) · [联动剧目与企划核对表](LINKS.md) · [查看更新日志](CHANGELOG.md) · [打开离线预览](Preview.html) · [90 组角色的造型依据与取舍](APPEARANCE.md)
+[幻想乡异闻录](Tales.html) · [岁时、市集与物候](VILLAGE.md) · [连续故事、异变与窗沿](JOURNEYS.md) · [拾遗绘卷](LostGallery.html) · [拾遗与重逢](TRACES.md) · [0.21.1 检查记录](QA.md) · [联动剧目与企划核对表](LINKS.md) · [查看更新日志](CHANGELOG.md) · [打开离线预览](Preview.html) · [90 组角色的造型依据与取舍](APPEARANCE.md)
 
 解压后在 Windows 双击 `release/DesktopGensokyo.exe`，保留旁边的 Sprites 文件夹和运行文件。需要 .NET 10 Desktop Runtime。程序只运行一个实例，升级前请先退出旧版。也可直接打开 `Preview.html` 离线选角，放大、暂停、逐拍查看。预览页的运动距离按比例示意，实际来访节奏以桌面程序为准。
 
+## 周末来神社坐坐
+
+打开 [博丽神社周末品酒宴](Tales.html#fair-shrine) 看第三幕，十位客人会依次举杯。周六、周日各有一次自动赴宴的机会。日常仍是 3～6 人，散席后上限自动恢复。安静模式或上限低于六人时不自动扩席。
+
+- **14 场岁时活动**随日历和季节轮换。春日去[白玉楼花见](Tales.html#fair-sakura)，盛夏到[河原看花火](Tales.html#fair-hanabi)，秋天去[永远亭赏月](Tales.html#fair-tsukimi)，冬天钻进[地灵殿的被炉](Tales.html#fair-kotatsu)。
+- **12 家临时店铺**会搭建、做生意和收摊。到[铃瑚的三色屋台](Tales.html#shop-dango)吃团子，也可以从[荷取的水车工房](Tales.html#shop-windup)带走一只发条青蛙。同一客人在同一家店每第三份免单。
+- **18 种小动物与草木**按时间、季节和内置天气出没。有时[橙会碰上三花猫](Tales.html#fauna-cat)，有时只有一朵[星屑菇](Tales.html#fauna-mushroom)在角落悄悄长大。打开[物候手帐与经营说明](VILLAGE.md)查看偏好和点播目录。
+
+按 **Ctrl + Alt + G** 打开调试台。试映只写试映新闻。想记入手帐、正式开张或开宴，将 `demo` 换成 `start`。夜间勿扰时可以试映。
+
+| 想做什么 | 命令 |
+| --- | --- |
+| 周末品酒宴、查看今日安排 | `fair demo shrine`、`fair today` |
+| 开团子摊，给灵梦预留一份 | `shop start dango` 后输入 `shop guest 灵梦` |
+| 补货或查账 | `shop restock`、`shop ledger` |
+| 试映三花猫、查看手帐 | `fauna demo cat`、`fauna book` |
+| 独立关闭三类自然活动 | `fair off`、`shop off`、`fauna off`，用 `on` 重开 |
+
 ## 幻想乡异闻录
 
-[芙兰和小伞排练吓人](Tales.html#boo) · [文与探女赶头版](Tales.html#headline) · [橙追蝴蝶](Tales.html#flutter) · [莉莉卡踩琴键](Tales.html#keys) · [全部 84 篇和触发条件](JOURNEYS.md)
+[芙兰和小伞排练吓人](Tales.html#boo) · [文与探女赶头版](Tales.html#headline) · [橙追蝴蝶](Tales.html#flutter) · [莉莉卡踩琴键](Tales.html#keys) · [故事、异变和窗沿的 84 篇](JOURNEYS.md)
 
-**新增 15 起跨作品异变**，与原有四场合计 19 起。每起新异变由六位角色分四幕调查，覆盖全部 90 组角色。打开[第十三拍](Tales.html#ticker)、[枕中猫](Tales.html#pillow)或[夜宵行军](Tales.html#banquet)，点下方头像可以直接跳到这位角色出现的一幕。选「接力」能把新篇单独连播。
+**19 起桌面异变**，其中 15 起跨作品异变由六位角色分四幕调查，覆盖全部 90 组角色。打开[第十三拍](Tales.html#ticker)、[枕中猫](Tales.html#pillow)或[夜宵行军](Tales.html#banquet)，点下方头像可以直接跳到这位角色出现的一幕。选「接力」能把新篇单独连播。
 
 比如《枕中猫》里，哆来咪发现枕头长出了猫耳朵。橙和阿燐一路追到屋顶，扯了一下尾巴，隔壁三户人家同时翻了个身。接下来，觉和恋要弄明白那只猫铃为什么没响，秦心则要找出能让大家安心入睡的表情。
 
@@ -201,7 +219,7 @@
 
 ## 角色与来访
 
-红魔乡、妖妖梦、萃梦想、永夜抄、花映塚、风神录、绯想天、地灵殿、星莲船、文花帖 DS、妖精大战争、神灵庙、心绮楼、辉针城、深秘录和绀珠传共 90 组角色。标准档的目标是同时在场 3～6 人，上限 6 人。在离线预览里选「萃梦想 ＋ 永夜抄」即可试播这两作的 9 位角色。桌面上按 **Ctrl + Alt + G** 打开调试台，输入 `summon 萃香` 或 `summon 铃仙` 邀请来访。
+红魔乡、妖妖梦、萃梦想、永夜抄、花映塚、风神录、绯想天、地灵殿、星莲船、文花帖 DS、妖精大战争、神灵庙、心绮楼、辉针城、深秘录和绀珠传共 90 组角色。标准档的目标是同时在场 3～6 人，平时上限 6 人，岁时活动可临时扩席至 8～10 人。在离线预览里选「萃梦想 ＋ 永夜抄」即可试播这两作的 9 位角色。桌面上按 **Ctrl + Alt + G** 打开调试台，输入 `summon 萃香` 或 `summon 铃仙` 邀请来访。
 
 ### 登场位置
 
@@ -336,7 +354,7 @@
 | 标准 | mode normal | 3～6 | 30 秒 |
 | 热闹 | mode lively | 5～6 | 6 秒 |
 
-可用 `limit 1` 至 `limit 6` 自定上限。调低后超额角色会先演完离场，再补人。固定阵容和手动联动也受上限约束。点击、拖拽、手动指令、天气小动作不消耗自动专属演出的额度。
+可用 `limit 1` 至 `limit 6` 自定上限。调低后超额角色会先演完离场，再补人。固定阵容和手动联动也受上限约束。设为 1～5 人时不自动开宴，手动点播聚会仍会临时扩席。点击、拖拽、手动指令、天气小动作不消耗自动专属演出的额度。
 
 未安排跨作品来访且三人剧目已有两人在场时，随机补位有 25% 的机会优先寻找第三位。群像需同屏，演员间两两相距不超过 300 像素，空闲至少 3.8 秒且剩余停留时间超过 9 秒。优先完整的大阵容，也支持红魔馆和永远亭的部分成员临时入席。觉、恋、阿燐、阿空任意三人可以聚在地灵殿。命莲寺的早课需要白莲和至少两位同伴。六人版里鵺化成蒲团客串，云山随一轮出场。夜市与夜雀食堂在傍晚或夜间开摊。从者们会避开 160 像素内的蕾米莉亚、幽幽子、永琳和辉夜。群像共享 200～300 秒间隔，上限不超过 3 人时只在屏幕下方四分之一开演，间隔 30 分钟。
 
@@ -472,13 +490,13 @@
 - 角色绘图源码以 `PixelArt.cs`、`CastArt.cs` 为入口，在 36×44 逻辑像素上作画。分作细节在 `ScarletDetail.cs`、`SpringArt.cs`、`SpringDetail.cs`、`NightArt.cs`、`JourneyCast.cs`、`JourneyDress.cs`、`JourneyHands.cs`、`JourneyProps.cs` 和 `Atlas*.cs`。`Stride.cs` 控制散步时的支撑脚、抬脚和摆臂，`Gestures.cs` 提供手腕、头部和表情的动作关键帧。
 - `Seated.cs` 绘制坐下时的衣褶、腿脚和手臂。`Sprites` 下每位角色的 `Sit` 目录有 14 张图，00～09 为独坐动作，10～13 为递物、开口、笑脸和倾听。
 - `Teatime.cs` 记录 126 对熟人的对话与概率。`ChatVisits.cs` 处理邀请和指令。`ChatScore.cs` 编排走位与回应，`SeatVisit.cs` 负责跟随窗沿和气泡。`TeaArt.cs`、`MountainChat.cs`、`LotusChat.cs` 和 `ChatDream.cs` 绘制 38 组各 36 张小道具，桌面实时绘制，离线预览使用同一绘制函数生成的图片。
-- 90 组角色各有 38 组动作，共 14,674 张人物 PNG、450 套专属演出（每套 16 张）、90 套特别篇（每套 9 张）、180 套进退场（每套 10 张）和 23 套联动道具（共 158 张）。加上 798 张场景图，合计 25,440 张 PNG。
+- 90 组角色各有 38 组动作，共 14,674 张人物 PNG、450 套专属演出（每套 16 张）、90 套特别篇（每套 9 张）、180 套进退场（每套 10 张）和 23 套联动道具（共 158 张）。加上 798 张场景图，这部分合计 25,440 张 PNG。另有 240 张拾遗和奇闻、1,570 张故事和异变、1,520 张岁时市集与物候帧，项目共有 28,770 张 PNG。
 - `Landmarks.cs` 维护场景名单、概率、区域和导出规则。`Places.cs` 负责桌面显示与触发。`PlaceScarlet.cs`、`PlaceSpring.cs`、`PlaceShrine.cs`、`PlaceNight.cs`、`PlaceMountain.cs`、`PlaceLotus.cs` 和 `PlaceDream.cs` 绘制 21 处风景。`Sprites/Places` 中每组 00～15 是常驻动画，16～31 为迎客动画，32～37 按顺序展开后倒放收起。
 - `VisitArt.cs`、`JourneyArt.cs`、`LotusArrivals.cs`、`LotusTravel.cs` 和 `FinaleVisit.cs` 定义 90 组角色的进出场。每组使用同一套现身和离场状态，角色的位移记录在逐拍的 `X`、`Y` 像素偏移中。人物窗体和特效同步位移，逻辑落点保持不变。靠近屏幕边缘时，优先选择空间较大的一侧，竖向位移限制在工作区内。拖拽从当前位置开始，进场演出随之中断。
 - `StageArt.cs` 提供绘图工具。`GrandScarlet.cs`、`GrandSpring.cs`、`GrandNight.cs`、`GrandFlowers.cs`、`GrandMountain.cs`、`GrandAutumn.cs`、`GrandRiver.cs`、`GrandMoriya.cs`、`GrandLotus.cs`、`GrandHeaven.cs`、`GrandCavern.cs`、`GrandPalace.cs`、`GrandReactor.cs`、`GrandTemple.cs`、`GrandVessel.cs`、`GrandSpell.cs`、`GrandCoda.cs`、`Quartet.cs` 和 `Finale*.cs` 编排专属演出。`Stages.cs` 读取动作目录下的 `fx.json`。画布宽高与脚底锚点均使用物理像素。每拍 `Body` 指定人物帧，`Light` 用十六进制字符 0～F 指定特效帧，文件名仍用十进制 00～15。重复字符表示持帧，`-` 隐藏该层。原始特效以 PNG 缓存在内存中，按需解码，最多保留 128 张解码特效。
 - `Sprites.cs` 记录持帧表，人物图只保留压缩数据和最近使用的 384 张解码帧。`Animations.Sequence` 可为单个角色指定等长的持帧表。橙的闲时在普通睁眼帧中穿插 03～06 号图片，桌面与离线预览使用同一节拍。每个数字代表一张图，默认每拍 100 毫秒。可替换发布目录中的 PNG 后重启，长期修改也请保留在源码目录。重新导出会覆盖 PNG 和特效配置，手绘修改前先备份。
 
-在源码目录用 .NET 10 SDK 执行以下命令。只改来访概率时可跳过导出和预览。只重绘物品、奇闻、连续故事和异变贴图用 `--objects`，只重建拾遗绘卷用 `--gallery`，只重建异闻录用 `--tales`。`--preview` 会同时重建三份预览。仅修改联动时可将 `--export` 换为 `--links`，仅修改布景时换为 `--places`，仅修改坐姿时换为 `--seats`。改动场景信息或画面后请重新生成预览并发布。
+在源码目录用 .NET 10 SDK 执行以下命令。只改来访概率时可跳过导出和预览。只重绘物品、奇闻、故事、异变和村落贴图用 `--objects`，只导出岁时、市集和物候用 `--village`，只重建拾遗绘卷用 `--gallery`，只重建异闻录用 `--tales`。`--preview` 会同时重建三份预览。仅修改联动时可将 `--export` 换为 `--links`，仅修改布景时换为 `--places`，仅修改坐姿时换为 `--seats`。改动场景信息或画面后请重新生成预览并发布。
 
 ~~~powershell
 dotnet build -c Release

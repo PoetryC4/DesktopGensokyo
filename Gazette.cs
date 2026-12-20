@@ -12,7 +12,9 @@ sealed record Keepsake(DateTime At, string Key, int Owner, int Finder)
 sealed class Gazette
 {
     sealed record Archive(Bulletin[] Issues, Keepsake[] Memories, Chapter[]? Chapters=null,
-        double? UntilIncident=null, string? LastIncident=null, IncidentProgress? Incident=null, string[]? Completed=null);
+        double? UntilIncident=null, string? LastIncident=null, IncidentProgress? Incident=null, string[]? Completed=null,
+        VillageLedger? Village=null);
+    public VillageLedger Village { get; private set; }=new();
     readonly List<Chapter> chapters=[];
     public IReadOnlyList<Chapter> Chapters=>chapters;
     public double UntilIncident=Random.Shared.Next(21600,43201);
@@ -56,13 +58,14 @@ sealed class Gazette
             var data=JsonSerializer.Deserialize<Archive>(File.ReadAllBytes(file));
             if(data?.Issues==null || data.Memories==null)throw new InvalidDataException();
             issues.AddRange(data.Issues.Where(b=>b is { Category:not null, Headline:not null, Detail:not null,
-                Cast:{Length:<=6} } && (b.Cast.Length>0 || b.Category=="异变") && b.Cast.All(i=>i>=0 && i<Roster.Count) &&
+                Cast:{Length:<=10} } && (b.Cast.Length>0 || b.Category=="异变") && b.Cast.All(i=>i>=0 && i<Roster.Count) &&
                 (b.Item==null || TaleCels.Valid(b.Item))).Take(100));
             memories.AddRange(data.Memories.Where(m=>m?.Reply!=null).Take(16));
             chapters.AddRange((data.Chapters??[]).Where(c=>c is { Done:>=1 and <=3 } &&
                 ErrandCatalog.All.Any(e=>e.Key==c.Key)).DistinctBy(c=>c.Key));
             if(data.UntilIncident is >=0 and <=43200)UntilIncident=data.UntilIncident.Value;
             LastIncident=data.LastIncident;
+            if(data.Village!=null)Village=data.Village.Sanitized();
             foreach(var key in data.Completed??[])
                 if(IncidentSpec.All.Any(s=>s.Key==key))completed.Add(key);
             if(data.Incident is { Valid:true })Incident=data.Incident;
@@ -91,7 +94,7 @@ sealed class Gazette
     }
     public void Clear()
     {
-        issues.Clear(); memories.Clear(); chapters.Clear(); readOnly=false; Save();
+        issues.Clear(); memories.Clear(); chapters.Clear(); Village=new(); readOnly=false; Save();
     }
     void Save(bool notify=true)
     {
@@ -101,7 +104,7 @@ sealed class Gazette
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             string next=path+".tmp";
-            File.WriteAllBytes(next,JsonSerializer.SerializeToUtf8Bytes(new Archive([..issues],[..memories],[..chapters],UntilIncident,LastIncident,Incident,[..completed])));
+            File.WriteAllBytes(next,JsonSerializer.SerializeToUtf8Bytes(new Archive([..issues],[..memories],[..chapters],UntilIncident,LastIncident,Incident,[..completed],Village)));
             File.Move(next,path,true);
             Warning="";
         }
@@ -126,8 +129,8 @@ sealed partial class Colony
         if(arg=="clear")
         {
             if(finding?.Owner!=null && demo==null)StopFinding();
-            StopErrand(); gazette.Clear();
-            return "已清空新闻、重逢记录和连续故事进度。"+gazette.Warning;
+            StopDay(); StopErrand(); gazette.Clear();
+            return "已清空新闻、重逢记录、连续故事进度、物候手帐、节庆记录和摊位账本。"+gazette.Warning;
         }
         if(arg=="text")
             return gazette.Warning+(gazette.Issues.Count==0?"暂时没有新消息。":

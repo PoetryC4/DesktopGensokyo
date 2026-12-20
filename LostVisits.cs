@@ -12,7 +12,7 @@ sealed partial class Colony
     internal LostScene? Encounter=>finding;
     internal Gazette Archive=>gazette;
     bool FreeMoment=>QuietTable && dropped==null && now>=nextShow && pets.All(p=>!p.F.Busy && !p.Held);
-    bool QuietTable=>work==null && !LedgeBusy && incident==null && !climate.Quiet && !stories.Playing && visit==null && request==null &&
+    bool QuietTable=>day==null && work==null && !LedgeBusy && incident==null && !climate.Quiet && !stories.Playing && visit==null && request==null &&
         fixedCast==null && preview==null && Site==null && finding==null && gathering==null && wonder==null;
     static string People(int i)=>Roster.Names[i];
 
@@ -27,7 +27,7 @@ sealed partial class Colony
     void DisplayItem()
     {
         if(dropped is not { } d)return;
-        if(!timer.Enabled || LedgeBusy || work!=null || IncidentBusy || preview!=null || request!=null || stories.Playing || visit!=null ||
+        if(!timer.Enabled || day!=null || LedgeBusy || work!=null || IncidentBusy || preview!=null || request!=null || stories.Playing || visit!=null ||
             demo==null && (fixedCast!=null || Site!=null))
         {
             if(d.Window.Visible)d.Window.Hide();

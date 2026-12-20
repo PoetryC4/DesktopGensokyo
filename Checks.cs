@@ -274,6 +274,7 @@ static class Checks
                 Check(clip.Beats.All(b => b >= '0' && b < '0'+count) && clip.Beats.Distinct().Count()==count, "exposure " + key);
             }
             var world = new Colony();
+            world.DisableVillage();
             world.Execute("memory off"); world.Execute("ledge off"); world.Execute("incident off");
             try
             {
@@ -452,6 +453,7 @@ static class Checks
                 ChatChecks(world,Check);
                 world.CheckTraces(Check);
                 world.CheckJourneys(Check);
+                world.CheckVillage(Check);
             }
             finally { world.ExitThread(); }
             return 0;

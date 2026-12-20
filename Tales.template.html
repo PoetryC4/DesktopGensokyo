@@ -30,7 +30,7 @@ h2{font-size:clamp(20px,2.2vw,28px);text-shadow:1px 1px #192339,-1px 1px #192339
 .scene:is([data-story="pillow"],[data-story="orbit"],[data-story="stairs"]){--tips:#d1b5ee;--leaves:#98629d;--low:#534675}
 .scene:is([data-story="harbor"],[data-story="aurora"],[data-story="hush"]){--tips:#a6f6ff;--leaves:#529a98;--low:#446487}
 .scene:is([data-story="fortune"],[data-story="banquet"],[data-story="lanterns"]){--tips:#ffd982;--leaves:#d46443;--low:#94424c}
-#crew:not([hidden]){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:#d7c6a5;border-bottom:1px solid var(--line)}
+#crew:not([hidden]){display:grid;grid-template-columns:repeat(var(--guests,6),minmax(0,1fr));gap:1px;background:#d7c6a5;border-bottom:1px solid var(--line)}
 #crew button{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;height:47px;background:#f5e9d0;color:#605046;font-size:12px}
 #crew button[aria-pressed=true]{background:#273552;color:#ffe29c;box-shadow:inset 0 -3px #dca653}
 #crew button:hover{box-shadow:inset 0 -3px #b03c36}
@@ -75,7 +75,7 @@ small,.foot{color:#805739;font-size:13px}
 #entries button>div{min-width:0;overflow-wrap:anywhere;flex:1}
 #entries>p{grid-column:1/-1;padding:8px;color:#7c5442}
 #groups{display:flex;border-bottom:2px solid var(--ink)}
-#groups button{flex:1;padding:7px 0;font:bold 18px var(--song);letter-spacing:.2em}
+#groups button{flex:1;padding:7px 0;font:bold 16px var(--song);letter-spacing:.2em}
 #groups button[aria-pressed=true]{background:var(--ink);color:#ffe7ad}
 .scroller{position:relative;min-height:242px;flex:1;margin:12px 0}
 #entries{position:absolute;inset:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:2px}
@@ -142,6 +142,13 @@ h2{font-size:clamp(13px,4vw,17px)}.heading{top:5%;left:5%}#volume{font-size:10px
 #entries strong{font-size:15px;letter-spacing:0}#entries span{font-size:11px}
 h3{font-size:20px}.foot>span{display:none}
 }
+.scene:is([data-story="fair-shrine"],[data-story="shop-roast"],[data-story="fair-harvest"]){--tips:#ffd982;--leaves:#d46443;--low:#94424c}
+.scene:is([data-story="fair-sakura"],[data-story="fair-hina"]){--tips:#ffc8e0;--leaves:#cf6897;--low:#703b61}
+.scene:is([data-story="fair-yuki"],[data-story="fair-firefly"],[data-story="fair-tanabata"]){--tips:#b0eaff;--leaves:#6c9fc0;--low:#41557f}
+#crew.feast button{height:58px;flex-direction:column;gap:0;font-size:11px}
+#crew.feast span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:620px){#crew.feast button{height:42px}#crew.feast span{display:none}#crew.feast canvas{width:min(9vw,38px);height:auto}}
+@media(max-width:440px){#groups button{font-size:14px}}
 </style>
 <div class="wrap">
 <header><div class="seal" aria-hidden="true">桌上<br>幻想</div><h1>幻想乡异闻录</h1><span class="sub">桌上幻想乡 ・ 夜话小集</span><a href="Preview.html">动画总览 <span>↗</span></a></header>
@@ -221,7 +228,7 @@ h3{font-size:20px}.foot>span{display:none}
 <canvas id="stage" width="384" height="240" title="播放或暂停"></canvas>
 </div>
 <nav id="parts" aria-label="选幕"></nav>
-<nav id="crew" aria-label="调查接力，点选角色跳到参与的幕次" hidden></nav>
+<nav id="crew" aria-label="点选角色跳到相应幕次" hidden></nav>
 <p id="caption"></p>
 <div class="controls">
 <div class="transport">
@@ -298,7 +305,7 @@ const term=()=>query.value.trim().toLowerCase();
 function matches(){
   const q=term();
   if(filters.some(b=>b.textContent===q))return entries.filter(e=>e.tag===q);
-  return !q?entries:entries.filter(e=>[e.title,e.key,e.tag,e.group,...e.cast.names,...e.cast.keys]
+  return !q?entries:entries.filter(e=>[e.title,e.key,e.tag,e.group,e.info||"",...e.cast.names,...e.cast.keys]
     .some(s=>s.toLowerCase().includes(q)));
 }
 query.oninput=()=>book(current);
@@ -340,7 +347,7 @@ function book(entry){
       const item=document.createElement("div"),title=document.createElement("strong"),length=document.createElement("span");
       title.textContent=e.title;
       const names=e.cast.names.map(n=>n.split("·")[0]);
-      length.textContent=e.crew?"六人接力 · "+names[0]+" → "+names[5]:e.tag+" · "+names.join(" × ");
+      length.textContent=e.info?e.info:e.crew?"六人接力 · "+names[0]+" → "+names[5]:e.tag+" · "+names.join(" × ");
       b.title=e.title+" · "+e.parts.length+" 幕 · "+Number((sum(e)/10).toFixed(1))+" 秒";
       item.append(title,length);b.append(item);
     }
@@ -390,11 +397,13 @@ const leafPath=$("maple").getAttribute("d");
 const sakuraPath="M0-5Q-7-16-1-17L1-15 3-17Q8-14 4-6Q10-12 15-8L14-6 17-5Q17 1 7 1Q16 5 12 12L9 11 8 14Q2 15 0 6Q-3 15-9 13L-9 10-13 10Q-15 4-6 1Q-16 2-17-4L-14-6-15-9Q-9-13 0-5Z";
 function openEntry(entry){
   current=entry;
+  stage.width=entry.width||384;stage.height=stage.width*5/8;
+  ctx.imageSmoothingEnabled=false;
   stage.parentElement.dataset.story=entry.key;
   $("maple").setAttribute("d",entry.key==="spring"?sakuraPath:leafPath);
   if(location.hash!=="#"+entry.key)history.replaceState(null,"","#"+entry.key);
   $("title").textContent=entry.title;
-  $("volume").textContent=entry.crew?"异变接力":entry.group;
+  $("volume").textContent=entry.group==="异变" && entry.crew?"异变接力":entry.group;
   $("command").textContent=entry.command;
   $("copy").textContent="复制指令";
   timeline=[];selectedPart=-1;
@@ -402,6 +411,8 @@ function openEntry(entry){
   const panel=$("crew");
   panel.replaceChildren();
   panel.hidden=!entry.crew;
+  panel.style.setProperty("--guests",entry.crew?.length||6);
+  panel.classList.toggle("feast",entry.group==="岁时");
   for(const actor of entry.crew||[]){
     const acts=entry.parts.flatMap((p,i)=>p.pair.includes(actor.id)?[i]:[]);
     const b=button(panel,"",()=>{
@@ -431,7 +442,7 @@ function openEntry(entry){
   $("seek").max=timeline.length-1;
   play(true);go(0);book(entry);
 }
-function fromHash(){query.value="";openEntry(entries.find(e=>e.key===location.hash.slice(1))||entries.find(e=>e.key==="ticker")||entries[0]);}
+function fromHash(){query.value="";openEntry(entries.find(e=>e.key===location.hash.slice(1))||entries.find(e=>e.key==="fair-shrine")||entries[0]);}
 function advance(){
   const pool=matches();
   if(pool.length)openEntry(pool[(pool.indexOf(current)+1)%pool.length]);

@@ -17,6 +17,8 @@ static class TaleCels
                 table.Add(Field(incident.Key,phase),(8,new(288,168),f=>IncidentArt.Paint(incident.Key,phase,f)));
             table.Add(Clue(incident.Key),(8,new(96,80),f=>IncidentArt.Clue(incident.Key,f)));
         }
+        foreach(var page in VillageCels.Pages())
+            table.Add(page.Key,(8,page.Size,page.Paint));
         return table;
     }
     public static bool Valid(string key)=>sources.ContainsKey(key) || LostCatalog.All.Any(i=>i.Key==key);
@@ -38,10 +40,11 @@ static class TaleCels
         catch(Exception e) when(e is IOException or UnauthorizedAccessException or ArgumentException){}
         return definition.Paint(index);
     }
-    public static void Export()
+    public static void Export(bool villageOnly=false)
     {
         foreach(var (key,spec) in sources)
         {
+            if(villageOnly && !key.StartsWith("Village/"))continue;
             Directory.CreateDirectory(Path.Combine("Sprites",key));
             for(int i=0;i<spec.Count;i++)
             {
@@ -61,10 +64,15 @@ sealed class TaleWindow : Glass
     {
         get {var p=base.CreateParams; p.ExStyle|=0x20; return p;}
     }
-    public void Present(string key,int frame,Point anchor,Point pin,Pet? above=null)
+    public void Present(string key,int frame,Point anchor,Point pin,Pet? above=null,bool flip=false)
     {
-        if(!pages.TryGetValue((key,frame),out var next))
-            pages[(key,frame)]=next=TaleCels.Read(key,frame);
+        var slot=(key,flip?~frame:frame);
+        if(!pages.TryGetValue(slot,out var next))
+        {
+            next=TaleCels.Read(key,frame);
+            if(flip)next.RotateFlip(RotateFlipType.RotateNoneFlipX);
+            pages[slot]=next;
+        }
         if(next!=page){page=next;Invalidate();}
         var rect=new Rectangle(anchor.X-pin.X,anchor.Y-pin.Y,next.Width,next.Height);
         if(Bounds!=rect)Bounds=rect;

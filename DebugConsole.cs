@@ -67,7 +67,7 @@ sealed class DebugConsole : Form
         Shown += (_, _) => LayoutPanel();
         DpiChanged += (_, _) => BeginInvoke((Action)LayoutPanel);
         Print("博丽神社　memory 往事　incident 异变　ledge 窗沿　help 指令", Gold);
-        Print("cast    ·    summon 芙兰    ·    act encore    ·    bookclub    ·    breaktime    ·    status\n", Pink);
+        Print("fair demo shrine    ·    fauna demo cat    ·    shop start dango    ·    status\n", Pink);
         FormClosing += (_, e) =>
         {
             if (e.CloseReason != CloseReason.UserClosing) return;

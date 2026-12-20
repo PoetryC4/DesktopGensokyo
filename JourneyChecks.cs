@@ -4,6 +4,7 @@ sealed partial class Colony
     {
         var log=new List<string>();
         var world=new Colony();
+        world.DisableVillage();
         try
         {
             world.CheckJourneys((ok,name)=>{
@@ -134,8 +135,13 @@ sealed partial class Colony
         gazette.Record(new(localTime,"日常","灯","第一幕",[1]),chapter:new("mushroom",1,localTime));
         Automatic();arrival=now+60;nextShow=0;nextWork=0;
         check(!TryChapter(ErrandCatalog.All[0]),"minimum interval between chapters");
+        // The time jump may also redraw the weather. A weather gesture or
+        // an unrelated ledge scene would occupy the sole scheduling beat.
+        // Hold these inputs constant for this one eligibility assertion.
+        climate.SetWeather("sun");ledgePoll=now+1;
         date=date.AddSeconds(50);
         Run(1);check(work is {Directed:false,Act:1,Scene:not null},"natural second act at staggered vacancy");
+        climate.SetWeather("auto");
         Until(()=>work==null);
         check(gazette.Chapters.Single().Done==2 && worked.Contains(lead),"only one natural act per visit");
         date=date.AddSeconds(60);Run(1);
