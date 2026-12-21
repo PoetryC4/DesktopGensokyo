@@ -55,7 +55,7 @@ sealed partial class Colony : ApplicationContext
         stories.Finished=PublishPlay;
         console = new(Execute);
         shortcut = new(console.Toggle);
-        tray = new NotifyIcon { Text = "桌上幻想乡 · 双击打开调试台", Icon = SystemIcons.Information, Visible = true };
+        tray = new NotifyIcon { Text = Program.Edition+" · 双击打开调试台", Icon = SystemIcons.Information, Visible = true };
         tray.DoubleClick += (_, _) => console.Toggle();
         if (!shortcut.Registered) tray.ShowBalloonTip(4000, "快捷键已占用", "双击托盘图标可打开调试台。", ToolTipIcon.Info);
         timer.Tick += (_, _) => Tick();
@@ -234,7 +234,8 @@ sealed partial class Colony : ApplicationContext
         Pose? weather = climate.Reaction;
         climate.Tick(local, dt);
         if(Site!=null && Site.Remaining(now)<=0)ClearSite();
-        if(preview==null)RemoveDeparted();
+        // Even in pose preview, outgoing guests finish their exit cels.
+        RemoveDeparted();
         if (preview == null && !UpdateDay(dt))
         {
             Rotate(dt);

@@ -217,6 +217,11 @@ sealed partial class Colony
             case "off":ledgesEnabled=false;StopLedges();return "已关闭自动窗沿互动，仍可点播";
             case "drop":
                 if(ledge is not {Landed:true})return "等角色站上窗沿后再试 ledge drop";
+                if(!ledge.Route.Model && ledge.Actor.B.Ground is Edge pin)
+                {
+                    var r=ledge.Route;
+                    ledge.Actor.F.DroppedEdge=pin.Id==r.B.Edge.Id?r.B.Edge:r.A.Edge;
+                }
                 CloseLedges(true);
                 return "支撑已抽走，角色将在原地惊讶后下坠";
         }

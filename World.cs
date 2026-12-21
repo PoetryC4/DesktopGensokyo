@@ -97,7 +97,7 @@ class Body
         return false;
     }
 
-    public void Step(List<Edge> edges, double dt, double walk)
+    public void Step(List<Edge> edges, double dt, double walk, Edge? passThrough=null)
     {
         double start = Y;
         if (Follow(edges) && Ground is Edge support)
@@ -112,6 +112,7 @@ class Body
         foreach (var e in edges)
         {
             if (!e.Holds(X) || Vy < 0 || start > e.Y || Y < e.Y) continue;
+            if (!e.Floor && passThrough is Edge skip && e.Id==skip.Id && e.Y==skip.Y)continue;
             Y = e.Y;
             Ground = e;
             Vx = Vy = 0;

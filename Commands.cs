@@ -1,9 +1,9 @@
 sealed partial class Colony
 {
     IEnumerable<Pet> Active => pets.Where(p => p.Free);
-    void Resume()
+    void Resume(Pet? keep=null)
     {
-        StopDay(); StopLedges(); StopErrand(); PauseIncident();
+        StopDay(keep:keep); StopLedges(); StopErrand(); PauseIncident();
         EndDemo(); StopFinding(); StopWonder();
         preview = null;
         gathering = null;
@@ -85,13 +85,14 @@ sealed partial class Colony
                 ledge  窗沿目录    ledge 橙  点播    ledge demo pair  双窗抽签    ledge drop  抽走支撑
                 wonder clock / nine / dream  奇闻试映    wonder off / on  自然奇闻开关
                 trace demo book  遗失的魔导书    trace list  物品簿    memory  往事
-                news  文文。新闻    news text  最近见闻    news clear  清空新闻和记忆
+                news  文文。新闻    news text  最近见闻    clear  仅清调试台文字
+                news clear  清空报道、往事、故事进度、手帐、节庆记录和账本
                 cross  跨作品抽签    cross 6  六人戏    cross 琪露诺  指名    cross list  新节目单
                 milkyway  银河末班车    stitch  绣出一只逃犯    whale  今天钓到一片云
                 draw  抽一场联动    draw 正邪  指名抽签    auto  恢复随机
                 prank  三妖精    band  第九十九拍    moon  月都休战    reverse  反过来追
                 site 针妙丸  辉针城    site 哆来咪  梦境通道    chat 正邪 针妙丸  碗底朝天
-                cast  名单    summon 琪露诺  点名    next  换一位    status  状态
+                cast  名单    summon 琪露诺  点名    next  换一位    status  状态    version  版本
                 mode quiet / normal / lively    limit 1–6    auto  恢复随机
                 weather auto / sun / rain / snow / breeze    切换天气
                 site 蕾米  红魔馆    site guest  邀客    site  目录与场景开关
@@ -114,7 +115,7 @@ sealed partial class Colony
                 act yawn / stretch / hum / shiver / fan  微动作
                 act special idle  按待机节奏演 2～3 轮
                 speed 4–16  帧率    pose  列表    pose auto  停止预览
-                exit  退出桌宠    Esc  收起调试台
+                exit  退出程序    Esc  收起调试台
                 """;
             case "fair": case "岁时": return VillageCommand("fair",tokens);
             case "fauna": case "物候": return VillageCommand("fauna",tokens);
@@ -134,9 +135,10 @@ sealed partial class Colony
             case "cast":
             case "名单":
                 return string.Join("\n", Roster.Ids.Select(i => $"{Roster.Names[i]}  {Roster.Keys[i]}   {Acts.Name(i, Pose.Special)} · {Acts.Name(i, Pose.Skill)}"));
+            case "version": case "版本": return Program.Edition;
             case "status":
             case "状态":
-                return $"{clock.Fps} fps · {(timer.Enabled ? "运行" : "隐藏")} · 同屏 {pets.Count}/{Capacity} · {(fixedCast == null ? "随机来访" : "固定阵容")} {stories.Name}{ChatStatus}\n{climate.Status}\n{VillageStatus()}\n{PlaceStatus()}\n{IncidentStatus()}　{LedgeStatus()}\n{TraceStatus()}　新闻 {gazette.Issues.Count} 条{gazette.Warning}\n" +
+                return $"{Program.Edition} · {clock.Fps} fps · {(timer.Enabled ? "运行" : "隐藏")} · 同屏 {pets.Count}/{Capacity} · {(fixedCast == null ? "随机来访" : "固定阵容")} {stories.Name}{ChatStatus}\n{climate.Status}\n{VillageStatus()}\n{PlaceStatus()}\n{IncidentStatus()}　{LedgeStatus()}\n{TraceStatus()}　新闻 {gazette.Issues.Count} 条{gazette.Warning}\n" +
                     string.Join("\n", pets.Select(p => $"{Roster.Names[p.Id]}  {(p.Leaving ? p.F.State : preview ?? p.F.DisplayPose)} · {Roster.Title(p.Id, p.Leaving ? p.F.State : preview ?? p.F.DisplayPose)}  ({p.B.X:0}, {p.B.Y:0})" +
                         (fixedCast == null && !p.Leaving ? $"  余 {Math.Max(0, p.Remaining):0} 秒" : "")));
             case "mode":
@@ -218,7 +220,7 @@ sealed partial class Colony
                 if(who<0)return "用法 sit 灵梦";
                 var sitter=Active.FirstOrDefault(p=>p.Id==who);
                 if(sitter==null)return Roster.Names[who]+" 现在不在场或正在被拖动";
-                Resume();
+                Resume(keep:sitter);
                 sitter.Perform(Pose.Sit);
                 return Roster.Names[who]+" 先坐下休息";
             case "act":

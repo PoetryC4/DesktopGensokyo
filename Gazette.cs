@@ -120,9 +120,36 @@ sealed partial class Colony
     readonly Gazette gazette;
     Bunbun? paper;
     DateTime localTime=DateTime.Now;
+    // A performance may borrow the poster's score but use different actors.
+    // Keep the original copy for the advertised cast and for improvised duets.
+    internal static string PlayCaption(Chase show)
+    {
+        var ids=show.Ids;
+        var poster=Chase.All.FirstOrDefault(c=>c.Key==show.Key);
+        if(poster==null || poster.Ids.SequenceEqual(ids))return show.Caption;
+        return show.Key switch
+        {
+            "duet29x85" => $"噩梦从掌机里冒出来，哆来咪吞下黑气，给{People(ids[0])}盖好被子，梦里开出一朵月花。",
+            "reverse" => $"正邪挑拨{People(ids[0])}和{People(ids[1])}，两人对视一眼，掉头追着正邪跑上了天花板。",
+            "tea" => $"方糖越垒越高，{People(ids[2])}轻轻一弹，整桌茶杯险些飞了起来。",
+            "manor" => "红魔馆摆开长桌。方糖塔轰然倒下，满桌茶杯在半空停了一拍，红茶竟一滴也没洒。",
+            "clinic" => "药罐里多了一根胡萝卜。大家正忙着找出是谁放的，两根药杵已经分到了手里。",
+            "palace" when !ids.Contains(50) => "古明地恋坐上大椅子，摸摸阿燐的头，又替阿空擦脸。阿空打了个嗝，三个人都成了花脸。",
+            "palace" when !ids.Contains(53) => "觉坐在大椅子上替阿空擦脸。阿燐刚倒好茶，一股黑烟又扑了过来。",
+            "palace" when ids.Contains(52) => "觉刚坐稳，古明地恋就从椅背后探出头。阿空一打嗝，三个人都沾了一脸灰。",
+            "palace" => "古明地恋从觉的椅背后探出头。阿燐推着小车赶来，赶紧给两位倒茶。",
+            "sutra" when ids.Contains(60) => "白莲敲响晨钟，大家依次落座。点名点到封兽鵺，蒲团竟自己跳了起来。",
+            "sutra" => "白莲敲响晨钟，众人刚在蒲团上坐稳，又齐刷刷跳了起来。",
+            "dawn" => "白莲敲起节拍，响子把早课唱成了摇滚。满堂音符蹦蹦跳跳，连坐在蒲团上的人也跟着跳了起来。",
+            "council" => "神子一挥笏板，七嘴八舌的众人齐齐定住。只有一颗供果还在往前滚。",
+            "fairies" => "最后一根冰棍飞过彩虹，妖精们争着去接。等大家坐下来一看，手里竟各有一根。",
+            "moon" => "两边刚摆开阵势，纯狐从头顶悠悠飞过，还挥了挥手。等她飞远，底下已经有人坐下了。",
+            _ => show.Caption
+        };
+    }
     void PublishPlay(Chase show)
     {
-        gazette.Record(new(localTime,"剧场",show.Title,show.Caption,show.Ids));
+        gazette.Record(new(localTime,"剧场",show.Title,PlayCaption(show),show.Ids));
     }
     string NewsCommand(string arg)
     {
@@ -135,7 +162,7 @@ sealed partial class Colony
         if(arg=="text")
             return gazette.Warning+(gazette.Issues.Count==0?"暂时没有新消息。":
                 string.Join("\n",gazette.Issues.Take(12).Select(b=>$"{b.At:MM-dd HH:mm} · {b.Headline}　{b.Detail}")));
-        if(arg!="")return "news 阅读　news text 最近消息　news clear 清空新闻和重逢记录";
+        if(arg!="")return "news 阅读　news text 最近消息　news clear 清空报道、往事、故事进度、手帐、节庆记录和账本";
         if(paper==null || paper.IsDisposed)paper=new Bunbun();
         paper.ReadIssue(gazette.Issues);
         if(!paper.Visible)paper.Show();

@@ -99,6 +99,9 @@ sealed class Flight(int kind, int? seed = null)
     public void Arrive() => Enter(Pose.Arrive, Animations.Duration(Pose.Arrive));
     public void Depart() => Enter(Pose.Depart, Animations.Duration(Pose.Depart));
     Edge? destination;
+    // A diagnostic drop can leave the real window exactly where it was.
+    // Only its old top edge is absent, and only for this fall.
+    internal Edge? DroppedEdge {get;set;}
     static readonly int[] Bob = [0, 0, -2, -4, -6, -6, -6, -4, -2, 0, 0, 2, 4, 4, 4, 2];
     static readonly int[] Rise = [0, 0, -8, -30, -58, -82, -78];
     static readonly Pose[] Acts = [Pose.Special, Pose.Trick, Pose.Dash, Pose.Treasure, Pose.Skill, Pose.Flourish, Pose.Encore];
@@ -219,6 +222,7 @@ sealed class Flight(int kind, int? seed = null)
     void Enter(Pose state, double seconds = 1)
     {
         OnStage = SharedCue = false; overrideCel=-1; HiddenCue=false; gesture = null;
+        if(state is not (Pose.Look or Pose.Shock or Pose.Fall))DroppedEdge=null;
         if (ChooseGesture != null && state is Pose.Idle or Pose.Stand)
             nextGesture = rng.Next(40, 101) * .1;
         // Roll just once per uninterrupted rest, never once per display frame.
@@ -524,7 +528,7 @@ sealed class Flight(int kind, int? seed = null)
             case Pose.Fall:
             case Pose.Toss:
                 for (double left = dt; left > 0 && B.Ground == null; left -= 1.0 / 120)
-                    B.Step(lines, Math.Min(left, 1.0 / 120), 0);
+                    B.Step(lines, Math.Min(left, 1.0 / 120), 0, DroppedEdge);
                 if (B.Ground != null) { walked = walkOnArrival = false; Enter(Pose.Land, .34); }
                 else if (Age > (State == Pose.Toss ? .55 : .64)) { untilLanding = 90; Enter(Pose.Recover, .6); }
                 break;

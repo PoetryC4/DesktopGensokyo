@@ -63,6 +63,19 @@ sealed partial class Colony
             check(p.F.State==Pose.Shock && p.B.Y==y,key+" waits in the air");
             p.F.Tick([],area,.52,false);p.F.Tick([],area,.04,false);
             check(p.F.State==Pose.Fall && p.B.Y>y,key+" falls after surprise");
+            if(key=="fish")
+            {
+                p.B.X=route.A.X;p.B.Y=first.Y;
+                ledge=new LedgeScene(p,route,true);
+                Execute("ledge drop");
+                var lower=first with {Id=501,Y=first.Y+60};
+                List<Edge> stillVisible=[floor,first,lower];
+                p.F.Tick(stillVisible,area,.30,false);p.F.Tick(stillVisible,area,.52,false);
+                p.F.Tick(stillVisible,area,.06,false);
+                check(p.F.State==Pose.Fall && p.B.Y>first.Y && p.B.Ground==null,"drop passes stationary real edge");
+                p.F.Tick(stillVisible,area,.25,false);
+                check(p.B.Ground==lower && p.F.DroppedEdge==null,"next real window still catches falling visitor");
+            }
             p.B.X=simulated.A.X;p.B.Y=simulated.A.Edge.Y;
             stage=new LedgeScene(p,simulated,true);
             stage.Step(10,[]);stage.Close();

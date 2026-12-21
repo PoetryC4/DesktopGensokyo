@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>桌上幻想乡 · 并肩闲聊</title>
+<title>桌上幻想乡 · 动作绘卷</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--gold:#f5ce8e;--paper:#fff1d9;--rose:#ff9999;--line:#49405c;--stage:#1f1b32;--size:3}
@@ -626,7 +626,7 @@ const chatCards=chats.map(c=>{
   $('chatList').append(btn);
   return btn;
 });
-function filterChats(mode='all'){
+function filterChats(mode='all',start=true){
   const next=chats.filter(c=>mode==='all'||c.A===+mode||c.B===+mode);
   if(!next.length)return;
   chatQueue=next;chatTour=false;
@@ -635,7 +635,7 @@ function filterChats(mode='all'){
   $('chatTitle').replaceChildren(...next.map(c=>option(c.Title+' · '+chatPair(c),chats.indexOf(c))));
   chatCards.forEach((b,i)=>b.hidden=!next.includes(chats[i]));
   $('chatList').scrollTop=0;
-  chooseChat(next.includes(lastChat)?lastChat:next[0],chatOrder);
+  if(start)chooseChat(next.includes(lastChat)?lastChat:next[0],chatOrder);
 }
 function stepChat(delta=1){
   const i=(chatQueue.indexOf(lastChat)+chatQueue.length+delta)%chatQueue.length;
@@ -1076,7 +1076,7 @@ search.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();loca
 $('findCast').onclick=locate;
 window.addEventListener('resize',draw);
 filterPlays('all',false);
-filterChats('all');
+filterChats('all',false);
 shelf('reel');focusMode(true);showChapter(0);setSlot(0);
 select(byKey.get('Special'));
 if(location.hash==='#cross')filterPlays('cross');

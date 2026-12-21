@@ -3,6 +3,8 @@ using System.Diagnostics;
 
 static class Program
 {
+    internal static readonly string Edition="桌上幻想乡 "+typeof(Program).Assembly.GetName().Version!.ToString(3);
+
     [STAThread]
     static int Main(string[] args)
     {

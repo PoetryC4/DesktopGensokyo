@@ -11,13 +11,14 @@ sealed partial class Colony
         readonly List<int> served=[];
         int waiting=-1,queued=-1;
         double waitFor;
-        bool stocked;
+        bool stocked,gift;
+        internal bool CoinsVisible=>Layer(1).Visible;
         public int Left {get;private set;}=stock;
         public int Income {get;private set;}
         public int Sold=>served.Count;
         public int Customer=>buyer?.Id??waiting;
         public override string Status=>Prefix+Shop.Name+$" · {Shop.Goods} {Shop.Price} 文　余 {Left}　已售 {Sold}　入账 {Income} 文\n"+
-            (Phase switch{0=>"搭摊",1=>"候客",2=>"交货",_=>"打烊"})+
+            (Phase switch{0=>"搭摊",1=>"候客",2=>gift?"赠送 · 本单免单":"交货",_=>"打烊"})+
             (Customer>=0?" · "+People(Customer):"")+(queued>=0?"　下一位 "+People(queued):"")+"　"+Shop.Lines[Phase];
 
         public string Restock()
@@ -72,7 +73,12 @@ sealed partial class Colony
                 {
                     if(waiting<0)waiting=NextBuyer(c);
                     buyer=Seat(c,waiting,new(center.X+128,center.Y));
-                    if(buyer!=null)Next(2);
+                    if(buyer!=null)
+                    {
+                        // Quote without creating a ledger entry. Only a finished handover earns a stamp.
+                        gift=!Sample && c.Ledger.Shops.GetValueOrDefault(Shop.Key)?.Due(buyer.Id,Shop.Price)==0;
+                        Next(2);
+                    }
                 }
                 if(Phase==1)
                 {
@@ -96,7 +102,7 @@ sealed partial class Colony
             if(Phase==2)
             {
                 Layer(0).Present(VillageCels.Goods(Shop.Key),Frame,VillageScore.Payment(center,Beat,false),new(32,28));
-                if(Beat is >=10 and <=28)
+                if(!gift && Beat is >=10 and <=28)
                     Layer(1).Present(VillageCels.Change,Beat%8,VillageScore.Payment(center,Beat,true),new(16,16));
                 else Layer(1).Hide();
             }

@@ -103,6 +103,13 @@ sealed partial class Colony
         check(day==null && pets.Count==3 && limit==3 && pets.Contains(late) && Ledger.Weekend==null,
             "drag final guest restores quiet cap and retains dragged actor");
         Execute("limit 1");Run(18);
+        Execute("fair demo shrine");Until(()=>day is {Phase:1});
+        Execute("sit 射命丸文");Run(17);
+        check(pets.Count==1 && pets[0].Id==33 && pets[0].F.Seated,"named sitter keeps a temporary seat on closure");
+        Execute("fair demo shrine");Until(()=>day is {Phase:1});
+        Execute("pose Idle");Run(17);
+        check(preview==Pose.Idle && pets.Count==1 && !pets[0].Leaving,"exit windows retire during pose preview");
+        Execute("pose auto");
         check(Execute("shop start dango").Contains("两席"),"one seat cannot run a stall");
         Execute("fauna demo 灵梦");Until(()=>day is Wildlife {Phase:2});
         check(pets.Single().Id==0,"named wildlife observer");
@@ -121,6 +128,9 @@ sealed partial class Colony
             int start=s.Left;
             Execute("shop restock");Execute("shop restock");
             check(s.Left==start+2,"restock once "+visit);
+            Until(()=>s.Phase==2 && s.Beat>=14);
+            check(s.CoinsVisible==(visit<3) && s.Status.Contains("免单")==(visit==3) &&
+                (Ledger.Shops.GetValueOrDefault("dango")?.Units??0)==visit-1,"quote and coin before sale "+visit);
             Until(()=>s.Sold==1);
             check(s.Income==(visit==3?0:s.Shop.Price) && Ledger.Shops["dango"].Units==visit,
                 "third stamp and sale "+visit);

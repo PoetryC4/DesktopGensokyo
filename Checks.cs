@@ -1114,6 +1114,21 @@ static class Checks
         }
         int count=0;
         var tapes=Chase.All.ToDictionary(s=>s.Key,s=>LinkTape.Read(s));
+        var teaTape=tapes["tea"];
+        bool Rejects(LinkTape bad)
+        {
+            try { bad.Validate(Chase.Groups.Single(c=>c.Key=="tea"),"fixture"); return false; }
+            catch(InvalidDataException) { return true; }
+        }
+        var badRow=teaTape.Tracks[0].ToArray();
+        badRow[0]=badRow[0] with { Cel=9999 };
+        check(Rejects(teaTape with {Tracks=null!}) && Rejects(teaTape with {Art=null!}) &&
+              Rejects(teaTape with {Tracks=[null!,..teaTape.Tracks[1..]]}) &&
+              Rejects(teaTape with {Tracks=[badRow,..teaTape.Tracks[1..]]}) &&
+              Rejects(teaTape with {Tracks=teaTape.Tracks[1..]}),"malformed link tracks rejected before staging");
+        using(var restored=Performance.Decode(teaTape.Art[0],true))
+            check(Performance.Decode("?",false)==null && Performance.Decode("AAAA",true)==null && restored!=null,
+                "broken foreground drops one exposure only");
         foreach(int a in Roster.Ids) foreach(int b in Roster.Ids.Where(b=>b>a))
         {
             var c=Chase.PairFor(b,a);
@@ -1129,10 +1144,20 @@ static class Checks
         // full poster cast of six. A missing host must not open the temple.
         check(!Chase.Fits("sutra",[54,55,60]) && !Chase.Fits("palace",[50,51,51]),
             "temple host and unique guest rules");
+        var dreamPoster=Chase.PairFor(29,85);
+        var guestDream=Colony.PlayCaption(dreamPoster with { Ids=[0,85] });
+        check(guestDream.Contains(Roster.Names[0]) && !guestDream.Contains("辉夜") &&
+              Chase.All.All(c=>Colony.PlayCaption(c)==c.Caption),"news follows the sleeper and preserves poster captions");
         foreach(int[] guests in new int[][]{[51,52,53],[50,51,53],[50,52,53],[54,59,60],[55,56,58,59],[54,55,56,57,59,60],
             [54,59,65],[66,67,70],[3,62,63,64],[27,84,88,89]})
         {
             var variant=Chase.Find(guests.Reverse()) ?? throw new Exception("missing alternate cast");
+            var report=Colony.PlayCaption(variant);
+            check(report!=variant.Caption,"news covers alternate cast "+variant.Key);
+            if(variant.Key=="palace")
+                check(report.Contains("觉")==guests.Contains(50) && report.Contains("阿燐")==guests.Contains(51) &&
+                      report.Contains("阿空")==guests.Contains(52) && report.Contains("恋")==guests.Contains(53),
+                      "palace news names only the actors present");
             var tape=LinkTape.Read(variant);
             var starts=guests.Select((_,i)=>new Point(-600+(2*i-guests.Length+1)*48,600)).ToArray();
             check(variant.Ids.SequenceEqual(guests) && tape.Tracks.Length==guests.Length &&

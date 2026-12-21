@@ -248,6 +248,23 @@ sealed record LinkTape(Cue[][] Tracks, string[] Art)
     // Rehearse only alternate casts and retain the last one per venue so a
     // blocked performance can be retried without re-encoding its PNGs.
     static readonly Dictionary<string,(int[] Cast,LinkTape Tape)> alternates=new();
+    internal void Validate(Chase play,string path)
+    {
+        int[] ids=play.Key is "manor" or "clinic" ? Chase.Groups.Single(c=>c.Key==play.Key).Ids : play.Ids;
+        if(Tracks==null || Tracks.Length!=ids.Length || Art is not {Length:Chase.Beats} ||
+           Art.Any(string.IsNullOrWhiteSpace))throw new InvalidDataException(path);
+        var stage=StageArt.Playhouse;
+        for(int i=0;i<ids.Length;i++)
+        {
+            if(Tracks[i] is not {Length:Chase.Beats})throw new InvalidDataException(path);
+            foreach(var cue in Tracks[i])
+                if(cue.X < -stage.AnchorX || cue.X >= stage.Width-stage.AnchorX ||
+                   cue.Y < -stage.AnchorY || cue.Y >= stage.Height-stage.AnchorY ||
+                   cue.Face is not (1 or -1) || !Enum.IsDefined(cue.Pose) || cue.Beat<0 ||
+                   cue.Cel < -1 || cue.Cel>=0 && cue.Cel>=Sprites.CelCount(ids[i],cue.Pose))
+                    throw new InvalidDataException(path);
+        }
+    }
     public static LinkTape Read(Chase play, bool preview=false)
     {
         if(Chase.VariableGroups.Contains(play.Key))
@@ -263,8 +280,8 @@ sealed record LinkTape(Cue[][] Tracks, string[] Art)
         string path=PathOf(play.Key);
         if (!preview) path=Path.Combine(AppContext.BaseDirectory,path);
         var tape=JsonSerializer.Deserialize<LinkTape>(File.ReadAllText(path),Options);
-        if (tape==null || tape.Tracks.Any(t=>t.Length!=Chase.Beats)
-            || tape.Art.Length!=Chase.Beats) throw new InvalidDataException(path);
+        if (tape==null) throw new InvalidDataException(path);
+        tape.Validate(play,path);
         if (tape.Tracks.Length==play.Ids.Length) return tape;
         if (play.Key=="manor")
         {

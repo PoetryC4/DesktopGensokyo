@@ -27,6 +27,21 @@ sealed class Performance(Pet[] actors,LinkTape tape,Performance.Layout layout,Re
         foreground?.Dispose(); foreground=null;
         foreach(var p in actors)if(!p.IsDisposed)p.F.EndScene();
     }
+    internal static Bitmap? Decode(string encoded,bool mirror)
+    {
+        try
+        {
+            using var stream=new MemoryStream(Convert.FromBase64String(encoded));
+            using var png=new Bitmap(stream);
+            if(mirror)png.RotateFlip(RotateFlipType.RotateNoneFlipX);
+            return new Bitmap(png);
+        }
+        catch(Exception ex) when(ex is FormatException or ArgumentException or System.Runtime.InteropServices.ExternalException)
+        {
+            // Drop only the broken foreground exposure. The actors keep their cues.
+            return null;
+        }
+    }
     sealed class PlayWindow : Glass
     {
         Bitmap? image;
@@ -36,10 +51,7 @@ sealed class Performance(Pet[] actors,LinkTape tape,Performance.Layout layout,Re
         }
         public void Display(string encoded,bool mirror)
         {
-            using var stream=new MemoryStream(Convert.FromBase64String(encoded));
-            using var png=new Bitmap(stream);
-            var next=new Bitmap(png);
-            if(mirror)next.RotateFlip(RotateFlipType.RotateNoneFlipX);
+            var next=Decode(encoded,mirror);
             image?.Dispose(); image=next;
             Invalidate();
         }
@@ -67,7 +79,7 @@ sealed class Performance(Pet[] actors,LinkTape tape,Performance.Layout layout,Re
             var layout=Arrange(tape.Tracks,area,actors.Select(Feet).ToArray(),others);
             return layout==null ? null : new Performance(actors,tape,layout,area);
         }
-        catch(Exception ex) when(ex is IOException or InvalidDataException or System.Text.Json.JsonException)
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
         {
             // A locally customised pack may lack an expanded scene.
             return null;

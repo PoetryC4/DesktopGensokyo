@@ -8,11 +8,13 @@ internal sealed class ShopAccount
     [System.Text.Json.Serialization.JsonIgnore]
     public int Units=>Visits.Values.Sum();
 
+    public int Due(int customer,int price)=>(Visits.GetValueOrDefault(customer)+1)%3==0?0:price;
     public int Sell(int customer,int price)
     {
-        int count=Visits[customer]=Visits.GetValueOrDefault(customer)+1;
-        if(count%3==0){Gifts++;return 0;}
-        Revenue+=price;return price;
+        int charge=Due(customer,price);
+        Visits[customer]=Visits.GetValueOrDefault(customer)+1;
+        if(charge==0)Gifts++;
+        Revenue+=charge;return charge;
     }
     internal bool Valid(StallSpec spec)=>Visits!=null && Visits.All(kv=>kv.Key>=0 && kv.Key<Roster.Count &&
         kv.Key!=spec.Owner && kv.Value is >0 and <100000) && Gifts==Visits.Values.Sum(v=>v/3) &&

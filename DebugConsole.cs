@@ -16,7 +16,7 @@ sealed class DebugConsole : Form
     public DebugConsole(Func<string, string> execute)
     {
         this.execute = execute;
-        Text = "桌上幻想乡 · 博丽神社调试台";
+        Text = Program.Edition+" · 博丽神社调试台";
         FormBorderStyle = FormBorderStyle.None;
         TopMost = DoubleBuffered = KeyPreview = true;
         ShowInTaskbar = false;
