@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>桌上幻想乡 · 动作绘卷</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#f5ce8e;--paper:#fff1d9;--rose:#ff9999;--line:#49405c;--stage:#1f1b32;--size:3}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 45% 0,#382740,transparent 70%),#141322;color:var(--paper);font:15px/1.5 "Microsoft YaHei UI",sans-serif}
+main{width:min(1140px,94vw);margin:auto;padding:20px 0}
+header,.brand,.tools,.bar,.transport,.sidehead,.topline,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:20px}.brand{gap:18px}
+.crest{width:52px;height:52px;flex:none}h1,h2,p{margin:0}
+h1,h2,.role{font-family:"STSong","Songti SC","SimSun",serif;letter-spacing:.1em}
+h1{font-size:clamp(23px,3.5vw,34px);line-height:1.2}
+h2{font-size:20px;font-weight:600}
+.sub{margin-top:5px;font-size:12px;color:var(--gold);letter-spacing:.22em}
+.status{font-size:13px;letter-spacing:.06em;color:#ccc1cf}
+.status:before{content:'';display:inline-block;width:7px;height:7px;margin-right:9px;transform:rotate(45deg);background:var(--rose)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 278px;gap:16px}
+.viewer,aside{border:1px solid var(--line);border-radius:14px;background:var(--stage);overflow:hidden;box-shadow:0 14px 45px #0d081632}
+.viewer{display:flex;flex-direction:column}
+.topline{padding:13px 20px;background:#2b233c;border-bottom:1px solid var(--line)}
+.clip-title{display:flex;gap:11px;align-items:baseline}.clip-title small{color:var(--rose);font:13px Consolas,monospace}
+button{font:inherit;cursor:pointer;color:inherit;border:1px solid transparent;border-radius:6px;background:transparent;transition:background .12s,color .12s}
+button:hover{color:#fff;background:#44334e}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tools{background:#181525;gap:2px;border-radius:8px;padding:3px}.tools button{padding:3px 10px;font:14px Consolas,monospace;color:#d3c5d4}
+.tools [aria-pressed=true]{background:#57415c;color:#ffe3b1}
+.stage{overflow:hidden;flex:1;min-height:375px;position:relative;isolation:isolate;background:linear-gradient(#201f43 0%,#494371 52%,#b36a83 90%);display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:16px 4% 12px;gap:4%}
+.scene{z-index:-1;position:absolute;inset:0;width:100%;height:100%}
+.actor{text-align:center;min-width:0;display:grid;justify-items:center;gap:14px}
+.cel{display:grid;place-items:center;width:100%;height:264px;position:relative}
+.cel img{width:calc(72px * var(--size));max-width:100%;height:auto;image-rendering:pixelated;display:block}
+.caption{padding:6px 22px;border-radius:5px;color:#fdf0db;background:#19162ac9;border-top:2px solid var(--rose);min-width:145px}
+.actor+.actor .caption{border-color:var(--gold)}.role{font-size:19px;font-weight:600}
+.action{color:#f1c8cb;font-size:13px;letter-spacing:.08em}.actor+.actor .action{color:var(--gold)}
+.deck{padding:18px 22px 15px}
+.bar{margin-bottom:15px;flex-wrap:wrap}.transport{gap:6px}.transport button{padding:0 11px;background:#332d47;height:36px;display:grid;place-items:center}
+.transport button:hover{background:#564162}
+.transport svg{fill:currentColor;width:15px;height:16px}
+button#play{display:flex;gap:7px;align-items:center;padding:0 17px;background:#f5bc87;color:#31192d;font-weight:600}
+button#play:hover{background:#ffe0a4}
+#counter{font:14px/1.5 Consolas,monospace;letter-spacing:.04em;color:var(--gold)}
+#timeline{display:flex;gap:2px;height:42px}#timeline.dense button{font-size:0}.ground .cel:after{content:"";position:absolute;bottom:calc(50% - var(--half-body,44px) - 4px);height:4px;width:96%;background:#f9d7a2;box-shadow:0 4px #854959}.cel{container-type:inline-size}
+#timeline button{flex:1;min-width:0;background:#3c334f;color:#c9bbd3;font:13px Consolas,monospace;padding:0;border-radius:4px;border-bottom:3px solid #6b5574}
+#timeline button:nth-child(even){background:#352e48}
+#timeline button:hover{border-color:var(--gold)}
+#timeline button[aria-current=true]{color:#351d34;background:#ffa6a2;border-color:#ffe2c3;font-weight:bold}
+.scale{margin-top:8px;display:flex;justify-content:space-between;color:#b9adc0;font-size:12px}
+aside{display:flex;flex-direction:column;padding:20px 16px;gap:16px}
+.sidehead{padding:0 4px}.sidehead small{color:var(--gold);font-size:13px}
+#actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;align-content:start}
+#actions button{display:flex;align-items:center;gap:10px;font-size:14px;padding:6px 8px;text-align:left;background:#2c263e;min-height:36px}
+#actions button:hover{background:#49334e}
+#actions small{font:11px Consolas,monospace;color:#aa98b4}
+#actions [aria-pressed=true]{background:#663445;color:#ffe5cb;border-color:#de797f}
+#actions [aria-pressed=true] small{color:#ffaaa7}
+.note{margin-top:auto;padding:12px 5px 0;color:#c5b9ce;font-size:13px;line-height:1.85;border-top:1px solid var(--line)}
+footer{color:#b7a9c0;font-size:12px;padding:18px 2px;flex-wrap:wrap}
+kbd{font:12px Consolas,monospace;color:#e2cdd6;display:inline-block;padding:1px 6px;border-radius:4px;border:1px solid var(--line)}
+@media(max-width:860px){.layout{grid-template-columns:1fr}#actions{grid-template-columns:repeat(4,1fr)}.status{display:none}.note{margin-top:0}}
+@media(max-width:530px){.topline{padding:11px}.stage{padding:10px 1%;min-height:275px;gap:0}.cel{height:215px}.caption{min-width:0;width:92%;padding:6px 0}.role{font-size:16px}.deck{padding:12px}.transport button{padding:0 9px}#actions{grid-template-columns:repeat(3,1fr)}#actions button{gap:5px;padding:8px 5px}.tools button{padding:4px 7px}.clip-title small{display:none}.scale{font-size:11px}.crest{width:43px}}
+#cast{display:grid;grid-template-columns:repeat(11,minmax(82px,1fr));gap:5px;margin:0 0 14px;overflow-x:auto;padding:1px 1px 4px}
+#cast button{background:#2b233c;display:grid;justify-items:center;padding:7px 1px;font-size:13px;gap:5px;color:#d9cde5}
+#cast button[hidden]{display:none}
+#chapters{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+#cast{grid-template-columns:repeat(var(--columns,11),minmax(86px,1fr));max-width:var(--row,100%);margin-inline:auto}
+#cast button{white-space:nowrap}
+#castbar{flex-wrap:wrap}#castbar span{display:none}
+#shelves #lottery{color:#ffe4ac;border-color:#b98561;background:#4a3241}
+#finder{display:flex;gap:4px;align-items:center}
+#lookup{font:inherit;font-size:13px;background:#201a30;border:1px solid #695473;border-radius:5px;color:#f5e9f4;padding:6px 9px;width:152px}
+#lookup::placeholder{color:#c4b3cf}
+#lookup:focus-visible{outline:2px solid var(--gold)}
+#shelves #findCast{color:var(--rose);padding-inline:9px}
+@media(max-width:1250px){#castbar span{display:none}}
+@media(max-width:1010px){#castbar{flex-wrap:wrap}}
+#cast img{image-rendering:pixelated;width:72px;height:88px}
+#cast button:hover{background:#49334e}
+#cast [aria-pressed=true]{border-color:var(--rose);background:#522c43;color:#ffe6e4}
+#cast [data-slot="1"]{border-color:var(--gold);background:#50393a;color:#ffe6bf}
+#castbar{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#b9adc0;margin:0 0 8px;font-size:13px}
+#castbar button{border-color:var(--line);padding:4px 9px}
+#chapters{justify-content:center;flex:1 1 auto}
+#castbar #chapters button{flex:1 0 auto;max-width:122px}
+#castbar button[aria-pressed=true]{background:#503343;color:var(--rose);border-color:#bd6675}
+#castbar #right[aria-pressed=true]{color:var(--gold);background:#513b3f;border-color:var(--gold)}
+#actions{gap:5px}
+#actions button{min-height:30px;padding:5px 6px;gap:7px;font-size:13px}
+@media(max-width:580px){#castbar{flex-wrap:wrap}#castbar span{font-size:12px}#castbar button{padding:3px 9px}}
+#visits,#reel,#plays{scrollbar-width:thin;scrollbar-color:#80617b transparent;padding-bottom:6px}
+#visits{display:flex;gap:6px;margin:0 0 9px;overflow-x:auto;white-space:nowrap;align-items:center}
+#visits span{font-size:12px;color:#98e2ee;margin-right:6px}
+#visits button{background:#272c43;border:1px solid #414966;color:#d3dfed;padding:6px 12px;font-size:13px}
+#visits button:hover{background:#394362}
+#visits button[aria-pressed=true]{color:#dafbff;background:#254456;border-color:#6bc7d3}
+#reel{display:flex;align-items:center;gap:5px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px;white-space:nowrap}
+#reel button{background:#302842;border:1px solid #49405c;padding:6px 12px;font-size:13px;color:#d8cde2}
+.tools button:disabled{opacity:.35;cursor:default}
+#reel button:hover{background:#51415c}
+#reel button[aria-pressed=true]{color:#ffdfaa;background:#50393a;border-color:#ce9f71}
+#reel span{font-size:12px;color:#f5ce8e;margin-right:6px}
+.stage.focus{grid-template-columns:1fr}
+.stage.focus .actor+.actor{display:none}
+.cel .overlay{position:absolute;max-width:none;pointer-events:none}
+.cel .overlay[hidden]{display:none}
+@media(max-width:585px){.stage.wide{grid-template-columns:1fr;gap:16px}}
+#plays{display:flex;align-items:center;gap:6px;overflow-x:auto;white-space:nowrap;margin-bottom:9px}
+#plays span{color:#ffacbe;font-size:12px;margin-right:6px}
+#plays button{font-size:13px;background:#37263e;color:#f2dfe8;border:1px solid #65445b;padding:6px 12px}
+#plays button:hover,#plays button[aria-pressed=true]{color:#ffe6d7;background:#653649;border-color:#ff9ca7}
+#ensemble,#summary,.story .actor{display:none}
+.stage.story{display:flex;flex-direction:column;justify-content:center;padding:0;gap:0}
+.story #ensemble{display:block;position:relative;flex:1;width:100%;min-height:325px;pointer-events:none}
+#ensemble img{position:absolute;image-rendering:pixelated}
+.story #summary{display:block;margin:0 12px 16px;font-size:14px;color:#fff1db;background:#211a36ed;text-align:center;border:1px solid #564669;border-radius:7px;padding:9px 14px}
+.story #ensemble img[hidden],.tools[hidden]{display:none}
+#timeline.dense button{padding:0;min-width:0;flex:1}
+@media(max-width:585px){.story #ensemble{min-height:220px}.story #summary{font-size:12px}#timeline.dense{gap:1px}}
+/* Keep the player in view when browsing the long libraries. */
+#shelves{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:9px}
+#shelves button{padding:5px 12px;border:1px solid #594661;font-size:13px}
+#shelves button[aria-pressed=true]{color:#ffe0ab;border-color:#cc9971;background:#523948}
+#shelves #relay{color:#ffc9c9;border-color:#a45363;margin-left:auto}
+#shelves #relay[aria-pressed=true]{color:#31192d;background:#ffaaa7}
+#plays[hidden],#visits[hidden],#reel[hidden]{display:none}
+#plays,#visits,#reel{margin-bottom:9px;scrollbar-width:thin}
+#actions{max-height:510px;overflow:auto;scrollbar-color:#80617b transparent;scrollbar-width:thin}
+.viewer{align-self:start;min-width:0}.stage{min-height:400px}
+#timeline.dense button{min-width:0}
+@media(max-width:860px){#actions{max-height:none}.stage{min-height:300px}}
+@media(min-width:861px) and (max-height:990px){
+  main{padding-top:10px}header{margin-bottom:10px}.crest{width:42px}h1{font-size:27px}
+  #cast img{width:54px;height:66px}#cast button{padding:3px 1px;gap:2px}#cast{margin-bottom:7px}
+  .stage{min-height:320px}.story #ensemble{min-height:252px}.topline{padding-block:9px}
+  .deck{padding:12px 16px}.bar{margin-bottom:9px}#timeline{height:32px}
+}
+@media(max-width:590px){#shelves{gap:4px}#shelves button{padding:4px 7px}#shelves #relay{margin-left:0}.stage{min-height:275px}
+  main{padding-top:12px}header{margin-bottom:12px}.sub{letter-spacing:0;font-size:11px}
+  #cast img{width:54px;height:66px}#cast button{padding:4px 1px}
+  #castbar{justify-content:flex-start}.story #summary{padding:6px 8px}
+}
+#reel{flex-wrap:wrap}
+#reel #grand{margin-right:6px;color:var(--gold)}
+#reel #toggleCast{color:#ffbfc5}
+#reel button[aria-pressed=true]{box-shadow:inset 0 -2px #d39873}
+@media(max-width:650px){#reel button{padding:5px 8px;font-size:12px}}
+#plays{flex-wrap:wrap;overflow:visible}
+#plays select{font:inherit;font-size:13px;color:var(--paper);border:1px solid #6a526f;background:#282339;border-radius:6px;padding:6px}
+#plays #duoControls{display:flex;gap:6px;align-items:center;margin-left:auto}
+#plays #pairGo{color:#ffdbac;border-color:#ba8061}
+#program{position:relative;display:grid;align-content:start;gap:5px;max-height:clamp(320px,50vh,540px);overflow-y:auto;scrollbar-color:#80617b transparent;scrollbar-width:thin;padding-right:4px}
+#program button{background:#302740;display:grid;grid-template-columns:1fr auto;text-align:left;padding:9px 10px;font-size:14px;row-gap:3px}
+#program button:hover{background:#49334e}
+#program [aria-pressed=true]{background:#663445;border-color:#de797f}
+#program span{grid-area:1/2;color:var(--gold);font-size:12px}
+#program small{grid-column:1/-1;font-size:12px;color:#e0c6d3}
+#program button[hidden],aside[hidden],#casting{display:none}
+.story #casting{display:block;margin:11px 16px 0;color:var(--gold);font-size:14px;text-align:center;text-shadow:0 1px 3px #161228;background:#211a36bd;padding:1px 12px;border-radius:6px}
+.story #ensemble{min-height:288px}
+@media(min-width:1100px) and (min-height:910px){.story #ensemble{min-height:432px}}
+@media(max-width:960px){#plays #duoControls{margin-left:0}}
+@media(max-width:650px){
+  #plays #duoControls{width:100%}#duoControls select{min-width:0;flex:1}
+  #plays button,#plays select{padding:5px 6px;font-size:12px}
+  #plays #theatreFilter{max-width:112px}
+  .story #casting{font-size:12px}.story #ensemble{min-height:205px}
+  .clip-title{flex-wrap:wrap;gap:4px 10px}
+}
+@media(min-width:861px) and (max-height:830px){
+  .story #ensemble{min-height:252px}
+  .story #casting{margin-top:5px}
+  .story #summary{margin-bottom:8px;padding:5px 10px}
+  #cast img{width:45px;height:55px}
+  #plays,#shelves,#cast{margin-bottom:5px}
+  header{margin-bottom:6px}
+  .stage.story{min-height:315px}
+  .story + .deck{padding-block:8px}
+  .story + .deck #timeline{height:24px}
+  #program{max-height:330px}
+}
+@media(max-width:530px){
+  #castbar span{display:none}
+  #duoControls select{width:0;max-width:calc((94vw - 142px)/2)}
+  #plays #duoControls{display:flex;max-width:100%}
+  #plays #duoControls span{margin-right:0}
+  #castbar button{padding:4px 6px}
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .story #casting{margin-inline:8px}
+}
+#placeCards,#sites[hidden],body.scenic #cast,body.scenic #castbar{display:none}
+.scenic #placeCards{display:grid;position:relative;grid-template-columns:repeat(21,minmax(87px,1fr));gap:7px;overflow-x:auto;scrollbar-width:thin;padding:1px 0 5px;margin-bottom:10px;scrollbar-color:#80617b transparent}
+#placeCards button{display:grid;justify-items:center;background:#29243e;padding:6px 1px;gap:3px;color:#eedceb;font-size:14px}
+#placeCards button:hover{background:#483750}
+#placeCards button[aria-pressed=true]{background:#522b43;border-color:#fa949d;color:#ffdfa0}
+#placeCards img{height:clamp(56px,8.4vh,86px);max-width:100%;image-rendering:pixelated;object-fit:contain}
+#sites{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:14px;color:#ffdfe5;font-size:13px}
+#sites button{padding:5px 10px;border-color:#624759;background:#382539}
+#sites button:hover,#sites [aria-pressed=true]{border-color:#ffada7;background:#663445}
+#sites span{margin-left:auto;color:#c6b8d0;font-size:12px}
+.scenic .stage{background:radial-gradient(ellipse at 50% 72%,#51405f 0%,#332849 50%,#1e1e3c 100%)}
+.scenic .scene{opacity:.18}
+.scenic .story #ensemble{min-height:340px}
+.scenic .story #casting{color:#ead9ef;background:none;font-size:14px}
+.scenic .story #summary{margin-bottom:12px;font-size:13px}
+.scenic #timeline{gap:1px}
+#visitorButtons{display:grid;gap:6px}
+#visitorButtons button{display:flex;align-items:center;gap:13px;font-size:14px;text-align:left;background:#322945;padding:5px 12px}
+#visitorButtons button:after{content:'邀请';margin-left:auto;font-size:12px;color:#ccb8d8}
+#visitorButtons button:hover{background:#47314b}
+#visitorButtons button[aria-pressed=true]{border-color:#e6878c;color:#ffe2a8;background:#61354b}
+#visitorButtons:not(.landOnly) button[aria-pressed=true]:after{content:'已选';color:#ffb7a2}
+#visitorButtons img{width:36px;height:44px;image-rendering:pixelated}
+.placeFacts{font-size:14px;line-height:1.8;padding-left:6px}
+#siteStats{color:#f5cb92;font-size:13px}
+@media(min-height:990px) and (min-width:1090px){.scenic .story #ensemble{min-height:440px}}
+@media(max-height:840px){.scenic .story #ensemble{min-height:270px}#visitorButtons button{padding-block:2px}#visitors{gap:10px;padding-block:14px}#visitors .note{line-height:1.65}.scenic #placeCards{margin-bottom:3px}#sites{margin-bottom:8px}}
+@media(max-width:860px){#visitorButtons{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#visitorButtons button{gap:6px;padding:4px}#visitorButtons button:after,#sites span{display:none}#visitors{gap:9px}.scenic .story #ensemble{min-height:250px}}
+@media(max-width:530px){.scenic .story #ensemble{min-height:204px}.scenic .story #summary{margin:0 8px 10px;font-size:12px}.scenic #placeCards{grid-template-columns:repeat(21,86px);gap:4px}#placeCards img{height:55px}#sites button{font-size:12px;padding:4px 7px}#sites{gap:4px}#placeCards button{font-size:12px}}
+#seats:not([hidden]){display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+#seats button{padding:5px 10px;background:#34283f;border-color:#624859;font-size:13px}
+#seats button:hover,#seats button[aria-pressed=true]{background:#663445;border-color:#ffada7}
+#seats span{margin-left:auto;color:#d3bfd1;font-size:12px}
+@media(max-width:790px){#seats span{display:none}#seats button{padding:4px 7px;font-size:12px}}
+#chats:not([hidden]){display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#chats button,#chats select{font:inherit;font-size:13px;border:1px solid #624859;background:#34283f;border-radius:6px;color:var(--paper);padding:5px 11px;min-height:32px}
+#chats select{background:#292339}#chats #chatTitle{display:none}
+#chats button:hover,#chats button[aria-pressed=true]{background:#63344b;border-color:#f4a09b}
+#chats #chatSwap{color:#ffdfa7;border-color:#9a6759}
+#chats #chatTour{margin-left:auto}
+#chatPanel{min-width:0;gap:12px}
+#chatList{display:grid;position:relative;gap:5px;overflow-y:auto;max-height:clamp(300px,49vh,505px);scrollbar-width:thin;scrollbar-color:#80617b transparent;padding-right:3px}
+#chatList button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 7px;padding:8px 11px;background:#302740;text-align:left;font-size:14px}
+#chatList button[hidden],#chatBubble[hidden],.chatting #casting{display:none}
+#chatList button:hover{background:#463354}
+#chatList [aria-pressed=true]{background:#633245;border-color:#e68486}
+#chatList small{grid-column:1/-1;color:#e2cddc;font-size:12px}
+#chatList span{grid-area:1/2;color:var(--gold);font:13px Consolas,monospace}
+.chatting #ensemble{--floor:82%;isolation:isolate}
+/* The actors and the prop share a single baseline on the veranda. */
+.chatting #ensemble:before{position:absolute;content:"";z-index:-1;top:var(--floor);left:2%;width:96%;height:12px;
+  background:repeating-linear-gradient(90deg,transparent 0 55px,#62384d 55px 58px),linear-gradient(#ffc687 0 3px,#ca795f 3px 6px,#804455 6px 9px,#542e48 9px);
+  box-shadow:0 3px #271832}
+.chatting #summary{display:flex;align-items:center;gap:12px;justify-content:center;background:#211a36df;line-height:1.6;padding:5px 14px}
+.chatting #summary span:first-child{color:#ffabb0}.chatting #summary span:last-child{color:#ffda99}
+.chatting #summary span[aria-current=true]{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+.chatting #summary small{color:#e6d7e7;font-size:12px}
+#chatBubble{position:absolute;z-index:2;width:max-content;max-width:95%;font-size:clamp(14px,1.65vw,18px);font-weight:600;line-height:1.45;
+  --ink:#33203b;--paper:#fff2e6;--accent:#ec888a;color:var(--ink);background:var(--paper);padding:7px 14px;
+  box-shadow:0 -3px var(--ink),3px 0 var(--ink),-3px 0 var(--ink),0 3px var(--ink),0 6px #21172d52,inset 0 -3px var(--accent)}
+#chatBubble[data-speaker="1"]{--paper:#fff7d8;--accent:#efb762}
+#chatBubble:after{content:"";position:absolute;left:calc(var(--tail) - 6px);bottom:-8px;width:12px;height:11px;
+  background:var(--accent);clip-path:polygon(0 0,100% 0,100% 56%,75% 56%,75% 100%,25% 100%,25% 56%,0 56%)}
+#chatBubble:before{content:"";position:absolute;left:calc(var(--tail) - 9px);bottom:-11px;width:18px;height:11px;
+  background:var(--ink);clip-path:polygon(0 0,100% 0,100% 56%,83% 56%,83% 100%,17% 100%,17% 56%,0 56%)}
+.chatting #timeline.dense{gap:0;touch-action:pan-y}
+.chatting #timeline.dense button{border-radius:0;border:0}
+.chatting #timeline button[data-speaker="0"]{background:#95536c}
+.chatting #timeline button[data-speaker="1"]{background:#a67c50}
+.chatting #timeline button[aria-current=true]{position:relative;background:#fff0bb;box-shadow:0 0 0 1px #ffedcc;z-index:1}
+@media(max-width:860px){
+  #chats #chatTitle{display:block;min-width:0;flex:1;max-width:100%}
+  #chatList{grid-template-columns:repeat(auto-fit,minmax(194px,1fr));max-height:255px}
+}
+@media(max-width:640px){
+  #chats:not([hidden]){display:grid;grid-template-columns:auto auto 1fr auto;gap:4px}
+  #chats #chatFilter{grid-column:1/3;min-width:0}#chats #chatTitle{grid-column:3/5;width:100%}
+  #chats select,#chats button{font-size:12px;padding:4px 5px}#chats #chatTour{margin-left:0}
+  .chatting .clip-title small{display:inline;font-size:11px}
+  .chatting #counter{font-size:12px;letter-spacing:0}
+  .chatting #summary{gap:8px;padding:4px 8px;margin:0 6px 10px}
+  #chatBubble{padding:6px 10px}
+}
+@media(max-width:370px){#chats button{padding-inline:2px;font-size:11px}.chatting .transport{gap:2px}.chatting button#play{padding:0 10px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand">
+<svg class="crest" viewBox="0 0 48 48" shape-rendering="crispEdges" aria-hidden="true">
+<path fill="#f4cb8b" d="M1 5h46v4H1zM21 13h6v8h-6zM7 39h10v4H7zM31 39h10v4H31z"/>
+<path fill="#f57e80" d="M4 9h40v4H4zM9 13h6v26H9zM33 13h6v26h-6zM4 20h40v4H4z"/>
+<path fill="#ffdab3" d="M12 27h4v4h-4zM16 29h4v4h-4zM20 31h8v4h-8zM28 29h4v4h-4zM32 27h4v4h-4z"/>
+</svg><div><h1>桌上幻想乡</h1><p class="sub">红魔乡 至 绀珠传　/　90 人动作绘卷　<a href="LostGallery.html" style="color:#f4cb8b">拾遗绘卷 ↗</a>　<a href="Tales.html" style="color:#f4cb8b">异闻录 ↗</a></p></div>
+</div><div class="status" id="showCount"></div>
+</header>
+<div id="castbar"><div id="chapters"><button aria-pressed="true">绀珠传</button><button aria-pressed="false">深秘录</button><button aria-pressed="false">辉针城</button><button aria-pressed="false">心绮楼</button><button aria-pressed="false">神灵庙</button><button aria-pressed="false">妖精大战争</button><button aria-pressed="false">文花帖 DS</button><button aria-pressed="false">星莲船</button><button aria-pressed="false">地灵殿</button><button aria-pressed="false">绯想天</button><button aria-pressed="false">风神录</button><button aria-pressed="false">花映塚</button><button aria-pressed="false">萃梦想 ＋ 永夜抄</button><button aria-pressed="false">妖妖梦</button><button aria-pressed="false">红魔乡</button><button aria-pressed="false">全员</button></div><div><button id="left" aria-pressed="true">更换左侧</button> <button id="right" aria-pressed="false">更换右侧</button></div><span>选择头像替换角色，点击已上场的另一位可交换位置</span></div>
+<nav id="cast" aria-label="角色名册"></nav>
+<nav id="placeCards" aria-label="来访风景"></nav>
+<nav id="shelves" aria-label="浏览演出">
+<button data-shelf="chats" aria-pressed="true">并肩闲聊</button>
+<button data-shelf="seats" aria-pressed="false">席地小憩</button>
+<button data-shelf="sites" aria-pressed="false">来访风景</button>
+<button data-shelf="plays" aria-pressed="false">联动小剧场</button>
+<button id="crossbill" title="只看这次新编的跨作品联动">✦ 跨作品新戏</button>
+<button data-shelf="visits" aria-pressed="false">来访绘卷</button>
+<button data-shelf="reel" aria-pressed="false">专属演出</button>
+<button id="lottery" title="从群像、专属、闲聊、风景和特别篇中抽一场">✦ 抽一签</button>
+<div id="finder"><input type="search" id="lookup" list="names" aria-label="按姓名点播" placeholder="名字或英文名" autocomplete="off"><datalist id="names"></datalist><button id="findCast">点名</button></div>
+<button id="relay" aria-pressed="false">▶ 特别篇轮播</button>
+</nav>
+<nav id="chats" aria-label="闲聊选集">
+<select id="chatFilter" aria-label="按角色筛选闲聊"><option value="all">全部角色</option></select>
+<select id="chatTitle" aria-label="选择闲聊剧目"></select>
+<button id="chatPrev">上一段</button><button id="chatNext">下一段</button>
+<button id="chatSwap" title="交换先坐的人"></button>
+<button id="chatTour" aria-pressed="false">▶ 闲聊轮播</button>
+</nav>
+<nav id="seats" aria-label="坐姿预览" hidden>
+<button id="seatCount">单人放大</button><button id="seatPrev">上一组</button><button id="seatNext">下一组</button>
+<button id="seatTour">▶ 全员坐姿</button><span>选头像换人 · 桌面调试台输入 sit 即可观看</span>
+</nav>
+<nav id="sites" aria-label="场景播放控制" hidden>
+<button id="prevSite">上一景</button><button id="nextSite">下一景</button>
+<button id="landLoop">▶ 场景轮播</button><button id="emptyScene">只看风景</button>
+<span>10 秒演示 · 桌面版按实际时间停留</span>
+</nav>
+<nav id="plays" aria-label="联动小剧场" hidden>
+<select aria-label="按角色或类型筛选" id="theatreFilter"><option value="all">全部剧目</option><option value="cross">跨作品新戏</option>
+<option value="cross3">新戏 · 三人</option><option value="cross4">新戏 · 四人</option><option value="cross5">新戏 · 五人</option><option value="cross6">新戏 · 六人</option><option value="cross2">新戏 · 双人</option><option value="debut">文花帖 DS 至绀珠传</option><option value="duo">双人戏</option><option value="company">群像</option></select>
+<button id="backPlay">上一场</button><button id="forwardPlay">下一场</button><button id="playlist">▶ 联动轮播</button>
+<div id="duoControls"><span>自由配对</span><select id="castA" aria-label="第一位演员"></select> × <select id="castB" aria-label="第二位演员"></select><button id="pairGo">开演</button></div>
+</nav>
+<nav id="visits" aria-label="来访绘卷" hidden><span>选搭档</span></nav>
+<nav id="reel" aria-label="角色专属演出" hidden><button id="toggleCast">双人对照</button><button id="debut">▶ 新人轮播</button><button id="grand">▶ 专属轮播</button></nav>
+<div class="layout">
+<section class="viewer" aria-label="动作播放器">
+<div class="topline"><div class="clip-title"><h2 id="title"></h2><small id="key"></small></div>
+<div class="tools" aria-label="显示倍率"><button data-size="1">1×</button><button data-size="1.5">1.5×</button><button data-size="2">2×</button><button data-size="3" aria-pressed="true">3×</button></div></div>
+<div class="stage">
+<svg class="scene" viewBox="0 0 800 380" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">
+<defs>
+<path id="star" d="M-2 -6h4v4h4v4h-4v4h-4v-4h-4v-4h4z" fill="#f6ca94"/>
+<path id="pine" d="M-3 0h6v-10h19v-6h-6v-6h-5v-6h6v-5h-6v-7H6v-5h5v-5H6v-7H3v-8h-6v8h-3v7h-5v5h5v5h-5v7h-6v5h6v6h-5v6h-6v6h19z"/>
+<path id="cloud" d="M0 0h32v-6h22v-6h29v6h16v6h48v6H0z"/>
+</defs>
+<g fill="#ffe4c9" opacity=".75">
+<path d="M45 72h3v3h-3zM90 142h3v3h-3zM253 51h3v3h-3zM307 113h3v3h-3zM456 41h3v3h-3zM665 70h3v3h-3zM754 115h3v3h-3zM524 110h3v3h-3zM602 31h3v3h-3z"/>
+<use href="#star" x="102" y="49"/><use href="#star" x="325" y="67"/><use href="#star" x="482" y="144"/><use href="#star" x="712" y="48"/>
+</g>
+<path fill="#ffe1a7" d="M382 54h36v6h12v6h6v12h6v36h-6v12h-6v6h-12v6h-36v-6h-12v-6h-6v-12h-6V78h6V66h6v-6h12z"/>
+<g fill="#a080a6" opacity=".82"><use href="#cloud" x="302" y="130"/><use href="#cloud" x="408" y="151"/><use href="#cloud" x="-25" y="177"/><use href="#cloud" x="695" y="183"/></g>
+<path fill="#4f426b" d="M0 221h64v-12h55v-13h70v16h44v12h63v-13h34v-10h28v-9h42v9h23v8h37v9h67v-10h50v-10h64v12h68v10h91v160H0z"/>
+<path fill="#352d52" d="M0 245h57v13h52v14h82v9h71v-14h60v-12h54v13h75v-15h23v-12h62v10h77v14h98v-18h49v-16h40v149H0z"/>
+<g fill="#211e38">
+<path d="M0 270h64v12h102v14h93v12h103v15h112v-14h132v-20h85v-11h109v102H0z"/>
+<use href="#pine" x="18" y="278"/><use href="#pine" x="50" y="286"/><use href="#pine" x="107" y="302"/><use href="#pine" x="759" y="285"/><use href="#pine" x="786" y="260"/><use href="#pine" x="704" y="293"/>
+<path d="M352 231h96v7h-96zM358 238h84v5h-84zM367 243h10v90h-10zM423 243h10v90h-10zM357 257h86v6h-86zM396 243h8v14h-8z"/>
+<path fill="#dd926e" d="M398 245h4v9h-4zM355 266h6v10h-6zM439 266h6v10h-6z"/>
+</g>
+</svg>
+<div id="casting"></div><div id="ensemble"><div id="chatBubble" role="status" aria-live="polite" hidden></div></div><div id="summary"></div>
+<article class="actor"><div class="cel"><img alt="博丽灵梦" draggable="false"></div><div class="caption"><div class="role">博丽灵梦</div><div class="action"></div></div></article>
+<article class="actor"><div class="cel"><img alt="雾雨魔理沙" draggable="false"></div><div class="caption"><div class="role">雾雨魔理沙</div><div class="action"></div></div></article>
+</div>
+<div class="deck">
+<div class="bar"><div class="transport">
+<button id="prev" title="上一拍 (←)" aria-label="上一拍"><svg viewBox="0 0 16 16"><path d="M2 2h2v12H2zM14 2L5 8l9 6z"/></svg></button>
+<button id="play"><svg viewBox="0 0 16 16"><path id="symbol" d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><span>暂停</span></button>
+<button id="next" title="下一拍 (→)" aria-label="下一拍"><svg viewBox="0 0 16 16"><path d="M12 2h2v12h-2zM2 2l9 6-9 6z"/></svg></button>
+</div><div id="counter"></div></div>
+<nav id="timeline" aria-label="按拍定位"></nav>
+<div class="scale"><span>0 ms</span><span id="hint">每格 100 ms · 格内数字为帧号</span><span id="length"></span></div>
+</div></section>
+<aside id="chatPanel" hidden>
+<div class="sidehead"><h2>闲聊选集</h2><small id="chatCount"></small></div>
+<nav id="chatList" aria-label="选择闲聊剧目"></nav>
+<p class="note">点头像筛选角色。百分比表示受邀时的赴约概率。按 Ctrl + Alt + G 输入标题旁的命令可以点播。</p>
+</aside>
+<aside id="visitors" hidden>
+<div class="sidehead"><h2>附近来客</h2><small>抽取权重 ×4</small></div>
+<div class="placeFacts"><strong id="placeHost"></strong><div id="siteStats"></div></div>
+<nav id="visitorButtons" aria-label="点名邀请访客"></nav>
+<p class="note">点击名字邀请她来访。桌面版优先在场景附近安排这些角色，首次到访会触发迎客动画。<br>按 Ctrl + Alt + G 输入标题旁的命令可直接布景，再输入 site guest 邀客。</p>
+</aside>
+<aside id="features" hidden>
+<div class="sidehead"><h2>联动剧目</h2><small id="librarySize"></small></div>
+<nav id="program" aria-label="选择联动剧目"></nav>
+<p class="note">点头像筛选她参演的剧目。也可自由选两人开演，没有专属剧情的搭档会即兴演出。标题旁是桌面版点播命令。</p>
+</aside>
+<aside id="motions"><div class="sidehead"><h2>动作目录</h2><small id="count"></small></div>
+<nav id="actions" aria-label="选择动作"></nav>
+<p class="note">专属轮播会依次播放 90 人的 450 段演出。点头像切换演员，点「双人对照」可并排比较动作。特别篇轮播单独收录 90 段番外。</p>
+</aside>
+</div>
+<footer><span><kbd>空格</kbd> 播放 / 暂停　　 <kbd>←</kbd> <kbd>→</kbd> 逐拍查看</span><span>点击时间轴可停在指定的一拍</span></footer>
+</main>
+<script>
+const clips = __CLIPS__, roster = __ROSTER__, keys = __KEYS__;
+const pair=[89,88]; let slot=0,focus=false;
+const chapters=[83,81,73,72,65,62,61,54,46,44,36,31,22,11,0];
+const chapterFor=id=>chapters.findIndex(start=>id>=start);
+const duos=[[89,88],[83,84],[85,86],[87,4],[81,82],[78,79],[76,77],[80,44],[74,75],[73,24],[72,53],[70,71],[68,69],[66,67],[65,60],[62,63],[64,61],[59,60],[44,45],[50,53],[51,52],[46,47],[48,49],[54,58],[55,60],[56,57],[41,43],[31,32],[33,40],[34,35],[36,37],[38,39],[42,22],[3,4],[5,8],[6,7],[9,10],[0,1],[2,9],[11,14],[12,20],[13,17],[15,16],[18,19],[21,0],[22,24],[23,25],[26,27],[28,29],[29,30]];
+let tour=-1,group=0,hold=0;
+const $=id=>document.getElementById(id);
+const shelves=[...document.querySelectorAll('[data-shelf]')];
+function shelf(name){
+  document.body.classList.toggle('scenic',name==='sites');
+  document.body.classList.toggle('chatting',name==='chats');
+  if(name!=='sites')tourSites=false;
+  if(name!=='chats'){chatTour=false;$('chatBubble').hidden=true}
+  shelves.forEach(tab=>{
+    $(tab.dataset.shelf).hidden=tab.dataset.shelf!==name;
+    tab.setAttribute('aria-pressed',String(tab.dataset.shelf===name));
+  });
+}
+shelves.forEach(b=>b.onclick=()=>{
+  const name=b.dataset.shelf;
+  shelf(name);
+  if(name==='chats')chooseChat(lastChat);
+  else if(name==='seats'){setSlot(0);select(byKey.get('Sit'))}
+  else if(name==='sites')chooseSite(lastSite);
+  else if(name==='plays')chooseStory(lastStory);
+  else if(name==='visits'){tour=0;group=0;visit(true)}
+  else {focusMode(true);select(byKey.get('Special'))}
+});
+let relay=-1;
+const debut=[89,79,62,72,85,78,81,73,65,87,69,80,74,61,88,64,70,82,75,66,86,68,76,83,63,71,77,84,67];
+const leads=[...debut,59,53,45,52,55,56,50,60,44,57,49,54,46,58,51,48,47,41,32,39,33,43,34,36,37,35,42,31,38,40,10,0,8,12,21,29,30];
+const featured=[...leads,...roster.map((_,i)=>i).filter(i=>!leads.includes(i))];
+function showNext(){
+  shelf('reel');
+  relay=(relay+1)%featured.length;
+  const id=featured[relay];
+  focusMode(true);
+  if(chapter!==chapters.length)showChapter(chapterFor(id));
+  if(pair[1]===id)pair.reverse();else pair[0]=id;
+  select(byKey.get('Encore'),false,false,true);
+}
+$('relay').onclick=()=>{
+  if(relay<0)showNext();
+  else select(byKey.get('Encore'));
+};
+const actors=[...document.querySelectorAll('.actor img')],names=[...document.querySelectorAll('.action')];
+const pad=n=>String(n).padStart(2,'0');
+let clip,beat=0,timer=0;
+const stage=document.querySelector('.stage');
+const overlays=actors.map(a=>{const img=document.createElement('img');img.className='overlay';img.hidden=true;img.alt='';a.after(img);return img});
+const solos=['Special','Trick','Treasure','Skill','Flourish'];
+let cycle=-1,cycleCast=featured;
+function advance(){
+  cycle=(cycle+1)%(cycleCast.length*solos.length);
+  const id=cycleCast[cycle%cycleCast.length];
+  focusMode(true);
+  if(chapter!==chapters.length)showChapter(chapterFor(id));
+  if(pair[1]===id)pair.reverse();else pair[0]=id;
+  select(byKey.get(solos[Math.floor(cycle/cycleCast.length)]),false,false,false,true);
+}
+function tourCast(cast){
+  if(cycle>=0 && cycleCast===cast){select(clip);return}
+  cycle=-1;cycleCast=cast;advance();
+}
+$('grand').onclick=()=>tourCast(featured);
+$('debut').onclick=()=>tourCast(debut);
+$('toggleCast').onclick=()=>{
+  focusMode(!focus);
+  setSlot(0);
+  select(story?byKey.get('Special'):clip);
+};
+function focusMode(on) {
+  focus=on;stage.classList.toggle('focus',focus);
+}
+const soloButtons=solos.map(key=>{
+  const b=document.createElement('button');
+  b.onclick=()=>{focusMode(true);select(byKey.get(key))};
+  $('reel').append(b);
+  return b;
+});
+let seatTour=false,seatIndex=0;
+function stepSeat(delta){
+  const stride=focus?1:2;
+  const groups=Math.ceil(roster.length/stride);
+  seatIndex=(seatIndex+delta+groups)%groups;
+  pair[0]=stride*seatIndex;pair[1]=(pair[0]+1)%roster.length;
+  if(chapter!==chapters.length)showChapter(chapterFor(pair[0]));
+  setSlot(0);select(byKey.get('Sit'));
+}
+$('seatCount').onclick=()=>{
+  focusMode(!focus);setSlot(0);
+  select(byKey.get('Sit'));
+};
+$('seatNext').onclick=()=>stepSeat(1);
+$('seatPrev').onclick=()=>stepSeat(-1);
+$('seatTour').onclick=()=>{
+  seatTour=!seatTour;
+  if(seatTour){seatIndex=0;stepSeat(0)}
+  else reportSeat();
+};
+function reportSeat(){
+  $('seatCount').textContent=focus?'双人对照':'单人放大';
+  $('seatTour').textContent=seatTour?'停止轮播 · '+(seatIndex+1)+' / '+Math.ceil(roster.length/(focus?1:2)):'▶ 全员坐姿';
+  $('seatTour').setAttribute('aria-pressed',String(seatTour));
+}
+function visit(arriving){
+  focusMode(false);
+  [pair[0],pair[1]]=duos[group];
+  if(chapter!==chapters.length)showChapter(chapterFor(pair[0]));
+  select(clips.find(c=>c.key===(arriving?'Arrive':'Depart')),true);
+}
+['来访轮播',...duos.map(ids=>ids.map(id=>roster[id]).join(' × '))].forEach((name,i)=>{
+  const b=document.createElement('button');b.textContent=name;
+  b.onclick=()=>{tour=i;group=Math.max(0,i-1);visit(true)};
+  $('visits').append(b);
+});
+const places=__PLACES__;
+let lastSite=places.find(p=>p.Host===79)||places[0], onlySite=false, tourSites=false;
+const locationButtons=places.map((p,i)=>{
+  const b=document.createElement('button'),pic=document.createElement('img');
+  pic.src=p.frames[4];pic.alt='';
+  b.append(pic,p.Title);
+  b.title=roster[p.Host]+' · '+p.Title;
+  b.onclick=()=>{tourSites=false;chooseSite(p)};
+  $('placeCards').append(b);return b;
+});
+function stepSite(by){
+  chooseSite(places[(places.indexOf(lastSite)+places.length+by)%places.length]);
+}
+$('prevSite').onclick=()=>stepSite(-1);
+$('nextSite').onclick=()=>stepSite(1);
+function placeButtons(){
+  $('landLoop').textContent=tourSites?'停止轮播':'▶ 场景轮播';
+  $('landLoop').setAttribute('aria-pressed',String(tourSites));
+  $('emptyScene').textContent=onlySite?'显示人物':'只看风景';
+  $('emptyScene').setAttribute('aria-pressed',String(onlySite));
+  $('visitorButtons').classList.toggle('landOnly',onlySite);
+}
+$('landLoop').onclick=()=>{tourSites=!tourSites;placeButtons();if(tourSites)play(true)};
+$('emptyScene').onclick=()=>{onlySite=!onlySite;placeButtons();draw()};
+function chooseSite(p,guest=p.Guests[0],jump=false){
+  shelf('sites');focusMode(false);tour=-1;lastSite=p;
+  pair[0]=p.Host;pair[1]=guest;
+  if(chapter!==chapters.length)showChapter(chapterFor(p.Host));
+  story={Land:true,ids:[p.Host,guest],Length:100};
+  $('siteStats').textContent=p.Chance+'% 触发　·　停留 '+p.Seconds+' 秒';
+  $('placeHost').textContent=roster[p.Host]+' 的登场场景';
+  $('summary').textContent=p.Welcome;
+  $('visitorButtons').replaceChildren(...p.Guests.map(id=>{
+    const b=document.createElement('button'),pic=document.createElement('img');
+    pic.src=byKey.get('Idle').frames[id][0];pic.alt='';b.append(pic,roster[id]);
+    b.setAttribute('aria-pressed',String(id===guest));
+    b.onclick=()=>{tourSites=false;onlySite=false;chooseSite(p,id,true)};
+    return b;
+  }));
+  locationButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(p===places[i])));
+  const b=locationButtons[places.indexOf(p)],list=$('placeCards');
+  if(b.offsetLeft<list.scrollLeft || b.offsetLeft+b.offsetWidth>list.scrollLeft+list.clientWidth)
+    list.scrollLeft=Math.max(0,b.offsetLeft-list.clientWidth/2+b.offsetWidth/2);
+  placeButtons();
+  select({label:p.Title,key:'site '+roster[p.Host],sequence:Array.from({length:100},(_,i)=>i),effects:[]},false,true);
+  if(jump){beat=28;draw()}
+}
+function paintSite(){
+  const place=lastSite,w=$('ensemble').clientWidth,h=$('ensemble').clientHeight;
+  const scale=Math.min(w/410,h/222);
+  const z=scale>=1.95?2:scale>=1.44?1.5:Math.min(1.25,scale);
+  const cx=w/2,cy=h/2-5*z;
+  function layer(i,src,x,y,width,mirror=false){
+    const im=players[i];im.hidden=!src;
+    if(!src)return;
+    if(im.getAttribute('src')!==src)im.src=src;
+    im.style.width=width*z+'px';im.style.left=Math.round(cx+x*z)+'px';im.style.top=Math.round(cy+y*z)+'px';
+    im.style.transform=mirror?'scaleX(-1)':'none';
+  }
+  const greet=beat>=40&&beat<72,edge=Math.min(beat,99-beat);
+  const n=onlySite?Math.floor(beat/2)%16:edge<6?32+edge:greet?16+Math.floor((beat-40)/2):Math.floor(beat/2)%16;
+  layer(0,place.frames[n],-144,-96,288);players[0].alt=place.Title;
+  for(let i=1;i<7;i++)players[i].hidden=true;
+  function actor(slot,id,x,mirror,key,age){
+    const c=byKey.get(key),effect=c.effects[id],t=effect?.stage,j=age%c.sequence.length;
+    const frame=t?Number(t.Body[j]):(c.overrides[id]||c.sequence)[j];
+    const px=x+(mirror?-1:1)*(t?.X?.[j]||0),py=74+(t?.Y?.[j]||0);
+    const im=players[slot];im.alt=roster[id];
+    if(!Number.isNaN(frame))layer(slot,c.frames[id][frame],px-36,py-88,72,mirror);
+    if(t && t.Light[j]!=='-')
+      layer(slot+1,effect.layers[parseInt(t.Light[j],16)],px-(mirror?t.Width-t.AnchorX:t.AnchorX),py-t.AnchorY,t.Width,mirror);
+  }
+  if(!onlySite){
+    if(beat<72){
+      if(beat<12)actor(1,pair[0],-50,false,'Arrive',beat);
+      else if(beat>=60)actor(1,pair[0],-50,false,'Depart',beat-60);
+      else actor(1,pair[0],-50,false,'Idle',beat-12);
+    }
+    if(beat>=28 && beat<94){
+      const greeting=[14,19,24,45,59].includes(place.Host)?'Hum':'Wave';
+      if(beat<40)actor(3,pair[1],50,true,'Arrive',beat-28);
+      else if(beat>=82)actor(3,pair[1],50,true,'Depart',beat-82);
+      else if(beat<40+byKey.get(greeting).sequence.length)actor(3,pair[1],50,true,greeting,beat-40);
+      else actor(3,pair[1],50,true,'Idle',beat-40);
+    }
+  }
+  $('casting').textContent=onlySite?'常驻风景':beat<28?roster[pair[0]]+' 登场':beat<40?roster[pair[1]]+' 来访':beat<60?roster[pair[0]]+'　×　'+roster[pair[1]]:beat<72?'主人离开':beat<94?'风景留在原地':'场景消散';
+  $('counter').textContent=(beat/10).toFixed(1)+' / 10.0 秒　演示';
+  [...$('timeline').children].forEach((b,i)=>b.setAttribute('aria-current',String(i===beat)));
+}
+const library=__SCENES__, counts=__PROPS__;
+const chats=__CHATS__;
+const jam=library.filter(s=>s.Key.startsWith('jam'));
+const shorts=library.filter(s=>!s.Key.startsWith('jam'));
+const featuredPlays=['milkyway','stitch','whale','aviary','airshow','iceball','cart','bookwall','orrery','duet07x85','prank','moon','masque','reverse','band','dream','scoop','duet78x79','duet53x72','fairies','council','selfie','petals','crossover','liberty','underworld','palace','scare','sutra','duet44x45','duet04x52','duet50x53','thunder','bridge','duet55x60','duet54x58','sunrise','duet46x47','treasurehunt','duet51x52','pets','duet59x60','toast','peach','moriya','duet33x40','festival','duet31x32','mountain','duet34x35','garden','harvest','misfortune','rivals','press','repair','patrol','duet29x30','manor','duet09x10','orchestra','duet01x13','medical','duet01x10','supper','family','duet18x27','feast','arcade','bookclub','duet00x21'];
+const priority=s=>{const n=featuredPlays.indexOf(s.Key);return n<0?100:n};
+shorts.sort((a,b)=>priority(a)-priority(b));
+const byKey=new Map(clips.map(c=>[c.key,c]));
+let story=null,queue=shorts,playlist=false,filter='all',lastStory=shorts[0];
+const players=Array.from({length:7},()=>{
+  const img=document.createElement('img');img.draggable=false;img.alt='';
+  $('ensemble').append(img);return img;
+});
+const option=(title,value)=>new Option(title,String(value));
+$('showCount').textContent='离线预览　·　'+chats.length+' 段闲聊　'+places.length+' 处风景　'+counts.pairs+' 场双人戏　'+counts.groups+' 场群像';
+let lastChat=chats.find(c=>c.A===78 && c.B===79) || chats[0];
+let chatTour=false, chatQueue=chats, chatOrder=0;
+const chatName=id=>id===0?'灵梦':id===1?'魔理沙':roster[id];
+const chatPair=c=>roster[c.A]+' · '+roster[c.B];
+const chatCards=chats.map(c=>{
+  const btn=document.createElement('button'),title=document.createElement('b');
+  const people=document.createElement('small'),chance=document.createElement('span');
+  title.textContent=c.Title;
+  chance.textContent=c.Chance+'%';
+  people.textContent=chatPair(c);
+  btn.append(title,chance,people);
+  btn.title=chatPair(c)+'　受邀时赴约概率 '+c.Chance+'%';
+  btn.onclick=()=>{chatTour=false;chooseChat(c)};
+  $('chatList').append(btn);
+  return btn;
+});
+function filterChats(mode='all',start=true){
+  const next=chats.filter(c=>mode==='all'||c.A===+mode||c.B===+mode);
+  if(!next.length)return;
+  chatQueue=next;chatTour=false;
+  $('chatFilter').value=String(mode);
+  $('chatCount').textContent=next.length+' 段';
+  $('chatTitle').replaceChildren(...next.map(c=>option(c.Title+' · '+chatPair(c),chats.indexOf(c))));
+  chatCards.forEach((b,i)=>b.hidden=!next.includes(chats[i]));
+  $('chatList').scrollTop=0;
+  if(start)chooseChat(next.includes(lastChat)?lastChat:next[0],chatOrder);
+}
+function stepChat(delta=1){
+  const i=(chatQueue.indexOf(lastChat)+chatQueue.length+delta)%chatQueue.length;
+  chooseChat(chatQueue[i]);
+}
+function reportChat(){
+  $('chatTour').textContent=chatTour?'停止轮播':'▶ 闲聊轮播';
+  $('chatTour').setAttribute('aria-pressed',String(chatTour));
+}
+$('chatFilter').onchange=e=>filterChats(e.target.value);
+$('chatTitle').onchange=e=>{chatTour=false;chooseChat(chats[+e.target.value])};
+$('chatPrev').onclick=()=>stepChat(-1);
+$('chatNext').onclick=()=>stepChat();
+$('chatSwap').onclick=()=>chooseChat(lastChat,1-chatOrder);
+$('chatTour').onclick=()=>{chatTour=!chatTour;reportChat();if(chatTour)play(true)};
+function chooseChat(c,order=chatOrder){
+  shelf('chats');focusMode(false);
+  lastChat=c;chatOrder=order;
+  const track=c.Tracks[order],ids=[c.A,c.B];
+  [pair[0],pair[1]]=ids;
+  story={Chat:c,Track:track,ids,Length:track.Length};
+  const active=$('chatFilter').value;
+  const chapterId=chapterFor(active==='all'?c.A:+active);
+  if(chapter!==chapters.length&&chapter!==chapterId)showChapter(chapterId);
+  $('chatTitle').value=String(chats.indexOf(c));
+  $('chatSwap').textContent='⇄ '+chatName(ids[order])+'先坐';
+  $('chatSwap').title='换成'+roster[ids[1-order]]+'先坐';
+  $('chatSwap').setAttribute('aria-label',$('chatSwap').title);
+  $('summary').replaceChildren(...ids.map(id=>{
+    const tag=document.createElement('span');tag.textContent=roster[id];return tag;
+  }));
+  $('summary').firstChild.after(document.createElement('small'));
+  chatCards.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(c===chats[i])));
+  reportChat();
+  const key='chat '+chatName(ids[order])+' '+chatName(ids[1-order]);
+  select({label:c.Title,key,sequence:track.Frames.map((_,i)=>i),effects:[]},false,true);
+  const list=$('chatList'),btn=chatCards[chats.indexOf(c)];
+  if(btn.offsetTop<list.scrollTop||btn.offsetTop+btn.offsetHeight>list.scrollTop+list.clientHeight)
+    list.scrollTop=Math.max(0,btn.offsetTop-50);
+}
+function paintChat(){
+  const el=$('ensemble'), w=el.clientWidth, h=el.clientHeight;
+  if(!w||!h)return;
+  const c=story.Chat,frame=story.Track.Frames[beat],poses=[frame.a,frame.b];
+  // Preserve a fixed camera throughout the approach, the chat and the exit.
+  // Reserve a bubble above the 88 px actor and fit the complete 124 px overlay.
+  const fit=Math.min((w-12)/340,(h-72)/88,(h-24)/124);
+  const z=fit>=1.5?Math.floor(fit*2)/2:Math.min(fit,1.25);
+  const floor=Math.round((h+Math.max(88*z+50,124*z)-18)/2);
+  el.style.setProperty('--floor',floor+'px');
+  function layer(i,url,x,width,height,mirror){
+    const im=players[i];im.hidden=!url;
+    if(!url)return;
+    if(im.getAttribute('src')!==url)im.src=url;
+    im.style.width=width*z+'px';
+    im.style.left=Math.round(w/2+(x-width/2)*z)+'px';
+    im.style.top=Math.round(floor-height*z)+'px';
+    im.style.transform=mirror?'scaleX(-1)':'none';
+  }
+  poses.forEach((p,i)=>{
+    players[i].alt=roster[pair[i]];
+    layer(i,byKey.get(p.key).frames[pair[i]][p.frame],p.x,72,88,p.face===-1);
+  });
+  for(let i=2;i<6;i++)players[i].hidden=true;
+  layer(6,c.Art[frame.art],0,160,124,false);
+  const speaker=frame.line<0?-1:frame.line===1?1:0;
+  const bubble=$('chatBubble');
+  bubble.hidden=speaker<0;
+  if(speaker>=0){
+    const text=[c.First,c.Reply,c.End][frame.line];
+    if(bubble.textContent!==text)bubble.textContent=text;
+    bubble.dataset.speaker=speaker;
+    bubble.setAttribute('aria-label',roster[pair[speaker]]+'说，'+text);
+    const x=w/2+poses[speaker].x*z, width=bubble.offsetWidth;
+    const left=Math.round(Math.min(w-width-8,Math.max(8,x-width/2)));
+    bubble.style.left=left+'px';
+    bubble.style.bottom=Math.round(h-floor+88*z+10)+'px';
+    bubble.style.setProperty('--tail',Math.round(Math.max(11,Math.min(width-11,x-left)))+'px');
+  }
+  const [a,info,b]=$('summary').children;
+  a.setAttribute('aria-current',String(speaker===0));b.setAttribute('aria-current',String(speaker===1));
+  info.textContent=speaker<0?'· · ·':'第 '+(frame.line+1)+' 句';
+  $('counter').textContent=(beat+1)+' / '+story.Length+' 拍　'+(beat/10).toFixed(1)+' s';
+  if(story.marker!==beat){
+    const buttons=$('timeline').children;
+    if(story.marker!=null)buttons[story.marker].setAttribute('aria-current','false');
+    buttons[beat].setAttribute('aria-current','true');
+    story.marker=beat;
+  }
+}
+for(let i=0;i<roster.length;i++){
+  for(const box of [$('castA'),$('castB'),$('theatreFilter')])box.add(option(roster[i],i));
+  if(chats.some(c=>c.A===i||c.B===i))$('chatFilter').add(option(roster[i],i));
+}
+const programs=shorts.map((s,i)=>{
+  const btn=document.createElement('button'),title=document.createElement('b'),people=document.createElement('small');
+  title.textContent=s.Title;
+  const names=s.ids.map(id=>roster[id]);
+  people.textContent=names.join(' · ');
+  btn.title=s.Command+'　'+names.join(' × ');
+  const num=document.createElement('span');num.textContent=s.ids.length+'人';
+  btn.append(num,title,people);
+  btn.onclick=()=>{playlist=false;chooseStory(s)};
+  $('program').append(btn);return btn;
+});
+function filterPlays(mode,start=true){
+  filter=mode;
+  queue=shorts.filter(s=>{
+    if(mode==='all')return true;
+    if(mode==='cross')return s.Cross;
+    if(/^cross[2-6]$/.test(mode))return s.Cross && s.ids.length===Number(mode[5]);
+    if(mode==='debut')return !s.Cross && s.ids.some(id=>debut.includes(id));
+    if(mode==='duo')return s.ids.length===2;
+    if(mode==='company')return s.ids.length>2;
+    return s.ids.includes(+mode);
+  });
+  $('theatreFilter').value=mode;
+  $('librarySize').textContent=queue.length+' 场';
+  programs.forEach((b,i)=>b.hidden=!queue.includes(shorts[i]));
+  $('program').scrollTop=0;
+  if(start){playlist=false;chooseStory(queue[0])}
+}
+$('theatreFilter').onchange=e=>filterPlays(e.target.value);
+$('crossbill').onclick=()=>filterPlays('cross');
+function nextPlay(d=1){
+  const pos=queue.indexOf(story);
+  chooseStory(queue[pos<0?(d>0?0:queue.length-1):(pos+d+queue.length)%queue.length]);
+}
+$('forwardPlay').onclick=()=>nextPlay();
+$('backPlay').onclick=()=>nextPlay(-1);
+function reportLoop(){
+  $('playlist').textContent=playlist?'停止轮播':'▶ 联动轮播';
+  $('playlist').setAttribute('aria-pressed',String(playlist));
+}
+$('playlist').onclick=()=>{
+  playlist=!playlist;reportLoop();
+  if(playlist){if(!story||!queue.includes(story))nextPlay();else play(true)}
+};
+function duet(i,j){
+  const a=Math.min(i,j),b=Math.max(i,j);
+  const custom=shorts.find(s=>s.ids.length===2&&s.ids[0]===a&&s.ids[1]===b);
+  if(custom)return custom;
+  const improv=jam[(a*31+b)%jam.length];
+  return {...improv,ids:[a,b],Command:'link '+roster[a]+' '+roster[b],Title:'即兴 · '+improv.Title};
+}
+function launchDuo(){
+  const i=+$('castA').value,j=+$('castB').value;
+  if(i===j){$('castB').value=String((i+1)%roster.length)}
+  playlist=false;
+  const s=duet(i,+$('castB').value);
+  if(!queue.includes(s))filterPlays('all',false);
+  chooseStory(s);
+}
+$('pairGo').onclick=launchDuo;
+function chooseStory(s){
+  shelf('plays');
+  focusMode(false);tour=-1;story=lastStory=s;
+  if(chapter!==chapters.length) showChapter(chapterFor(/^\d+$/.test(filter)?+filter:s.ids[0]));
+  [pair[0],pair[1]]=s.ids;
+  $('castA').value=String(pair[0]);$('castB').value=String(pair[1]);
+  $('summary').textContent=s.Caption;
+  $('casting').textContent=s.ids.map(i=>roster[i]).join('　×　');
+  programs.forEach((b,i)=>b.setAttribute('aria-pressed',String(s===shorts[i])));
+  const btn=programs[shorts.indexOf(s)];
+  if(btn&&!btn.hidden){
+    const list=$('program'),top=btn.offsetTop;
+    if(top<list.scrollTop||top+btn.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=Math.max(0,top-55);
+  }
+  reportLoop();
+  select({label:s.Title,key:s.Command,sequence:Array.from({length:s.Length},(_,i)=>i),effects:[]},false,true);
+}
+function paintStory(){
+  const el=$('ensemble'), w=el.clientWidth, h=el.clientHeight;
+  const fit=Math.min(w/480,h/288), z=fit<1.5?Math.min(w/480,1):Math.floor(fit*2)/2;
+  function paint(img,url,x,y,width,flip){
+    img.hidden=!url;if(!url)return;
+    if(img.getAttribute('src')!==url)img.src=url;
+    img.style.width=width*z+'px';
+    img.style.left=Math.round(w/2+x*z)+'px';
+    img.style.top=Math.round(h/2+y*z)+'px';
+    img.style.transform=flip?'scaleX(-1)':'none';
+  }
+  for(let i=0;i<6;i++){
+    const id=story.ids[i],p=story.tracks[i]?.[beat];
+    if(id==null || !p || p.Hide){players[i].hidden=true;continue}
+    players[i].alt=roster[id];
+    paint(players[i],byKey.get(p.key).frames[id][p.frame],p.X-36,p.Y-44,72,p.Face<0);
+  }
+  paint(players[6],'data:image/png;base64,'+story.Art[beat],-240,-144,480,false);
+  $('counter').textContent=pad(beat+1)+' / '+pad(story.Length)+' 拍　'+beat*100+' ms';
+  [...$('timeline').children].forEach((b,i)=>b.setAttribute('aria-current',String(i===beat)));
+}
+function draw(){
+  if(story?.Chat){paintChat();return}
+  if(story?.Land){paintSite();return}
+  if(story){paintStory();return}
+  const tracks=pair.map(k=>clip.effects[k]?.stage);
+  const active=focus?tracks.slice(0,1):tracks;
+  stage.classList.toggle('wide',active.some(Boolean));
+  const room=actors[0].parentElement.clientWidth;
+  // Use one framing for both halves so the join cannot recenter a visitor.
+  const visiting=['Arrive','Depart'].includes(clip.key);
+  const bounds=visiting?clips.filter(c=>['Arrive','Depart'].includes(c.key)).flatMap(c=>
+    (focus?pair.slice(0,1):pair).map(k=>c.effects[k]?.stage)):active;
+  const span=Math.max(72,...bounds.map(t=>t?2*Math.max(t.AnchorX-Math.min(...(t.X||[0])),t.Width-t.AnchorX+Math.max(...(t.X||[0]))):0));
+  const fit=room/span, limit=fit<1?fit:Math.floor(fit*2)/2;
+  const manual=parseFloat(document.documentElement.style.getPropertyValue('--size'));
+  const compact=innerHeight<810?1:innerHeight<1000?1.5:2;
+  const requested=manual || (solos.includes(clip.key)?compact:3);
+  const scale=Math.min(requested,limit,limit>=2&&limit<3?2:3);
+  document.querySelectorAll('[data-size]').forEach(b=>{
+    b.disabled=+b.dataset.size>Math.max(1,limit);
+    b.setAttribute('aria-pressed',String(+b.dataset.size===Math.max(1,scale)));
+  });
+  const above=Math.max(44,...bounds.map(t=>t?t.AnchorY-44-Math.min(...(t.Y||[0])):0));
+  const below=Math.max(44,...bounds.map(t=>t?t.Height+44-t.AnchorY+Math.max(...(t.Y||[0])):0));
+  const offset=Math.round((above-below)*scale/2);
+  actors.forEach((a,i)=>{
+    const fx=clip.effects[pair[i]],t=fx?.stage;
+    const frame=t?Number(t.Body[beat]):(clip.overrides[pair[i]]??clip.sequence)[beat];
+    a.style.visibility=Number.isNaN(frame)?'hidden':'visible';
+    a.style.width=(72*scale)+'px';
+    a.parentElement.style.setProperty('--half-body',44*scale+'px');
+    a.parentElement.style.height=Math.max(tour>=0?350:215,(above+below)*scale)+'px';
+    const extra=overlays[i],index=t?t.Light[beat]:'-';
+    extra.hidden=index==='-';
+    if(!extra.hidden){
+      const u=fx.layers[parseInt(index,16)];if(extra.getAttribute('src')!==u)extra.src=u;
+      extra.style.width=t.Width*scale+'px';
+      extra.style.left='calc(50% - '+t.AnchorX*scale+'px)';
+      extra.style.top='calc(50% - '+(t.AnchorY-44)*scale+'px)';
+    }
+    const url=clip.frames[pair[i]][frame];if(url&&a.getAttribute('src')!==url)a.src=url;
+    const extent=Math.max(0,a.parentElement.clientWidth-a.clientWidth);
+    const distance=clip.key==='Dash'?[0,1,2,3,4,5,5.7,6][beat+1]-3:clip.key==='Cruise'?beat-3.5:clip.key==='Walk'?beat-7.5:0;
+    const step=clip.key==='Walk'?Math.min(5,extent/15):Math.min(18,extent/7)*(pair[i]?1:clip.key==='Dash'?32/46:10/14);
+    const x=Math.round((t?.X?.[beat]||0)*scale),y=offset+Math.round((t?.Y?.[beat]||0)*scale);
+    extra.style.transform='translate('+x+'px,'+y+'px)';
+    a.style.transform='translate('+(x+Math.round(step*distance))+'px,'+y+'px)';
+  });
+  const rest=clip.key==='Sit'?(beat<8?'屈膝坐下':beat<70?'席地休息':'撑地起身')+'  ·  ':'';
+  $('counter').textContent=rest+(focus&&tracks[0]?tracks[0].Width+' × '+tracks[0].Height+' px  ·  ':'')+pad(beat+1)+' / '+pad(clip.sequence.length)+' 拍　'+(beat*100)+' ms';
+  [...$('timeline').children].forEach((b,i)=>b.setAttribute('aria-current',String(i===beat)));
+}
+function play(run){
+  clearInterval(timer);
+  timer=run?setInterval(()=>{
+    if(seatTour && clip.key==='Sit' && beat===clip.sequence.length-1){stepSeat(1);return}
+    if(story?.Chat && chatTour && beat===clip.sequence.length-1){stepChat();return}
+    if(story?.Land && tourSites && beat===clip.sequence.length-1){stepSite(1);return}
+    if(playlist && story && !story.Land && !story.Chat && beat===clip.sequence.length-1){nextPlay();return}
+    if(cycle>=0 && beat===clip.sequence.length-1){advance();return}
+    if(relay>=0 && beat===clip.sequence.length-1){showNext();return}
+    if(tour>=0 && beat===clip.sequence.length-1){
+      if(clip.key==='Arrive'&&hold++<10)return;
+      if(clip.key==='Depart'&&tour===0)group=(group+1)%duos.length;
+      visit(clip.key==='Depart');return;
+    }
+    beat=(beat+1)%clip.sequence.length;draw();
+  },100):0;
+  $('symbol').setAttribute('d',run?'M3 2h4v12H3zM9 2h4v12H9z':'M3 1l11 7-11 7z');
+  $('play').querySelector('span').textContent=run?'暂停':'播放';
+}
+function seek(pos){play(false);beat=(pos+clip.sequence.length)%clip.sequence.length;draw()}
+function select(c,inTour=false,inStory=false,inRelay=false,inCycle=false){
+  if(c.key==='Sit'){
+    shelf('seats');
+    seatIndex=Math.floor(pair[0]/(focus?1:2));
+    reportSeat();
+  }else{
+    seatTour=false;
+    if(!$('seats').hidden||(!inStory&&!$('chats').hidden))shelf('reel');
+  }
+  if(!inCycle){cycle=-1;cycleCast=featured}
+  for(const [id,cast,label] of [['grand',featured,'专属轮播'],['debut',debut,'新人轮播']]){
+    const on=inCycle&&cycleCast===cast;
+    $(id).setAttribute('aria-pressed',String(on));
+    $(id).textContent=on?'停止轮播 · '+(cycle+1)+' / '+(cast.length*solos.length):'▶ '+label;
+  }
+  if(!inRelay)relay=-1;
+  $('relay').setAttribute('aria-pressed',String(inRelay));
+  $('relay').textContent=inRelay?'固定当前角色 · '+(relay+1)+' / '+featured.length:'▶ 特别篇轮播';
+  if(!inStory)story=null;
+  stage.classList.toggle('story',inStory);
+  stage.closest('.viewer').querySelector('.tools').hidden=inStory;
+  $('hint').textContent=c.sequence.length>28?'每格 100 ms · 点击定位':'每格 100 ms · 格内数字为帧号';
+  $('features').hidden=!inStory||!!story?.Land||!!story?.Chat;$('motions').hidden=inStory;
+  $('chatPanel').hidden=!story?.Chat;
+  if(story?.Chat)$('hint').textContent='粉色为左侧发言 · 金色为右侧发言';
+  $('visitors').hidden=!story?.Land;
+  if(!inStory||story?.Land||story?.Chat){playlist=false;reportLoop()}
+  if(!inTour)tour=-1;
+  hold=0;
+  [...$('visits').querySelectorAll('button')].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tour)));
+  clip=c;beat=0;
+  document.querySelector(".stage").classList.toggle("ground",["Walk","Stand","Sit"].includes(c.key));
+  $("timeline").classList.toggle("dense",c.sequence.length>28);
+  $('title').textContent=focus&&c.names?c.names[pair[0]]:c.label;
+  $('key').textContent=c.key;
+  $('length').textContent=(c.sequence.length*100)+' ms';
+  updateNames();
+  [...$('actions').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(clips[i]===c)));
+  const score=c.effects[pair[0]]?.stage;
+  const beats=solos.includes(c.key)?[...score.Light].map(n=>parseInt(n,16)):
+    score?.Body.split('').map(Number) || c.overrides?.[pair[0]] || c.sequence;
+  $('timeline').replaceChildren(...beats.map((n,i)=>{
+    const b=document.createElement('button');b.textContent=Number.isNaN(n)?'✦':n+1;
+    b.title='第 '+(i+1)+' 拍 · '+(i*100)+' ms · '+(Number.isNaN(n)?'仅特效':'第 '+(n+1)+' 帧');
+    if(story)b.title='第 '+(i+1)+' 拍 · '+(i*100)+' ms';
+    if(story?.Chat){
+      const line=story.Track.Frames[i].line;
+      if(line>=0){
+        b.dataset.speaker=line===1?1:0;
+        b.title+=' · '+[story.Chat.First,story.Chat.Reply,story.Chat.End][line];
+      }
+    }
+    b.setAttribute('aria-label',b.title);b.onclick=()=>seek(i);return b;
+  }));
+  draw();play(true);
+}
+function updateNames(){
+  $('toggleCast').textContent=focus?'双人对照':'单人放大';
+  $('left').parentElement.hidden=focus||!!story;
+  document.querySelector('#castbar span').textContent=story?.Chat?'点头像筛选她的闲聊':story?'点头像筛选她参演的联动剧目':focus?'点头像切换角色，点下方动作名看她的专属演出':'点击头像替换角色，点击已上场的另一位可交换位置';
+  soloButtons.forEach((b,i)=>{
+    b.textContent=byKey.get(solos[i]).names[pair[0]];
+    b.setAttribute('aria-pressed',String(!story&&clip.key===solos[i]));
+  });
+  names.forEach((el,i)=>{
+    actors[i].alt=roster[pair[i]];
+    el.previousElementSibling.textContent=roster[pair[i]];
+    el.textContent=story?'':clip.names[pair[i]];
+  });
+  [...$('cast').children].forEach((b,i)=>{
+    if(story){b.dataset.slot=story.ids.indexOf(i);b.setAttribute('aria-pressed',String(story.ids.includes(i)));return}
+    const inView=focus?pair.slice(0,1):pair;
+    b.dataset.slot=inView.indexOf(i);
+    b.setAttribute('aria-pressed',String(inView.includes(i)));
+  });
+}
+function setSlot(s){
+  slot=s;
+  $('left').setAttribute('aria-pressed',String(s===0));
+  $('right').setAttribute('aria-pressed',String(s===1));
+}
+$('left').onclick=()=>setSlot(0); $('right').onclick=()=>setSlot(1);
+let chapter=0;
+function showChapter(index){
+  chapter=index;
+  const size=(index?(chapters[index-1]):roster.length)-(chapters[index]??0);
+  $('cast').style.setProperty('--columns',index===chapters.length?11:size);
+  $('cast').style.setProperty('--row',index===chapters.length?'100%':'min(100%, '+(size*220)+'px)');
+  [...$('chapters').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
+  [...$('cast').children].forEach((b,i)=>b.hidden=index!==chapters.length && chapterFor(i)!==index);
+  $('cast').scrollLeft=0;
+}
+[...$('chapters').children].forEach((b,i)=>b.onclick=()=>showChapter(i));
+roster.forEach((name,i)=>{
+  const b=document.createElement('button'),pic=document.createElement('img');
+  pic.src=clips.find(c=>c.key==='Idle').frames[i][0];pic.alt='';
+  b.title=name;
+  b.append(pic,({35:'四季映姬',31:'梅蒂欣',62:'桑尼',63:'露娜',64:'斯塔',85:'哆来咪',87:'克劳恩皮丝',89:'赫卡提亚'})[i]||name);
+  b.onclick=()=>{
+    if(story?.Chat){filterChats(String(i));return}
+    if(story){filterPlays(String(i));return}
+    seatTour=false;
+    if(focus){
+      if(pair[1]===i)pair.reverse();else pair[0]=i;
+      select(clip);
+    }else{
+      if(pair[1-slot]===i)pair.reverse();else pair[slot]=i;
+      select(story?byKey.get('Idle'):clip);setSlot(1-slot);
+    }
+  };
+  $('cast').append(b);
+});
+clips.forEach((c,i)=>{
+  const b=document.createElement('button'),n=document.createElement('small');
+  n.textContent=pad(i+1);b.append(n,c.label);b.onclick=()=>select(c);$('actions').append(b);
+});
+$('count').textContent=clips.length+' 组';
+document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{
+  document.documentElement.style.setProperty('--size',b.dataset.size);
+  draw();
+});
+$('play').onclick=()=>play(!timer);$('prev').onclick=()=>seek(beat-1);$('next').onclick=()=>seek(beat+1);
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('select,input')||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)play(!timer)}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(beat+(e.key==='ArrowLeft'?-1:1))}
+});
+// Draw one programme at a time. Every kind gets a turn before the bag refills.
+let bag=[],previousTicket;
+function lottery(){
+  if(!bag.length)bag=['play','solo','chat','site','encore'];
+  const kind=bag.splice(Math.floor(Math.random()*bag.length),1)[0];
+  function pick(pool){
+    const fresh=pool.filter(p=>p!==previousTicket);
+    const p=fresh[Math.floor(Math.random()*fresh.length)];
+    previousTicket=p;return p;
+  }
+  const newest=xs=>Math.random()<.6?xs.filter(s=>s.ids.some(n=>debut.includes(n))):xs;
+  if(kind==='play'){
+    playlist=false;filterPlays('all',false);
+    chooseStory(pick(newest(shorts.filter(s=>s.ids.length>2))));
+  }else if(kind==='site'){
+    onlySite=tourSites=false;
+    const p=pick(places);
+    chooseSite(p,p.Guests[Math.floor(Math.random()*p.Guests.length)]);
+  }else if(kind==='chat'){
+    lastChat=pick(chats);chatOrder=Math.floor(Math.random()*2);
+    filterChats('all');
+  }else{
+    const id=pick(Math.random()<.6?debut:featured);
+    spotlight(id,kind==='solo'?solos[Math.floor(Math.random()*solos.length)]:'Encore');
+  }
+}
+function spotlight(i,key){
+  shelf('reel');focusMode(true);showChapter(chapterFor(i));setSlot(0);
+  if(pair[1]===i)pair.reverse();else pair[0]=i;
+  select(byKey.get(key));
+}
+$('lottery').onclick=lottery;
+const search=$('lookup');
+roster.forEach((name,i)=>$('names').append(option(keys[i],name)));
+function locate(){
+  const q=search.value.trim().toLowerCase();
+  if(!q)return;
+  let id=roster.findIndex((n,i)=>n===q||keys[i].toLowerCase()===q);
+  if(id<0)id=roster.findIndex((n,i)=>n.includes(q)||keys[i].toLowerCase().startsWith(q));
+  if(id<0){search.setCustomValidity('没有找到这个名字');search.reportValidity();return}
+  spotlight(id,'Special');
+  search.value='';search.blur();
+}
+search.oninput=()=>search.setCustomValidity('');
+search.onchange=()=>{if(roster.includes(search.value))locate()};
+search.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();locate()}};
+$('findCast').onclick=locate;
+window.addEventListener('resize',draw);
+filterPlays('all',false);
+filterChats('all',false);
+shelf('reel');focusMode(true);showChapter(0);setSlot(0);
+select(byKey.get('Special'));
+if(location.hash==='#cross')filterPlays('cross');
+</script>
+</body>
+</html>

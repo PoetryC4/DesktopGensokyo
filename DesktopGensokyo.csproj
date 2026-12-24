@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>1.0.0</Version>
+    <Product>桌上幻想乡</Product>
+    <Description>桌上幻想乡 · Windows 像素群像</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="Sprites/**/*.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Sprites/**/fx.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Sprites/Link/*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
