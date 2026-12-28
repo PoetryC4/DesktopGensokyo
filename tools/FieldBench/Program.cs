@@ -4,6 +4,7 @@ using System.Text;
 using System.Runtime.CompilerServices;
 
 Console.OutputEncoding = Encoding.UTF8;
+if (args.Contains("--roam")) { PlacementChecks.Run(); return; }
 
 static void Check(bool ok, [CallerArgumentExpression(nameof(ok))] string? expression = null)
 {

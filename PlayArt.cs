@@ -27,6 +27,17 @@ internal static class PlayArt
         [88] = new(9, 2, 0, [0xfe4642, 0xff9438, 0xfa51b4, 0xffeb89])
     };
 
+    // Reuse the eight motifs, with each guest's own ink and a lighter
+    // secondary tint. Build these once rather than allocating per beat.
+    static readonly Seal[] GuestSeals = Roster.Ids.Select(id =>
+    {
+        var seal = Seals[SpellBook.Pattern(id)];
+        if (Seals.ContainsKey(id)) return seal;
+        int ink = SpellBook.Accent(id);
+        int light = ((ink & 0xfefefe) >> 1) + 0x7f7f7f;
+        return seal with { Colors = [ink, seal.Colors[1], light, seal.Colors[3]] };
+    }).ToArray();
+
     // Hand-pixelled masters facing right. Ink, shade, colour and light are separate runs
     // so one stamp can serve all four tints, with no interpolated or translucent pixels.
     static readonly string[][] Masters =
@@ -87,7 +98,7 @@ internal static class PlayArt
             g.PixelOffsetMode = PixelOffsetMode.Default;
             g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
             using var art = new Painter(g);
-            var seal = Seals.GetValueOrDefault(field.CasterId, Seals[0]);
+            var seal = GuestSeals[field.CasterId];
             int left = Math.Max(0, field.Duration - field.Tick);
             bool result = field.Done || left <= 15;
             if (!result)
@@ -306,7 +317,7 @@ internal static class PlayArt
                 Box(u - 2, 50, 5, 7, Scarlet);
                 Spark(new(u, 20), 5, tone);
             }
-            string heading = $"{Roster.Names[field.CasterId]}「{PlayField.Title(field.CasterId)}」";
+            string heading = $"{Roster.Names[field.CasterId].Split('·')[0]}「{PlayField.Title(field.CasterId)}」";
             if (result)
                 heading = best != null && best.Grazes > 0
                     ? $"擦弹最多   {Roster.Names[best.Id]} · {best.Grazes} 次"
@@ -317,7 +328,7 @@ internal static class PlayArt
             int split = w / 4;
             Text($"擦弹 {grazes}", small, Mint, x, 33, split, 21);
             Text($"中弹 {hits}", small, Gold, x + split, 33, split, 21);
-            Text(result ? $"无伤过关  {clean} / {field.Runners.Count} 人" : "Ctrl + Alt + P  结束玩闹",
+            Text(result ? $"无伤过关  {clean} / {field.Runners.Count} 人" : "Ctrl + Alt + P  关闭玩闹",
                 small, Paper, x + split * 2, 33, w - split * 2, 21);
             int remaining = (w - 12) * left / Math.Max(1, field.Duration);
             if (remaining > 0) Box(x + 6, 55, remaining, 2, result ? Mint : tone);

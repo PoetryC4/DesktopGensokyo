@@ -78,13 +78,13 @@ sealed partial class Colony
         {
             if (command is "hide" or "auto") EndSpell();
             else if (command is not ("help" or "帮助" or "version" or "版本" or "status" or "状态" or "cast" or "名单" or "exit" or "退出"))
-                return "正在玩闹，先按 Ctrl + Alt + P 或输入 play stop 收场";
+                return "符卡发动中，等本次结束，或按 Ctrl + Alt + P 关闭玩闹";
         }
         if (tokens.Length > 0 && Stories.Groups.TryGetValue(tokens[0], out var members)) return Group(members);
         switch (tokens.FirstOrDefault())
         {
             case "help": case "帮助": return """
-                panel  来客簿    play list  符卡簿    play start 纯狐  玩闹一局    play stop  提前收场
+                panel  来客簿    play start  开启持续玩闹    play stop  关闭玩闹    play status  状态    play list  符卡簿
                 fair demo shrine  周末品酒宴    fair today  今日活动    fair list  岁时历
                 fauna demo cat  铃铛三花    fauna book  物候手帐    fauna list  出没偏好
                 shop start dango  摆摊    shop guest 灵梦  预留    shop restock  补货    shop ledger  账本
@@ -149,7 +149,8 @@ sealed partial class Colony
             case "status":
             case "状态":
                 if (spell != null) return SpellStatus();
-                return $"{Program.Edition} · {clock.Fps} fps · {(timer.Enabled ? "运行" : "隐藏")} · 同屏 {pets.Count}/{Capacity} · {(fixedCast == null ? "随机来访" : "固定阵容")} {stories.Name}{ChatStatus}\n{climate.Status}\n{VillageStatus()}\n{PlaceStatus()}\n{IncidentStatus()}　{LedgeStatus()}\n{TraceStatus()}　新闻 {gazette.Issues.Count} 条{gazette.Warning}\n" +
+                return (playEnabled ? $"玩闹已开启 · 已出招 {spellCount} 次\n" : "") +
+                    $"{Program.Edition} · {clock.Fps} fps · {(timer.Enabled ? "运行" : "隐藏")} · 同屏 {pets.Count}/{Capacity} · {(fixedCast == null ? "随机来访" : "固定阵容")} {stories.Name}{ChatStatus}\n{climate.Status}\n{VillageStatus()}\n{PlaceStatus()}\n{IncidentStatus()}　{LedgeStatus()}\n{TraceStatus()}　新闻 {gazette.Issues.Count} 条{gazette.Warning}\n" +
                     string.Join("\n", pets.Select(p => $"{Roster.Names[p.Id]}  {(p.Leaving ? p.F.State : preview ?? p.F.DisplayPose)} · {Roster.Title(p.Id, p.Leaving ? p.F.State : preview ?? p.F.DisplayPose)}  ({p.B.X:0}, {p.B.Y:0})" +
                         (fixedCast == null && !p.Leaving ? $"  余 {Math.Max(0, p.Remaining):0} 秒" : "")));
             case "mode":

@@ -8,17 +8,18 @@ static class Arrivals
         Math.Min(p.X-area.Left-36,area.Right-p.X-36),
         Math.Min(p.Y-area.Top-88,area.Bottom-p.Y));
 
-    internal static Point Pick(Rectangle area, Visitor[] others, Random random)
+    internal static Point Pick(Rectangle area, Visitor[] others, Random random, bool favorEdges = true)
     {
         int inset = Math.Clamp(Math.Min(area.Width-72,area.Height-88)/2,0,14);
         int left = area.Left+36+inset, top = area.Top+88+inset;
         int right = Math.Max(left,area.Right-36-inset), bottom = Math.Max(top,area.Bottom-inset);
         int band = Band(area);
-        bool edge = random.Next(100)<88;
+        bool edge = favorEdges && random.Next(100)<88;
         bool Clear(Point p) => others.All(v => Math.Abs(v.Feet.X-p.X)>=84 || Math.Abs(v.Feet.Y-p.Y)>=96);
 
-        // Keep the social roll, but do not let a friend in the centre undo the edge roll.
-        foreach (var friend in others.Where(v=>v.Idle).OrderBy(_=>random.Next()))
+        // During play, do not let a group left on the edge pull every new
+        // arrival back there. Ordinary short flights still seek friends.
+        foreach (var friend in others.Where(v=>favorEdges && v.Idle).OrderBy(_=>random.Next()))
         {
             if (random.Next(100)>=(friend.Partner ? 70 : 42)) continue;
             int distance = friend.Partner && random.Next(2)==0 ? 98 : random.Next(166,221);

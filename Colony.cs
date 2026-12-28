@@ -89,10 +89,12 @@ sealed partial class Colony : ApplicationContext
         }
         var visitors = pets.Where(p=>p.ScreenArea == a).Select(p=>new Arrivals.Visitor(
             new Point((int)Math.Round(p.B.X),(int)Math.Round(p.B.Y)), p.Idle, Stories.Has(id,p.Id))).ToArray();
-        return Arrivals.Pick(a, visitors, rng);
+        return Arrivals.Pick(a, visitors, rng, favorEdges: !playEnabled);
     }
     internal void PickUp(Pet p)
     {
+        // A guest on a different display can still be reached by the user.
+        if (spell != null) EndSpell();
         if(day!=null)
         {
             if(!day.Includes(p))return;
@@ -290,6 +292,7 @@ sealed partial class Colony : ApplicationContext
             bool neighbor = !climate.Quiet && pets.Any(q => q != p && q.Idle && Math.Abs(p.B.X - q.B.X) < 100 && Math.Abs(p.B.Y - q.B.Y) < 28);
             p.UpdatePet(cache, now - previewStart, dt, neighbor, render, preview, clock.Fps, stories.Playing || pets.Any(q => q != p && q.F.Busy));
         }
+        if (playEnabled && now >= nextSpell) TrySpell();
     }
     protected override void ExitThreadCore()
     {

@@ -73,11 +73,12 @@ sealed partial class Colony
         visitorPanel.Open(playTab || spell != null);
     }
     VisitorPanel.State VisitorState() => new(limit, lively, climate.ManualWeather, timer.Enabled,
-        spell?.Field.CasterId, pets.Where(p => p.Free).Select(p => p.Id).ToArray(), lastRound);
+        spell?.Field.CasterId, pets.Where(p => p.Free && !p.F.HiddenCue).Select(p => p.Id).ToArray(),
+        lastRound, playEnabled, spellCount);
     void ToggleSpells()
     {
-        if (spell != null) EndSpell();
-        else OpenVisitors(true); // A shortcut can only browse, never start.
+        if (playEnabled) DisablePlay();
+        else OpenVisitors(true); // Opening the panel never enables spontaneous spells.
     }
     void CloseVisitors()
     {

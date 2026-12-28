@@ -1,8 +1,8 @@
 using System.Drawing.Drawing2D;
 using System.Text.RegularExpressions;
 
-// A second front end to the same commands as the console. Selecting a page or
-// spell never sends a command. Only the red start button can begin a round.
+// A second front end to the same commands as the console. The porch only
+// reflects the live cast. Opening the page never enables the mode.
 internal sealed class VisitorPanel : Form
 {
     const int W = 700, H = 580;
@@ -95,7 +95,7 @@ internal sealed class VisitorPanel : Form
 
     readonly Func<string,string> run;
     internal readonly record struct State(int Limit, bool Lively, Pose? Weather, bool Visible,
-        int? Caster, int[] Present, string? LastRound);
+        int? Caster, int[] Present, string? LastRound, bool Enabled, int Rounds);
     readonly Func<State> read;
     readonly Dictionary<string, Tile> settings = [];
     readonly Tile hideGuests, showGuests;
@@ -283,7 +283,7 @@ internal sealed class VisitorPanel : Form
         {
             0 => "绿点表示已在场。输入中文、拼音或英文名查找。",
             1 => "点选节目即可演出，节庆允许临时扩席。",
-            2 => "仅手动开始。选择出演者时不会发动符卡。",
+            2 => "收起来客簿后仍会玩闹。隐藏角色可暂停，恢复后继续。",
             3 => "点选立即生效。调整人数会恢复随机来访。",
             _ => "Esc 收起来客簿，桌面上的故事仍会继续。"
         });
@@ -302,7 +302,7 @@ internal sealed class VisitorPanel : Form
         response = Regex.Replace(response, @"(?:可|请)先输入 limit (\d+)", "请在桌面设置中将人数上限调至 $1 人")
             .Replace("输入 show 恢复", "点击「恢复显示」继续")
             .Replace("请先 show 恢复桌面", "请先恢复显示")
-            .Replace("或输入 play stop", "或点「结束玩闹」");
+            .Replace("或输入 play stop", "或点「关闭玩闹」");
         Report(response);
         Sync();
     }
@@ -463,48 +463,121 @@ internal sealed class VisitorPanel : Form
         ButtonAt(p, "今日节庆", 452, 380, 210, 32, () => Issue("fair demo"), Style.Action);
     }
 
-    Tile start = null!, stop = null!, random = null!, scores = null!;
-    Label spell = null!, hint = null!, live = null!;
-    readonly List<Tile> casters = [];
-    int selected = -1;
+    // A single read-only scene. No portrait in this view has a click target.
+    sealed class Porch : Control
+    {
+        int[] cast = [];
+        int? speaker;
+        public Porch()
+        {
+            DoubleBuffered = true;
+            BackColor = Plum;
+            TabStop = false;
+            SetStyle(ControlStyles.Selectable, false);
+            SetStyle(ControlStyles.ResizeRedraw, true);
+        }
+        public void UpdateCast(int[] ids, int? caster)
+        {
+            if (speaker == caster && cast.AsSpan().SequenceEqual(ids)) return;
+            cast = ids;
+            speaker = caster;
+            AccessibleName = "在场来客 · " + string.Join("、", ids.Select(id => Roster.Names[id]));
+            Invalidate();
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.PixelOffsetMode = PixelOffsetMode.Half;
+            g.ScaleTransform(Width/644f, Height/155f);
+            // Moonlit veranda, kept on the same pixel grid as the visitors.
+            var sky = Color.FromArgb(63, 49, 90);
+            Fill(g, sky, 0, 73, 644, 59);
+            Fill(g, Violet, 0, 101, 644, 31);
+            foreach (var (x, y) in new[] { (34, 56), (137, 24), (237, 47), (415, 29), (516, 61), (620, 83) })
+            {
+                Fill(g, Gold, x-1, y-4, 2, 8);
+                Fill(g, Gold, x-4, y-1, 8, 2);
+            }
+            for (int x = 21; x < 635; x += 41)
+                Fill(g, Paper, x, 12 + x*17 % 51, 2, 2);
+            Fill(g, Gold, 562, 18, 32, 44);
+            Fill(g, Gold, 556, 24, 44, 32);
+            Fill(g, Gold, 552, 31, 52, 18);
+            Fill(g, Plum, 579, 15, 24, 32);
+            Fill(g, Plum, 572, 12, 25, 29);
+            Fill(g, Plum, 588, 42, 18, 12);
+            Fill(g, Plum, 0, 126, 644, 29);
+            Fill(g, Red, 0, 126, 644, 5);
+            Fill(g, Gold, 0, 126, 644, 2);
+            for (int x = 12; x < 644; x += 77)
+                Fill(g, Violet, x, 133, 4, 22);
+            int step = Math.Min(98, 610 / Math.Max(1, cast.Length));
+            int w = Math.Min(72, step-3), h = w*88/72;
+            for (int i = 0; i < cast.Length; i++)
+            {
+                int x = 322 + (2*i + 1 - cast.Length)*step/2;
+                bool casting = speaker == cast[i];
+                if (casting)
+                {
+                    Fill(g, Gold, x-3, 121-h-12, 6, 13);
+                    Fill(g, Gold, x-7, 121-h-8, 14, 5);
+                    Fill(g, Paper, x-2, 121-h-7, 4, 3);
+                    Fill(g, Gold, x-19, 134, 38, 3);
+                }
+                var sprite = Sprites.Frame(cast[i], casting ? Pose.Special : Pose.Stand, casting ? 2 : 0, x > 322);
+                g.DrawImage(sprite, new Rectangle(x-w/2, 126-h, w, h), 0, 0, 72, 88, GraphicsUnit.Pixel);
+            }
+        }
+    }
+
+    Tile toggle = null!, scores = null!;
+    Label status = null!, nowPlaying = null!, totals = null!;
+    Porch porch = null!;
+    bool showingEnabled;
     void BuildPlay(Panel p)
     {
-        Note(p, "选择符卡出演者", 18, 12, 197, 35, 18, Red, true);
-        live = Note(p, "", 193, 12, 229, 35, 14, Muted);
-        scores = ButtonAt(p, "上局战报", 414, 13, 94, 34, () =>
+        Note(p, "玩闹模式", 18, 10, 94, 36, 19, Red, true);
+        status = Note(p, "", 115, 10, 332, 36, 15, Muted);
+        totals = Note(p, "", 447, 10, 214, 36, 14, Muted);
+        totals.TextAlign = ContentAlignment.MiddleRight;
+        porch = Put(p, new Porch(), 18, 54, 644, 155);
+        nowPlaying = Note(p, "", 18, 217, 644, 42, 18, Red, true);
+        Note(p, "同屏有两位或更多来客时，谁都可能突然亮出符卡，其他人会就地躲避。", 18, 261, 644, 30, 15);
+        Note(p, "收招后大家照常活动，随时还会再玩。新来客也会从桌面中央出现。", 18, 292, 644, 30, 15);
+        Note(p, "Ctrl + Alt + P　开启后随时关闭", 18, 358, 298, 46, 14, Muted);
+        scores = ButtonAt(p, "上局战报", 343, 358, 123, 46, () =>
             MessageBox.Show(this, read().LastRound, "上局战报", MessageBoxButtons.OK, MessageBoxIcon.None));
-        random = ButtonAt(p, "随机出演", 516, 13, 146, 34, () => ChooseCaster(-1));
-        foreach (int id in PlayField.Casters)
-        {
-            int i = casters.Count;
-            var b = ButtonAt(p, Roster.Names[id], 18+i%4*163, 58+i/4*97, 155, 90, () => ChooseCaster(id), px:13);
-            b.Avatar = id;
-            tips.SetToolTip(b, PlayField.Title(id));
-            casters.Add(b);
-        }
-        var stage = Put(p, new Panel { BackColor = Plum }, 18, 257, 644, 94);
-        spell = Note(stage, "", 15, 6, 612, 35, 18, Gold, true);
-        hint = Note(stage, "", 15, 40, 612, 47, 14, Paper);
-        Note(p, "Ctrl + Alt + P　随时结束本轮", 18, 364, 297, 44, 14, Muted);
-        start = ButtonAt(p, "开始玩闹", 319, 364, 168, 44, () => {
-            if (read().Caster.HasValue) { Sync(); return; }
-            Issue(selected < 0 ? "play start" : "play start "+Roster.Keys[selected]);
-            if (read().Caster.HasValue) Hide();
+        toggle = ButtonAt(p, "开启玩闹", 477, 358, 185, 46, () => {
+            // The hotkey may have changed the mode since the last UI update.
+            bool wasEnabled = read().Enabled;
+            if (wasEnabled != showingEnabled) { Sync(); return; }
+            Issue(wasEnabled ? "play stop" : "play start");
+            if (!wasEnabled && read().Enabled) Hide();
         }, Style.Action, 16);
-        stop = ButtonAt(p, "结束玩闹", 497, 364, 165, 44, () => Issue("play stop"), Style.Action, 16);
-        ChooseCaster(-1);
     }
-    void ChooseCaster(int id)
+
+    void SyncPlay(State s)
     {
-        selected = id;
-        foreach (var b in casters) Mark(b, b.Avatar == id);
-        Mark(random, id < 0);
-        spell.Text = id < 0 ? "随机符卡　·　抽一位来客开场" : Roster.Names[id]+"　·　"+PlayField.Title(id);
-        hint.Text = id < 0 ? "一位来客发动符卡，其他人自行闪避。阵容只在本轮生效，结束后恢复原来的桌面。" : PlayField.Hint(id);
+        showingEnabled = s.Enabled;
+        toggle.Text = s.Enabled ? "关闭玩闹" : "开启玩闹";
+        toggle.Enabled = s.Enabled || s.Visible;
+        scores.Enabled = s.LastRound != null;
+        tabs[2].Text = s.Enabled ? "符卡玩闹 · 已开" : "符卡玩闹";
+        int[] present = s.Visible ? s.Present : [];
+        porch.UpdateCast(present, s.Caster);
+        status.Text = !s.Enabled ? "未开启" : !s.Visible ? "已开启 · 暂停中" :
+            s.Caster != null ? "已开启 · 符卡发动中" : "已开启 · 自由活动";
+        status.ForeColor = s.Enabled ? Color.FromArgb(30, 106, 90) : Muted;
+        totals.Text = $"在场 {present.Length} 人" + (s.Enabled ? $"　·　已发动 {s.Rounds} 次" : "");
+        nowPlaying.Text = !s.Visible ? "角色已隐藏，点击「恢复显示」继续" :
+            !s.Enabled ? "开启后，来客会自己决定何时出招" :
+            s.Caster is int id ? $"{Roster.Names[id]}「{PlayField.Title(id)}」" :
+            present.Length < 2 ? "等同屏凑齐两位来客，就能一起玩了" : "这会儿风平浪静，下一张符卡会是谁的？";
     }
     void MarkGuests(State state)
     {
-        foreach (var b in guests.Concat(casters))
+        foreach (var b in guests)
         {
             bool here = state.Visible && state.Present.Contains(b.Avatar);
             if (b.Present == here) continue;
@@ -515,18 +588,10 @@ internal sealed class VisitorPanel : Form
     void Sync()
     {
         var s = read();
-        bool playing = s.Caster.HasValue;
         MarkGuests(s);
-        live.Text = playing ? "玩闹中　·　可随时结束" : !s.Visible ? "请先恢复显示" : "仅手动开启　·　每轮约 20 秒";
-        if (s.Caster is int id && selected != id) ChooseCaster(id);
-        foreach (var b in casters) b.Enabled = !playing;
-        random.Enabled = !playing;
-        start.Enabled = !playing && s.Visible;
-        stop.Enabled = playing;
-        scores.Enabled = s.LastRound != null;
+        SyncPlay(s);
         hideGuests.Enabled = s.Visible;
         showGuests.Enabled = !s.Visible;
-        tabs[2].Text = playing ? "符卡玩闹 · 进行中" : "符卡玩闹";
         string mode = s.Lively ? "lively" : s.Limit switch { 3 => "quiet", 6 => "normal", _ => "" };
         string sky = s.Weather?.ToString().ToLowerInvariant() ?? "auto";
         foreach (var (key, tile) in settings)
@@ -563,7 +628,7 @@ internal sealed class VisitorPanel : Form
             ("邀请来客", "按 Ctrl + F 搜索，回车邀请首位匹配者。滚轮或 Page Up / Down 翻页。"),
             ("双人搭戏", "依次选择两位来客即可联动。可跨页选择，重复点击首位取消选择。"),
             ("点播剧目", "联动需要足够的席位。可前往桌面设置调整人数，或选择随机抽签。"),
-            ("符卡玩闹", "按 Ctrl + Alt + P 打开选角，点击开始才会出招。再按快捷键提前结束。"),
+            ("符卡玩闹", "按 Ctrl + Alt + P 打开玩闹页，点一次开启。再按快捷键即可关闭。"),
             ("恢复日常", "点击「恢复随机来访」结束点播。「恢复显示」用于解除隐藏。")
         ];
         for (int i = 0; i < guide.Length; i++)

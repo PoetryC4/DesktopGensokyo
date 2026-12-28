@@ -64,12 +64,9 @@ internal sealed class PlayBullet(Vector2 origin, Vector2 speed, int style, int c
 internal sealed class PlayField
 {
     internal static readonly int[] Casters = [88, 10, 0, 1, 4, 8, 18, 19];
-    internal static string Title(int id) => id switch
-    {
-        88 => "纯粹的弹幕地狱", 10 => "495 年的捉迷藏", 0 => "博丽双重签", 1 => "彗星快递",
-        4 => "冰晶停课铃", 8 => "迟到的时针", 18 => "一闪渡庭", 19 => "樱吹雪", _ => ""
-    };
-    internal static string Hint(int id) => id switch
+    static int Pattern(int id) => (uint)id < SpellBook.Count ? SpellBook.Pattern(id) : -1;
+    internal static string Title(int id) => (uint)id < SpellBook.Count ? SpellBook.Title(id) : "";
+    internal static string Hint(int id) => Pattern(id) switch
     {
         88 => "沿着圆环的缺口换位", 10 => "四处藏身，九枚先发、五枚追击",
         0 => "穿过两束纸符的交叉口", 1 => "避开斜向掠过的星列",
@@ -78,6 +75,7 @@ internal sealed class PlayField
     };
 
     public int CasterId { get; }
+    public int PatternId { get; }
     public int Seed { get; }
     public int Tick { get; private set; }
     public int Duration => 200;
@@ -92,17 +90,23 @@ internal sealed class PlayField
     private const float Down = MathF.PI / 2;
     private readonly int width, height;
     private readonly float scale, phase;
-    private readonly bool compact;
+    private readonly float ringSpeed = 12, ringStart;
+    private readonly int ringArc;
+    private readonly bool compact, onDesktop;
     private readonly Vector2 source, min, max;
     private readonly PlayRunner[] runners;
     private readonly Vector2[] choices = new Vector2[17];
     private readonly List<PlayMark> marks = new(24);
     private readonly List<PlayBullet> bullets = new(256), nearby = new(48);
 
-    public PlayField(int width, int height, int casterId, int[] dodgerIds, int seed)
+    public PlayField(int width, int height, int casterId, int[] dodgerIds, int seed,
+        PointF? origin = null, PointF[]? positions = null)
     {
-        if (Array.IndexOf(Casters, casterId) < 0) throw new ArgumentOutOfRangeException(nameof(casterId));
+        PatternId = Pattern(casterId);
+        if (Array.IndexOf(Casters, PatternId) < 0) throw new ArgumentOutOfRangeException(nameof(casterId));
         if (dodgerIds.Length > 64) throw new ArgumentOutOfRangeException(nameof(dodgerIds));
+        if (positions != null && positions.Length != dodgerIds.Length)
+            throw new ArgumentException("每个躲避者需要一个起点", nameof(positions));
         this.width = width;
         this.height = height;
         CasterId = casterId;
@@ -110,18 +114,80 @@ internal sealed class PlayField
         phase = new Random(seed).NextSingle() * MathF.Tau;
         compact = height < 620 || width < 1000;
         scale = Math.Clamp(Math.Min(width / 1370f, height / 790f), .64f, 2.5f);
-        min = new(40, 113);
-        max = Vector2.Max(min, new(width - 40, height - 48));
-        source = new(width / 2f, Math.Max(118, height * .21f));
+        onDesktop = origin.HasValue || positions != null;
+        min = onDesktop ? new(36, 44) : new(40, 113);
+        max = Vector2.Max(min, onDesktop ? new(width - 36, height - 44) : new(width - 40, height - 48));
+        source = origin is PointF p ? Bound(new(p.X,p.Y)) : new(width / 2f, Math.Max(118, height * .21f));
         runners = new PlayRunner[dodgerIds.Length];
+        // 先保留原位，再处理落在边界和战报下的人，最后挪开重叠的人。
+        for (int pass = 0; pass < (onDesktop ? 3 : 1); pass++)
         for (int i = 0; i < runners.Length; i++)
         {
+            if (runners[i] != null) continue;
             float x = width * ((i + .9f) / (runners.Length + .8f));
             float y = height * ((i % 2 == 0 ? .73f : .53f) + .04f * MathF.Sin(phase + i));
-            runners[i] = new(dodgerIds[i], Vector2.Clamp(new(x, y), min, max)) { FaceLeft = x > source.X };
+            Vector2 requested = positions == null ? new(x, y) : new(positions[i].X, positions[i].Y);
+            Vector2 at = Bound(requested);
+            if (onDesktop && pass == 0 && at != requested) continue;
+            if (onDesktop && !Vacant(at))
+            {
+                if (pass < 2) continue;
+                at = NearestSlot(at);
+            }
+            runners[i] = new(dodgerIds[i], at) { FaceLeft = at.X > source.X };
+        }
+        ringArc = compact ? 12 : 18;
+        if (onDesktop && PatternId == 88 && runners.Length != 0)
+        {
+            // 第一圈的一颗珠子从施术者原位朝同伴所在的方向发出。
+            // 按实际间距补足射程，超宽屏两角的同伴也能等到数次珠环。
+            float far = 0;
+            foreach (var r in runners) far = Math.Max(far, Vector2.Distance(source, r.Home));
+            ringSpeed = Math.Max(ringSpeed, far / (88 * scale));
+            ringArc = Math.Clamp((int)(far / 84), ringArc, 42);
+            Vector2 ray = runners[(int)((uint)seed % (uint)runners.Length)].Home - source;
+            ringStart = MathF.Atan2(ray.Y, ray.X) - (ringArc / 2) * MathF.Tau / (3 * ringArc) - phase * .31f;
         }
         for (int i = 0; i < 16; i++)
             choices[i + 1] = Polar(i * MathF.PI / 4, (i < 8 ? 8f : 18f) * scale);
+    }
+
+    private Vector2 Bound(Vector2 v)
+    {
+        v = Vector2.Clamp(v, min, max);
+        // 只有顶部中央的战报需要留白。两侧仍允许角色贴着屏幕上沿躲闪。
+        if (!onDesktop || v.Y >= 108) return v;
+        float dx = v.X - width * .5f;
+        float margin = 236 - Math.Abs(dx);
+        if (margin > 0)
+        {
+            if (margin < 108 - v.Y) v.X += MathF.CopySign(margin, dx);
+            else v.Y = 108;
+        }
+        return v;
+    }
+
+    private bool Vacant(Vector2 p)
+    {
+        if (Vector2.DistanceSquared(p, source) < 74 * 74) return false;
+        foreach (var r in runners)
+            if (r != null && Vector2.DistanceSquared(p, r.Pos) < 74 * 74) return false;
+        return true;
+    }
+
+    private Vector2 NearestSlot(Vector2 start)
+    {
+        // 由近向外试探。即使几位来客都在同一扇窄窗边，也不重排整队。
+        for (int radius = 2; radius <= width + height; radius += 4)
+        {
+            int steps = 8 + radius / 2;
+            for (int i = 0; i < steps; i++)
+            {
+                Vector2 v = Bound(start + Polar(MathF.Tau * i / steps, radius));
+                if (Vacant(v)) return v;
+            }
+        }
+        return start;
     }
 
     public void Step()
@@ -146,13 +212,13 @@ internal sealed class PlayField
             return;
         }
 
-        int period = CasterId switch { 10 => 24, 1 => 10, 4 => 20, 8 => 21, 18 => 17, _ => 14 };
-        if (compact && CasterId != 18) period += CasterId == 10 ? 10 : 4;
+        int period = PatternId switch { 10 => 24, 1 => 10, 4 => 20, 8 => 21, 18 => 17, _ => 14 };
+        if (compact && PatternId != 18) period += PatternId == 10 ? 10 : 4;
         for (int t = 14, wave = 0; t <= 155; t += period, wave++)
         {
             int delay = t - Tick;
             if (delay is >= 0 and <= 6) Volley(wave, delay, false);
-            if (CasterId == 10 && delay is >= -8 and <= -2) Volley(wave, delay + 8, true);
+            if (PatternId == 10 && delay is >= -8 and <= -2) Volley(wave, delay + 8, true);
         }
 
         foreach (var b in bullets) b.Predict();
@@ -185,14 +251,14 @@ internal sealed class PlayField
         {
             bullets.Add(new(p, Polar(angle, speed * scale), style, shade & 3, radius, spin, stop, pause));
         }
-        switch (CasterId)
+        switch (PatternId)
         {
             case 88: // 缺口沿着下一圈移动，晚一拍也能从珠间钻过。
                 if (Warn(source, k)) break;
-                int arc = compact ? 12 : 18;
+                int arc = ringArc;
                 for (int j = 0; j < 3 * arc; j++)
                     if (j % arc >= 3)
-                        Fire(source, a * .31f + j * MathF.Tau / (3 * arc), 12, 0, k + j / arc, j % 3 == 0 ? 8 : 5);
+                        Fire(source, ringStart + a * .31f + j * MathF.Tau / (3 * arc), ringSpeed, 0, k + j / arc, j % 3 == 0 ? 8 : 5);
                 break;
             case 10: // 四方棱镜分别扇射九枚、逆旋五枚。
                 for (int j = 0; j < 4; j++)
@@ -205,13 +271,19 @@ internal sealed class PlayField
                 }
                 break;
             case 0:
+                // 符签在施术者两侧起手。靠边时把发射点收回工作区，
+                // 靠下时翻转弹道，在中间时上下轮换，避免朝屏外放空。
+                float half = width * .225f;
+                float mid = onDesktop ? Math.Clamp(source.X, half + 18, width - half - 18) : source.X;
+                int flip = onDesktop && (source.Y > height * .68f || source.Y > height * .32f && side < 0) ? -1 : 1;
                 for (int j = -1; j <= 1; j += 2)
                 {
-                    Vector2 p = source + new Vector2(j * width * .225f, 0);
+                    Vector2 p = new(mid + j * half, source.Y);
+                    if (onDesktop) p = Bound(p);
                     if (Warn(p, j + 1)) continue;
                     int spread = compact ? 5 : 8;
                     for (int n = -spread; n <= spread; n++)
-                        Fire(p, Down + j * (.39f + n * 1.17f / spread + .22f * MathF.Sin(a)), 13, 2, j + 1, 6, -.012f * j);
+                        Fire(p, flip * (Down + j * (.39f + n * 1.17f / spread + .22f * MathF.Sin(a))), 13, 2, j + 1, 6, -.012f * j * flip);
                 }
                 break;
             case 1:
@@ -274,7 +346,7 @@ internal sealed class PlayField
         // 每人隔两至三拍换一次步法，错开反应拍；撞上队友或中弹时立即重算。
         if (r.Invincible < 12 && (Tick + r.Id) % (2 + r.Id % 2) != 0)
         {
-            Vector2 keep = Vector2.Clamp(r.Pos + r.Move, min, max);
+            Vector2 keep = Bound(r.Pos + r.Move);
             bool free = Vector2.DistanceSquared(keep, source) >= 90 * 90;
             for (int i = 0; i < runners.Length && free; i++)
             {
@@ -290,7 +362,7 @@ internal sealed class PlayField
         nearby.Clear();
         // 轮流贴近弹幕擦身；狭小工作区则始终预判完整的六拍。
         int horizon = !compact && (Tick / 30 + r.Id + Seed % 3) % 3 == 0 ? 2 : LookAhead;
-        float range = (25 + 18) * scale * horizon + 80;
+        float range = (Math.Max(25, ringSpeed) + 18) * scale * horizon + 80;
         foreach (var b in bullets)
             if (Vector2.DistanceSquared(b.Pos, r.Pos) < range * range) nearby.Add(b);
 
@@ -298,13 +370,13 @@ internal sealed class PlayField
         float bestCost = float.MaxValue;
         foreach (Vector2 v in choices)
         {
-            Vector2 end = Vector2.Clamp(r.Pos + v * LookAhead, min, max);
+            Vector2 end = Bound(r.Pos + v * LookAhead);
             float cost = (Vector2.DistanceSquared(end, r.Home) * .00055f
                 + v.LengthSquared() * .026f + Vector2.DistanceSquared(v, r.Move) * .018f) / (scale * scale);
             Vector2 old = r.Pos;
             for (int t = 1; t <= horizon && cost < bestCost; t++)
             {
-                Vector2 next = Vector2.Clamp(old + v, min, max);
+                Vector2 next = Bound(old + v);
                 float weight = LookAhead + 1 - t;
                 float casterDistance = Vector2.DistanceSquared(next, source);
                 if (casterDistance < 90 * 90) cost += 80 * weight;
@@ -335,7 +407,7 @@ internal sealed class PlayField
                 bestCost = cost;
             }
         }
-        r.Move = Vector2.Clamp(r.Pos + best, min, max) - r.Pos;
+        r.Move = Bound(r.Pos + best) - r.Pos;
         if (Math.Abs(r.Move.X) > .1f) r.FaceLeft = r.Move.X < 0;
     }
 

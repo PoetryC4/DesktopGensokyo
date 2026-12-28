@@ -44,15 +44,27 @@ sealed partial class Colony
             if (!ready()) throw new Exception(Execute("status"));
         }
         DisableVillage();
-        check(PlayField.Casters.Distinct().Count()==8 && Execute("play list").Split('\n').Length==8,
-            "eight cards");
-        foreach (string command in new[]{"play", "玩闹", "play list", "play status", "play stop", "play start 橙", "play start 纯狐 extra"})
+        check(PlayField.Casters.Distinct().Count()==8 && SpellBook.Count==Roster.Count &&
+            Execute("play list").Split('\n').Length==Roster.Count && Roster.Ids.Select(SpellBook.Accent).Distinct().Count()==90 &&
+            Roster.Ids.Select(PlayField.Title).Distinct().Count()==90 && Roster.Ids.All(id=>
+                PlayField.Casters.Contains(SpellBook.Pattern(id)) && PlayField.Hint(id).Length>0),
+            "all 90 guests have cards and valid patterns");
+        var area = new Rectangle(0,0,1920,1040);
+        int Edges(bool normal)
+        {
+            var dice = new Random(106);
+            return Enumerable.Range(0,5000).Count(_=>Arrivals.Margin(area,
+                Arrivals.Pick(area,[],dice,normal))<=Arrivals.Band(area));
+        }
+        int daily=Edges(true), roam=Edges(false);
+        check(daily>4200 && roam is >1300 and <2200, $"edge arrivals default {daily}/5000 vs play {roam}/5000");
+        foreach (string command in new[]{"play", "玩闹", "play list", "play status", "play stop", "play start 橙", "play start 纯狐 extra", "play start 495"})
             Execute(command);
         Run(500);
-        check(spell == null && lastRound==null, "no implicit start in daily schedule, help or invalid requests");
+        check(!playEnabled && spell == null && lastRound==null, "no implicit start in daily schedule, help or invalid requests");
         Execute("hide");
         Execute("play start");
-        check(spell == null, "cannot start while hidden");
+        check(!playEnabled && spell == null, "cannot start while hidden");
         Execute("show");
         Execute("panel");
         var panel = visitorPanel!;
@@ -84,53 +96,97 @@ sealed partial class Colony
         Click("安静"); check(limit == 3, "quiet mode");
         Click("1 人"); Execute("solo"); Until(()=>pets.Count==1 && pets[0].Id==0 && pets[0].Idle);
         ToggleSpells();
-        Click("纯狐");
-        check(spell == null && panel.Visible, "shortcut and selection only browse");
+        check(spell == null && !playEnabled && panel.Visible &&
+            !Contents(panel).OfType<Button>().Any(b=>b.Visible && Roster.Names.Contains(b.Text)), "shortcut only browses, no caster choices");
+        Click("开启玩闹");
+        Run(130);
+        check(playEnabled && !panel.Visible && spell==null && pets.Single().Id==0 && limit==1 && spellCount==0,
+            "solo waits, no temporary guests");
+        ToggleSpells();
+        check(!playEnabled && limit==1, "shortcut also disables during quiet intervals");
+
+        Execute("limit 6");
+        int[] invitedCast = [2,3,6,9,12,21];
+        Group(invitedCast,true);
+        Until(()=>pets.Count==6 && pets.All(p=>p.Idle && invitedCast.Contains(p.Id)));
+        ToggleSpells();
         Snapshot("cards");
-        var snapshot = (now, pets[0].B.X, pets[0].B.Y, pets[0].Remaining, pets[0].F.State);
-        Click("开始玩闹");
-        check(spell is { Visible:true, Field.CasterId:88 } && !panel.Visible && !pets[0].Visible &&
-            spell.Field.Runners.Single().Id==0, "temporary caster, panel yields, guests paused");
+        Click("开启玩闹");
+        check(playEnabled && spell==null && !panel.Visible && nextSpell-now is >=2 and <=7,
+            "enable once, no immediate stage");
+        int ZoneSamples()
+        {
+            var screen=Screen.PrimaryScreen!.WorkingArea;
+            return Enumerable.Range(0,600).Count(_=>Arrivals.Margin(screen,Spot(7,null))<=Arrivals.Band(screen));
+        }
+        int loose = ZoneSamples();
+        Until(()=>spell!=null,100);
         var stage = spell!;
+        var first = stage.Field;
+        var entry = pets.Select(p=>(p.Id,p.Location,p.Remaining,p.F.State)).ToArray();
+        double start = now;
+        var lead = pets.Single(p=>p.Id==first.CasterId);
+        check(!PlayField.Casters.Contains(first.CasterId) && first.Runners.Count==5 && pets.All(p=>!p.Visible)
+            && first.Runners.Select(r=>r.Id).Append(first.CasterId).Order().SequenceEqual(invitedCast.Order()), "actual visitors, no original eight required");
+        check(Math.Abs(first.Caster.X+stage.Left-lead.Left-36)<2 &&
+            Math.Abs(first.Caster.Y+stage.Top-lead.Top-44)<2, "uses current desktop position");
         stage.Update();
-        var center = stage.PointToScreen(Point.Round(stage.Field.Caster));
-        check(stage.Bounds == stage.Area && WindowFromPoint(center) != stage.Handle, "primary work area and mouse passthrough on caster");
-        Execute("play start 495"); Execute("summon 妖梦"); Execute("link 芙兰 灵梦");
-        Run(199);
-        check(spell==stage && stage.Field.Tick==199 && now==snapshot.now && fixedCast?.Single()==0 && limit==1,
-            "no second round or roster changes while playing");
-        Run(1);
-        check(spell==null && stage.IsDisposed && pets[0].Visible && snapshot==(now,pets[0].B.X,pets[0].B.Y,pets[0].Remaining,pets[0].F.State)
-            && Execute("play status").Contains("完场"), "automatic end after 200 beats restores the same guest and clock");
-        Execute("play start"); check(spell?.Field is {CasterId:0} f && f.Runners.Single().Id==1,
-            "random prefers a present caster, temporary partner for solo");
-        ToggleSpells(); check(spell==null && limit==1, "instant shortcut cancel");
-        Execute("玩闹 开始 495"); OpenVisitors();
-        check(spell?.Field.CasterId==10 && Button("结束玩闹").Enabled, "495 and panel interrupt");
-        Click("结束玩闹");
-        check(Button("上局战报").Enabled, "score available after an interruption");
+        var center = stage.PointToScreen(Point.Round(first.Caster));
+        check(stage.Bounds == stage.Area && WindowFromPoint(center) != stage.Handle, "active work area and mouse passthrough");
+        Execute("play start"); Execute("play start 495");
+        Run(82);
+        OpenVisitors();
+        Snapshot("playing");
+        check(Button("关闭玩闹").Enabled && Execute("play status").Contains(PlayField.Title(first.CasterId)), "panel shows current caster");
         panel.Hide();
-        check(spell==null && Execute("play status").Contains("提前收场"), "stop control");
-        Execute("limit 6"); Execute("fair demo shrine");
-        Until(()=>day is FeastDay {Phase:2,Beat:>=14});
-        var banquet = day!;
-        int beat = banquet.Beat;
-        Execute("play start 纯狐");
-        check(spell?.Field.Runners.Count==pets.Count(p=>p.Id!=88) && !banquet.Visible, "all shrine participants join");
-        Run(122); Execute("play stop");
-        check(ReferenceEquals(day,banquet) && banquet.Visible && banquet.Beat==beat && Capacity==10 && limit==6, "banquet resumes exact beat, retains seats");
-        Execute("play start"); Execute("hide");
-        check(spell==null && !timer.Enabled && pets.All(p=>!p.Visible), "hide also ends round");
+        Run(117);
+        check(spell==stage && first.Tick==199 && now==start && spellCount==1, "no second cast within a volley");
+        Run(1);
+        check(playEnabled && spell==null && stage.IsDisposed && pets.All(p=>p.Visible) &&
+            entry.SequenceEqual(pets.Select(p=>(p.Id,p.Location,p.Remaining,p.F.State))) &&
+            nextSpell-now is >=10 and <=46 && Execute("play status").Contains("完场"),
+            "end restores all visitors and schedules next cast");
+        Run(60);
+        check(now>start+5 && spell==null && playEnabled,"daily clock advances while armed");
+        Until(()=>spell!=null,550);
+        check(spellCount==2 && spell!.Field.CasterId!=first.CasterId,"second spontaneous caster, no repeat");
+        ToggleSpells();
+        check(!playEnabled && spell==null && Execute("play status").Contains("提前收场"), "instant mode exit during volley");
+        int biased = ZoneSamples();
+        check(biased > loose + 80, $"Colony restores edge preference {loose} to {biased} of 600");
+        Run(600);
+        check(spellCount==2 && spell==null && !playEnabled,"no reactivation after explicit stop");
+        Execute("玩闹 开启");
+        Execute("hide");
+        check(spell==null && playEnabled && !timer.Enabled && pets.All(p=>!p.Visible), "hide pauses the enabled mode");
         Execute("show");
+        Until(()=>spell!=null);
+        OpenVisitors();
+        Click("关闭玩闹");
+        check(!playEnabled && spell==null && Button("上局战报").Enabled, "stop control and score");
+        panel.Hide();
+
+        Execute("limit 6"); Execute("fair demo shrine");
+        Until(()=>day is FeastDay {Phase:2,Beat:>=10});
+        var banquet = day!;
+        Execute("play start");
+        nextSpell = now;
+        Run(1);
+        int beat = banquet.Beat;
+        check(spell?.Field.Runners.Count==9 && banquet.Visible, "all ten guests join from their own seats, backdrop remains");
+        Run(122); Execute("play stop");
+        check(ReferenceEquals(day,banquet) && banquet.Visible && banquet.Beat==beat && Capacity==10 && limit==6,
+            "banquet resumes exact beat, retains seats");
         Until(()=>day==null);
         check(Capacity==6 && Active.Count()==6, "banquet completes and releases extra seats");
 
         using var image = new Bitmap(1152, 684);
         using var g = Graphics.FromImage(image);
-        foreach (var id in PlayField.Casters)
+        foreach (var id in Roster.Ids)
         {
             int[] cast = new[]{0,1,10,8,19,88}.Where(k=>k!=id).Take(5).ToArray();
-            var round = new PlayField(image.Width, image.Height, id, cast, 104);
+            var round = new PlayField(image.Width, image.Height, id, cast, 104, new PointF(405,185),
+                [new(102,175),new(259,512),new(532,393),new(890,563),new(1002,207)]);
             int peak = 0;
             while (!round.Done)
             {
@@ -140,7 +196,8 @@ sealed partial class Colony
                 {
                     g.Clear(Color.FromArgb(40,48,71));
                     SpellStage.DrawRound(g,round,image.Size);
-                    if (samples && round.Tick==82) image.Save("spell-"+Roster.Keys[id]+".png",ImageFormat.Png);
+                    if (samples && round.Tick==82 && (PlayField.Casters.Contains(id) || id==2))
+                        image.Save("spell-"+Roster.Keys[id]+".png",ImageFormat.Png);
                 }
             }
             check(peak>0 && round.Bullets.Count==0 && round.Marks.Count==0, "telegraph, volleys and clear "+Roster.Keys[id]);
