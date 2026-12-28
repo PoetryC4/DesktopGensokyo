@@ -43,7 +43,7 @@ internal static partial class PlayArt
         {
             Point c=Point.Round(field.Caster);
             int tick=field.Tick;
-            float appear=Math.Clamp(Min(tick-11,field.Duration-tick-15)/8f,0,1);
+            float appear=Math.Clamp(Min(tick-11,PlayField.ResultTick-tick)/8f,0,1);
             Color rim=Rgb(0xa6b9ff), red=Rgb(0xff5469);
             int inner=(int)field.BarrierHalf(false);
             int r=(int)(inner*.81f*appear);

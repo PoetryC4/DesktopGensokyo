@@ -1,4 +1,4 @@
-# 桌上幻想乡 1.3.0 · 红魔乡至绀珠传
+# 桌上幻想乡 1.3.1 · 红魔乡至绀珠传
 
 [幻想乡异闻录](Tales.html) · [岁时、市集与物候](VILLAGE.md) · [连续故事、异变与窗沿](JOURNEYS.md) · [拾遗绘卷](LostGallery.html) · [拾遗与重逢](TRACES.md) · [1.0.0 检查记录](QA.md) · [联动剧目与企划核对表](LINKS.md) · [查看更新日志](CHANGELOG.md) · [打开离线预览](Preview.html) · [90 组角色的造型依据与取舍](APPEARANCE.md)
 
@@ -9,6 +9,8 @@
 单击托盘红色鸟居或按 **Ctrl + Alt + H**。在「邀请来客」里按 **Ctrl + F** 搜名字，按回车请来第一位，滚轮或 Page Up / Page Down 翻页。「双人搭戏」支持跨页选角。「点播剧目」可以直接点播联动、跨作故事和节庆试映。「桌面设置」能调人数和天气，也能让大家去窗沿散步。「帮助」里可以打开调试台或退出程序。
 
 按 **Ctrl + Alt + P** 打开玩闹页，点一次「开启玩闹」。同屏至少两人时，有符卡的来客每次出场最多出招一次。召回、重排站位和开关玩闹都保留已用次数。来客真正退场再回来才会恢复。施法者先飞往画面中上方或中央，宣告符卡名，再开始发射。收招后模式保持开启，关闭来客簿也不影响。再按同一快捷键即可关闭玩闹。宣告时会标注参考难度。魔理沙的「极限火花」沿预告线直射，「超究极火花」会横扫。帕秋莉的米雨与红玉凝聚四拍后再开始判定。
+
+弹幕散去后，施法者停下来休息。无伤的来客会庆祝，中弹的来客有 35%～85% 的概率进入「累坏了」，其余人稍作恢复。战报会显示每人的反应。演完后再各自归位。
 
 遇到狙击时，每轮最多瞄准三人。每位目标收到一份狙击弹，其他弹幕照常发射。超过三人时轮流点名，同一轮始终瞄准起手时的位置。详见[玩闹手册](PLAY.md)和[39 张符卡的参考资料](SPELLS.md)。
 
@@ -476,6 +478,7 @@
 | game / feast | 永远亭日常、宴会蹭饭 |
 | bookclub / breaktime | 魔法使读书会、从者劳模茶会。至少需要三个位置 |
 | act encore | 播放一次个人特别篇 |
+| act winded / cheer | 累坏了、无伤庆祝。用 pose winded 或 pose cheer 循环预览 |
 | act yawn / stretch / hum / shiver / fan | 打哈欠、伸懒腰、哼歌、搓手取暖、摇团扇 |
 | harvest / misfortune / mountain / moriya | 丰收宴、流雏、妖怪山、守矢一家 |
 | garden / press / rivals / repair / patrol / festival | 花园、取材、神社对决、借书机、巡逻、山祭 |
@@ -505,7 +508,7 @@
 - 角色绘图源码以 `PixelArt.cs`、`CastArt.cs` 为入口，在 36×44 逻辑像素上作画。分作细节在 `ScarletDetail.cs`、`SpringArt.cs`、`SpringDetail.cs`、`NightArt.cs`、`JourneyCast.cs`、`JourneyDress.cs`、`JourneyHands.cs`、`JourneyProps.cs` 和 `Atlas*.cs`。`Stride.cs` 控制散步时的支撑脚、抬脚和摆臂，`Gestures.cs` 提供手腕、头部和表情的动作关键帧。
 - `Seated.cs` 绘制坐下时的衣褶、腿脚和手臂。`Sprites` 下每位角色的 `Sit` 目录有 14 张图，00～09 为独坐动作，10～13 为递物、开口、笑脸和倾听。
 - `Teatime.cs` 记录 126 对熟人的对话与概率。`ChatVisits.cs` 处理邀请和指令。`ChatScore.cs` 编排走位与回应，`SeatVisit.cs` 负责跟随窗沿和气泡。`TeaArt.cs`、`MountainChat.cs`、`LotusChat.cs` 和 `ChatDream.cs` 绘制 38 组各 36 张小道具，桌面实时绘制，离线预览使用同一绘制函数生成的图片。
-- 90 组角色各有 38 组动作，共 14,674 张人物 PNG、450 套专属演出（每套 16 张）、90 套特别篇（每套 9 张）、180 套进退场（每套 10 张）和 23 套联动道具（共 158 张）。加上 798 张场景图，这部分合计 25,440 张 PNG。另有 240 张拾遗和奇闻、1,570 张故事和异变、1,520 张岁时市集与物候帧，项目共有 28,770 张 PNG。
+- 90 组角色各有 40 组动作，共 15,934 张人物 PNG、450 套专属演出（每套 16 张）、90 套特别篇（每套 9 张）、180 套进退场（每套 10 张）和 23 套联动道具（共 158 张）。加上 798 张场景图，这部分合计 26,700 张 PNG。另有 240 张拾遗和奇闻、1,570 张故事和异变、1,520 张岁时市集与物候帧，项目共有 30,030 张 PNG。
 - `Landmarks.cs` 维护场景名单、概率、区域和导出规则。`Places.cs` 负责桌面显示与触发。`PlaceScarlet.cs`、`PlaceSpring.cs`、`PlaceShrine.cs`、`PlaceNight.cs`、`PlaceMountain.cs`、`PlaceLotus.cs` 和 `PlaceDream.cs` 绘制 21 处风景。`Sprites/Places` 中每组 00～15 是常驻动画，16～31 为迎客动画，32～37 按顺序展开后倒放收起。
 - `VisitArt.cs`、`JourneyArt.cs`、`LotusArrivals.cs`、`LotusTravel.cs` 和 `FinaleVisit.cs` 定义 90 组角色的进出场。每组使用同一套现身和离场状态，角色的位移记录在逐拍的 `X`、`Y` 像素偏移中。人物窗体和特效同步位移，逻辑落点保持不变。靠近屏幕边缘时，优先选择空间较大的一侧，竖向位移限制在工作区内。拖拽从当前位置开始，进场演出随之中断。
 - `StageArt.cs` 提供绘图工具。`GrandScarlet.cs`、`GrandSpring.cs`、`GrandNight.cs`、`GrandFlowers.cs`、`GrandMountain.cs`、`GrandAutumn.cs`、`GrandRiver.cs`、`GrandMoriya.cs`、`GrandLotus.cs`、`GrandHeaven.cs`、`GrandCavern.cs`、`GrandPalace.cs`、`GrandReactor.cs`、`GrandTemple.cs`、`GrandVessel.cs`、`GrandSpell.cs`、`GrandCoda.cs`、`Quartet.cs` 和 `Finale*.cs` 编排专属演出。`Stages.cs` 读取动作目录下的 `fx.json`。画布宽高与脚底锚点均使用物理像素。每拍 `Body` 指定人物帧，`Light` 用十六进制字符 0～F 指定特效帧，文件名仍用十进制 00～15。重复字符表示持帧，`-` 隐藏该层。原始特效以 PNG 缓存在内存中，按需解码，最多保留 128 张解码特效。

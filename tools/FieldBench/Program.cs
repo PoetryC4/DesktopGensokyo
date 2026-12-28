@@ -51,7 +51,7 @@ foreach (var (w,h) in new[] { (1366,768), (1920,1040), (800,540), (3840,2112), (
                 Check(f.Tick <= f.Duration);
                 if (f.Tick == PlayField.Release-6) Check(f.Marks.Count > 0);
                 if (f.Tick == PlayField.Release) Check(f.Bullets.Count > 0);
-                if (f.Tick >= 185) Check(f.Bullets.Count == 0);
+                if (f.Scored) Check(f.Bullets.Count == 0);
                 foreach (var b in f.Bullets)
                 {
                     Check((uint)b.Style <= (uint)Shot.Needle && (uint)b.ColorIndex < caster.Palette.Length);
@@ -59,7 +59,7 @@ foreach (var (w,h) in new[] { (1366,768), (1920,1040), (800,540), (3840,2112), (
                     // Same swept shots + cooldown, no steering.
                     for (int i = 0; i < n; i++)
                     {
-                        if (f.Tick >= 180 || f.Tick < ready[i]) continue;
+                        if (f.Tick >= PlayField.ClearTick || f.Tick < ready[i]) continue;
                         float d = PlayField.ClosestSquared(homes[i] - b.Path[0], homes[i] - b.Pos);
                         if (d <= MathF.Pow(PlayField.HitRadius + b.Radius,2))
                         {

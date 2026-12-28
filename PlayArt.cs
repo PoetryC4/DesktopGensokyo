@@ -288,10 +288,10 @@ internal static partial class PlayArt
             g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
             using var art = new Painter(g);
             var seal = Seal.For(field);
-            int left = Math.Max(0, field.Duration - field.Tick);
-            bool result = field.Done || left <= 15;
-            if (!result)
+            if (!field.Scored)
             {
+                // Crest, emitters and fading shards use the cast clock only.
+                int left = PlayField.ResultTick + PlayField.ReturnBeats - field.Tick;
                 if (field.Card.Figure == Figure.Barrier && !field.Entering)
                     art.Boundaries(field);
                 if (field.ClockStop>=0) art.StopDial(field);
@@ -327,7 +327,7 @@ internal static partial class PlayArt
                 foreach (var runner in field.Runners)
                     art.Reaction(runner, field.Tick, width, height);
             }
-            if (field.Tick >= 28) art.Banner(field, width, left, result, Rgb(field.Accent));
+            if (field.Tick >= 28) art.Banner(field, width, field.Duration-field.Tick, field.Scored, Rgb(field.Accent));
         }
         finally { g.Restore(state); }
     }

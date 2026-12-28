@@ -45,6 +45,20 @@ sealed partial class Colony
         }
         DisableVillage();
         console.CheckCompletions(check,samples);
+        foreach(var pose in new[]{Pose.Winded,Pose.Cheer})
+        {
+            check(Animations.Info(pose).Beats.Length==PlayField.ReactionBeats &&
+                Roster.Ids.All(id=>Sprites.CelCount(id,pose)==7 && Gestures.RoundLift(id,pose,0)==0 &&
+                    Gestures.RoundLift(id,pose,6)==0),$"all visitors have seven anchored {pose} frames");
+            var result=pose==Pose.Cheer ? RoundMood.Cheer : RoundMood.Winded;
+            for(int delay=0;delay<=PlayField.MaxDelay;delay++)
+            {
+                var beats=Enumerable.Range(PlayField.ResultTick,PlayField.ReturnTick-PlayField.ResultTick)
+                    .Select(t=>SpellStage.ResultPose(result,t-PlayField.ResultTick-delay));
+                check(beats.Where(b=>b.pose==pose).Select(b=>b.age).SequenceEqual(Enumerable.Range(0,PlayField.ReactionBeats)),
+                    $"{pose} finishes before return with delay {delay}");
+            }
+        }
         check(Execute("play list").Split('\n').Length==SpellBook.All.Length &&
             SpellBook.All.All(c=>c.Owner>=0 && c.Owner<Roster.Count && c.Name.Contains('「') && c.Palette.Length>=4)
             && Roster.Ids.All(id=>SpellBook.For(id).Length<=2)
@@ -143,8 +157,15 @@ sealed partial class Colony
         Snapshot("playing");
         check(Button("关闭玩闹").Enabled && Execute("play status").Contains(first.CardName), "panel shows current spell");
         panel.Hide();
-        Run(117);
-        check(spell==stage && first.Tick==199 && now==start && spellCount==1, "no second cast within a volley");
+        Run(PlayField.ResultTick-first.Tick-1);
+        check(!first.Scored && first.CasterResult==RoundMood.None && first.Runners.All(r=>r.Result==RoundMood.None),
+            "no early celebration during dispersal");
+        Run(1);
+        check(first.Scored && first.CasterResult==RoundMood.Winded &&
+            first.Runners.All(r=>(r.Hits==0)==(r.Result==RoundMood.Cheer)) &&
+            Execute("play status").Contains("收招歇息"), "caster rests and only perfect dodges celebrate");
+        Run(first.Duration-first.Tick-1);
+        check(spell==stage && first.Tick==first.Duration-1 && now==start && spellCount==1, "no second cast within a volley");
         Run(1);
         check(playEnabled && spell==null && stage.IsDisposed && pets.All(p=>p.Visible) &&
             entry.SequenceEqual(pets.Select(p=>(p.Id,p.Location,p.Remaining,p.F.State))) &&
@@ -157,7 +178,8 @@ sealed partial class Colony
         int secondCaster=spell!.Field.CasterId;
         check(spell.Field.Runners.Any(r=>r.Id==first.CasterId),"used casters still dodge");
         ToggleSpells();
-        check(!playEnabled && spell==null && Execute("play status").Contains("提前收场"), "instant mode exit during volley");
+        check(!playEnabled && spell==null && Execute("play status").Contains("提前收场") &&
+            !Execute("play status").Contains("无伤庆祝") && !Execute("play status").Contains("收招歇息"), "instant mode exit during volley");
         int biased = ZoneSamples();
         check(biased > loose + 80, $"Colony restores edge preference {loose} to {biased} of 600");
         Run(600);
@@ -184,7 +206,7 @@ sealed partial class Colony
         Until(()=>spell!=null);
         var cardOne=spell!.Field.Card;
         var original=pets.Single(p=>p.Id==21);
-        Run(200+560);
+        Run(spell.Field.Duration+560);
         check(spell==null && spellCount==1 && cardOne.Owner==21 && ReadyCasters==0 &&
             original.HasCastThisVisit && Execute("play status").Contains("尚可出招 0 人"),
             "one spell per visitor even when two cards are available");
@@ -256,7 +278,7 @@ sealed partial class Colony
                 peak = Math.Max(peak,round.Bullets.Count);
                 if (round.Tick<PlayField.Release && round.Bullets.Count>0) throw new Exception("early shot "+card.Name);
                 bool preview=ticks.Contains(round.Tick);
-                if (round.Tick is 10 or 190 || preview)
+                if (round.Tick is 10 or 190 or 197 or 210 or 217 || preview)
                 {
                     g.Clear(Color.FromArgb(40,48,71));
                     SpellStage.DrawRound(g,round,image.Size);

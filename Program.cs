@@ -16,6 +16,7 @@ static class Program
         if (args.Contains("--preview")) { Sprites.Preview(); LostGallery.Export(); Tales.Export(); return 0; }
         if (args.Contains("--export")) { Sprites.Export(); ObjectCels.Export(); TaleCels.Export(); return 0; }
         if (args.Contains("--seats")) { Sprites.Export(seatsOnly: true); return 0; }
+        if (args.Contains("--export-reactions")) { Sprites.Export(reactionsOnly: true); return 0; }
         if (args.Contains("--links")) { LinkTape.Export(); return 0; }
         if (args.Contains("--places")) { Landmark.Export(); return 0; }
         if (args.Contains("--fixture")) { Checks.Fixture(); return 0; }

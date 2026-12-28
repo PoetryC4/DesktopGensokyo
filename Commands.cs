@@ -123,6 +123,7 @@ sealed partial class Colony
                 chat 灵梦 魔理沙  并肩闲聊    chat  名单    chat on / mute / off
                 sit  全员坐下    sit 灵梦  一人先坐    pose Sit  循环    pose auto  恢复
                 act yawn / stretch / hum / shiver / fan  微动作
+                act winded  累坏了    act cheer  无伤庆祝
                 act special idle  按待机节奏演 2～3 轮
                 speed 4–16  帧率    pose  列表    pose auto  停止预览
                 exit  退出程序    Esc  收起调试台

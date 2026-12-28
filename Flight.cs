@@ -18,7 +18,7 @@ sealed class PixelClock
 }
 
 // Pose names map directly to per-character asset folders.
-enum Pose { Cruise, Hover, Special, Wave, Approach, Land, Rest, Nap, Launch, Grab, Swing, Look, Shock, Fall, Toss, Recover, Trick, Dash, Treasure, Idle, Think, Stand, Walk, Skill, Flourish, Rain, Snow, Sun, Breeze, Arrive, Depart, Encore, Yawn, Stretch, Hum, Shiver, Fan, Sit }
+enum Pose { Cruise, Hover, Special, Wave, Approach, Land, Rest, Nap, Launch, Grab, Swing, Look, Shock, Fall, Toss, Recover, Trick, Dash, Treasure, Idle, Think, Stand, Walk, Skill, Flourish, Rain, Snow, Sun, Breeze, Arrive, Depart, Encore, Yawn, Stretch, Hum, Shiver, Fan, Sit, Winded, Cheer }
 
 sealed class Flight(int kind, int? seed = null)
 {
@@ -473,6 +473,8 @@ sealed class Flight(int kind, int? seed = null)
                 if (t >= 1) { B.Y = fromY; Idle(); }
                 break;
             case Pose.Encore:
+            case Pose.Winded:
+            case Pose.Cheer:
             case Pose.Yawn:
             case Pose.Stretch:
             case Pose.Hum:

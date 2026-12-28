@@ -2,10 +2,10 @@
 // drawing rigs retain their own sleeves, hair, shoulders and colour ramps.
 readonly record struct Gesture(int L, int Ly, int R, int Ry, int Lean = 0, int Nod = 0, bool Closed = false, bool Mouth = false, int Wind = 1);
 
-static class Gestures
+static partial class Gestures
 {
     public static bool Uses(Pose p) => p is Pose.Yawn or Pose.Stretch or Pose.Hum or Pose.Shiver or Pose.Fan
-        or Pose.Rain or Pose.Snow or Pose.Sun or Pose.Breeze or Pose.Encore;
+        or Pose.Rain or Pose.Snow or Pose.Sun or Pose.Breeze or Pose.Encore or Pose.Winded or Pose.Cheer;
 
     static readonly Gesture[] yawns = [
         new(11,29,24,29), new(12,29,22,25,0,1), new(12,29,20,21,0,1,true,true,0),
@@ -63,6 +63,7 @@ static class Gestures
     ];
     public static Gesture At(int id, Pose pose, int frame) => (pose switch
     {
+        Pose.Winded or Pose.Cheer => RoundKeys(id,pose),
         Pose.Yawn => yawns, Pose.Stretch => stretches, Pose.Hum => melodies, Pose.Shiver => warm, Pose.Fan => fan,
         Pose.Rain => rain, Pose.Snow => snow, Pose.Sun => sun, Pose.Breeze => breeze,
         Pose.Encore when id is 0 or 2 or 4 or 5 or 7 or 9 or 10 or 11 or 15 or 16 or 17 or 21 or 22 or 27 or 30 or 32 or 35 or 38 or 41 or 42 or 44 or 47 or 50 or 52 or 56 or 58 or 59
@@ -95,6 +96,10 @@ static class Gestures
         }
         switch(p)
         {
+            case Pose.Winded:
+            case Pose.Cheer:
+                RoundDetails(id,p,f,accent,Dot);
+                break;
             case Pose.Yawn when f is >= 2 and <= 4:
                 Curl(29+f-2, 19-f);
                 if(f==4) Dot(25,17,Ice);

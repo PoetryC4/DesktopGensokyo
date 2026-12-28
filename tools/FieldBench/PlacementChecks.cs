@@ -8,6 +8,7 @@ static class PlacementChecks
         CheckWave();
         CheckTargeting();
         CheckRecordedPatterns();
+        CheckResults();
         string context="";
         void Check(bool ok,string what)
         {
@@ -71,6 +72,40 @@ static class PlacementChecks
         }
         Check(seen.Count==Enum.GetValues<Shot>().Length,"shot coverage");
         Console.WriteLine($"dodged={touched}/{total}, roving={moved}, peak={peak}, shapes={seen.Count}");
+    }
+
+    static void CheckResults()
+    {
+        static void Require(bool ok,string text)
+        {
+            if (!ok) throw new InvalidOperationException(text);
+        }
+        foreach(var (hits,percent) in new[]{(0,0),(1,35),(2,45),(3,55),(4,65),(5,75),(6,85),(30,85)})
+        {
+            var moods=Enumerable.Range(0,100).Select(n=>PlayField.Reaction(hits,n)).ToArray();
+            Require(moods.Count(m=>m==RoundMood.Winded)==percent &&
+                moods.All(m=>(m==RoundMood.Cheer)==(hits==0)),"fatigue threshold or perfect dodge");
+        }
+        foreach(var card in SpellBook.All)
+        {
+            var ids=Enumerable.Range(1,9).Select(i=>(i+card.Owner)%90).ToArray();
+            var f=new PlayField(1366,768,card,ids,407);
+            while(f.Tick<PlayField.ResultTick-1) f.Step();
+            Require(f.CasterResult==RoundMood.None && f.Runners.All(r=>r.Result==RoundMood.None),"early result");
+            f.Step();
+            var snapshot=f.Runners.Select(r=>(r.Pos,r.Hits,r.Grazes,r.Result,r.ReactionDelay)).ToArray();
+            Require(f.CasterResult==RoundMood.Winded && f.Runners.All(r=>
+                (r.Hits==0 ? r.Result==RoundMood.Cheer : r.Result is RoundMood.Winded or RoundMood.Recover)
+                && r.ReactionDelay is >=0 and <=PlayField.MaxDelay),"incorrect resolution");
+            while(!f.Done)
+            {
+                f.Step();
+                Require(f.Bullets.Count==0 && f.Beams.Count==0 && f.Marks.Count==0 &&
+                    snapshot.SequenceEqual(f.Runners.Select(r=>(r.Pos,r.Hits,r.Grazes,r.Result,r.ReactionDelay))),
+                    "new hazard, damage or reroll after scoring");
+            }
+        }
+        Console.WriteLine("all reactions, probability thresholds and frozen results OK");
     }
 
     static void CheckRecordedPatterns()

@@ -24,8 +24,19 @@ sealed partial class Colony
         var f = spell.Field;
         return $"{state} · {Roster.Names[f.CasterId]} {f.CardName} · 本次还剩 {(f.Duration-f.Tick)/10.0:0.0} 秒\n" + Score(f);
     }
-    static string Score(PlayField f) => string.Join("\n", f.Runners.Select(r =>
-        $"{Roster.Names[r.Id]}　擦弹 {r.Grazes} · 中弹 {r.Hits}"));
+    static string Score(PlayField f)
+    {
+        string lead = f.CasterResult==RoundMood.Winded ? $"施法者 {Roster.Names[f.CasterId]}　收招歇息\n" : "";
+        return lead + string.Join("\n",f.Runners.Select(r =>
+        {
+            string result=r.Result switch
+            {
+                RoundMood.Cheer=>" · 无伤庆祝", RoundMood.Winded=>" · 累坏了",
+                RoundMood.Recover=>" · 恢复", _=>""
+            };
+            return $"{Roster.Names[r.Id]}　擦弹 {r.Grazes} · 中弹 {r.Hits}{result}";
+        }));
+    }
 
     string SpellCommand(string[] tokens)
     {
@@ -144,7 +155,7 @@ sealed partial class Colony
     {
         if (spell == null) return;
         var field = spell.Field;
-        lastRound = $"上局 · {Roster.Names[field.CasterId]} {field.CardName} · {(field.Done ? "完场" : "提前收场")}\n" + Score(field);
+        lastRound = $"上局 · {Roster.Names[field.CasterId]} {field.CardName} · {(field.Scored ? "完场" : "提前收场")}\n" + Score(field);
         spell.Dispose();
         spell = null;
         foreach (var f in pausedWindows)
@@ -154,7 +165,7 @@ sealed partial class Colony
         // interval each time and let the daily world run between casts.
         if (playEnabled) nextSpell = now + 10 + 36 * spellRandom.NextDouble();
         // A supporting window may have moved during play. Re-scan before
-        // the first normal simulation tick, without advancing by 20 seconds.
+        // the first normal simulation tick, without advancing the daily clock.
         scanTime = 0;
         last = watch.Elapsed.TotalSeconds;
     }
@@ -208,9 +219,9 @@ internal sealed class SpellStage : Form
     internal static void DrawRound(Graphics g, PlayField field, Size size, IReadOnlyDictionary<int, PointF>? homes = null)
     {
         PlayArt.Draw(g, field, size.Width, size.Height);
-        int t = field.Tick, after = t - (field.Duration - 15);
+        int t = field.Tick, after = t - PlayField.ReturnTick;
         int who = field.CasterId;
-        if (field.Card.Figure==Figure.Copies && !field.Entering && after<0)
+        if (field.Card.Figure==Figure.Copies && !field.Entering && !field.Scored)
             for(int i=1;i<=3;i++)
             {
                 var clone=field.Mirror(i);
@@ -222,26 +233,35 @@ internal sealed class SpellStage : Form
             10 => Pose.Trick,
             _ => Pose.Special
         };
-        Pose lead = field.Entering ? Pose.Cruise : t<PlayField.Release ? Pose.Flourish : after>=0 ? Pose.Wave : cast;
-        Actor(who, field.Caster, lead, after >= 0 ? after : t, field.Leftward);
+        Pose lead = field.Entering ? Pose.Cruise : t<PlayField.Release ? Pose.Flourish : cast;
+        Actor(who, field.Caster, lead, t, field.Leftward,field.CasterResult,0);
         foreach (var r in field.Runners)
         {
             var v = r.Velocity;
             bool moving = Math.Abs(v.X) + Math.Abs(v.Y) > .1f;
-            (Pose pose, int age) = after >= 0
-                ? (r.Hits == 0 ? Pose.Wave : Pose.Recover, after)
-                : r.Invincible >= 8 ? (Pose.Shock, 12 - r.Invincible)
+            (Pose pose, int age) = r.Invincible >= 8 ? (Pose.Shock, 12 - r.Invincible)
                 : r.Invincible >= 4 ? (Pose.Recover, 7 - r.Invincible)
                 : moving ? (Pose.Cruise, t)
                 : (Pose.Hover, t + r.Id % 17);
-            Actor(r.Id, r.Center, pose, age, r.FaceLeft);
+            Actor(r.Id, r.Center, pose, age, r.FaceLeft, r.Result, r.ReactionDelay);
         }
         PlayArt.Announce(g, field, size.Width, size.Height);
 
         // Move only guests who need clearance, then step everyone back to
         // their exact original locations after hit detection has stopped.
-        void Actor(int id, PointF center, Pose pose, int age, bool left)
+        void Actor(int id, PointF center, Pose pose, int age, bool left,RoundMood result,int delay)
         {
+            if (field.Scored)
+            {
+                int elapsed=t-PlayField.ResultTick-delay;
+                (pose,age)=ResultPose(result,elapsed);
+                if (pose is Pose.Cheer or Pose.Winded)
+                {
+                    int cel=Animations.Frame(pose,age/10d,id);
+                    int lift=Gestures.RoundLift(id,pose,cel);
+                    center.Y=Math.Clamp(center.Y+lift,44,size.Height-44);
+                }
+            }
             if (homes != null && ((id!=who && t < 7) || after >= 0))
             {
                 var home = homes[id];
@@ -256,6 +276,17 @@ internal sealed class SpellStage : Form
             }
             PaintActor(g, id, center, pose, age, left);
         }
+    }
+    internal static (Pose pose,int age) ResultPose(RoundMood result,int elapsed)
+    {
+        if(elapsed<0 || elapsed>=PlayField.ReactionBeats) return (Pose.Hover,0);
+        return result switch
+        {
+            RoundMood.Cheer => (Pose.Cheer,elapsed),
+            RoundMood.Winded => (Pose.Winded,elapsed),
+            RoundMood.Recover when elapsed<6 => (Pose.Recover,elapsed),
+            _ => (Pose.Hover,Math.Max(0,elapsed-6))
+        };
     }
     static void PaintActor(Graphics g, int id, PointF center, Pose pose, int age, bool left)
     {

@@ -43,7 +43,9 @@ static class Animations
         [Pose.Shock] = new("惊讶", "01122"),
         [Pose.Fall] = new("下坠", "0121"),
         [Pose.Toss] = new("抛出", "0121"),
-        [Pose.Recover] = new("恢复", "001122")
+        [Pose.Recover] = new("恢复", "001122"),
+        [Pose.Winded] = new("累坏了", "001122233344433344455566"),
+        [Pose.Cheer] = new("无伤庆祝", "001122333444332234445566")
     };
     public static readonly Pose[] Solos = [Pose.Special, Pose.Trick, Pose.Treasure, Pose.Skill, Pose.Flourish];
     public static bool Solo(Pose pose) => pose is Pose.Special or Pose.Trick or Pose.Treasure or Pose.Skill or Pose.Flourish;
@@ -148,9 +150,9 @@ static class Sprites
         Stages.Load();
         Props.Load();
     }
-    public static void Export(bool seatsOnly = false)
+    public static void Export(bool seatsOnly = false, bool reactionsOnly = false)
     {
-        var poses = seatsOnly ? [Pose.Sit] : Animations.Poses;
+        var poses = reactionsOnly ? [Pose.Winded,Pose.Cheer] : seatsOnly ? [Pose.Sit] : Animations.Poses;
         for (int k = 0; k < Roster.Count; k++) foreach (var pose in poses) for (int f = 0; f < CelCount(k, pose); f++)
         {
             var file = PathOf(k, pose, f);
@@ -158,7 +160,7 @@ static class Sprites
             using var cel = Effects.Paint(k, pose, f);
             cel.Save(file, System.Drawing.Imaging.ImageFormat.Png);
         }
-        if (seatsOnly) return;
+        if (seatsOnly || reactionsOnly) return;
         Stages.Export();
         Props.Export();
         LinkTape.Export();
@@ -173,6 +175,8 @@ static class Sprites
             {
                 key = p.ToString(),
                 label = info.Name,
+                lift = p is Pose.Winded or Pose.Cheer ? Roster.Ids.Select(k =>
+                    Enumerable.Range(0,CelCount(k,p)).Select(frame=>Gestures.RoundLift(k,p,frame))) : null,
                 names = Roster.Ids.Select(k => Roster.Title(k, p)),
                 effects = Roster.Ids.Select(k => Stages.Preview(k, p)),
                 frames = Roster.Ids.Select(k => Enumerable.Range(0, CelCount(k, p)).Select(f =>

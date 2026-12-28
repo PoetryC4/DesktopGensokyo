@@ -119,7 +119,8 @@ static class Stages
     public static Drawing Sample(int id, Pose p, int bodyIndex, double age, bool flip, bool shared = false)
     {
         if (shared || !library.TryGetValue((id, p), out var a))
-            return new(Sprites.Frame(id, p, bodyIndex, flip), null, default);
+            return new(Sprites.Frame(id, p, bodyIndex, flip), null, default,
+                new Point(0,Gestures.RoundLift(id,p,bodyIndex)));
         // Both tracks restart on the same beat for each ambient cycle.
         int beat = Animations.Beat(p, age);
         var shift = a.Track.Shift(beat, flip);

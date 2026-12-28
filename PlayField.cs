@@ -3,8 +3,12 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Numerics;
 
+internal enum RoundMood { None, Winded, Cheer, Recover }
+
 internal sealed class PlayRunner(int id, Vector2 home)
 {
+    public RoundMood Result { get; internal set; }
+    public int ReactionDelay { get; internal set; }
     public int Id { get; } = id;
     public PointF Center => new(Pos.X, Pos.Y);
     public PointF Velocity => new(Move.X, Move.Y);
@@ -112,7 +116,12 @@ internal sealed partial class PlayField
     public bool Leftward => Entering ? start.X > perch.X : drift < 0;
     public int Seed { get; }
     public int Tick { get; private set; }
-    public int Duration => 200;
+    // Keep the entire barrage on the old clock. Only the curtain call grows.
+    internal const int ClearTick=180, ResultTick=ClearTick+5, ReactionBeats=24, MaxDelay=3,
+        ReturnTick=ResultTick+ReactionBeats+MaxDelay, ReturnBeats=15;
+    public int Duration => ReturnTick+ReturnBeats;
+    public RoundMood CasterResult { get; private set; }
+    public bool Scored => Tick>=ResultTick;
     public bool Done => Tick >= Duration;
     public PointF Caster
     {
@@ -221,21 +230,45 @@ internal sealed partial class PlayField
         return start;
     }
 
+    internal static RoundMood Reaction(int hits,int roll)
+    {
+        if(hits==0) return RoundMood.Cheer;
+        int chance=35+10*Math.Min(hits-1,5);
+        return roll<chance ? RoundMood.Winded : RoundMood.Recover;
+    }
+
+    void FinishRound()
+    {
+        CasterResult=RoundMood.Winded;
+        // Draw once per guest, independently of rendering, frame skips and
+        // who else joined this spell. A replay repeats the same reactions.
+        foreach (var r in runners)
+        {
+            var rng=new Random(unchecked(Seed ^ ((r.Id+1)*0x5bd1e995)));
+            r.Result=Reaction(r.Hits,rng.Next(100));
+            r.ReactionDelay=rng.Next(MaxDelay+1);
+        }
+    }
+
     public void Step()
     {
         if (Done) return;
         Tick++;
         marks.Clear();
         beams.Clear();
-        if (Tick >= Duration - 20)
+        if (Tick >= ClearTick)
         {
-            // 最后五拍碎星不再造成判定，之后留十五拍显示结算。
-            if (Tick >= Duration - 15) bullets.Clear();
-            else
+            if (Scored)
             {
-                foreach (var b in bullets) b.Predict();
-                AdvanceBullets();
+                if(Tick==ResultTick)
+                {
+                    bullets.Clear();
+                    FinishRound();
+                }
+                return;
             }
+            foreach (var b in bullets) b.Predict();
+            AdvanceBullets();
             foreach (var r in runners)
             {
                 r.Move = Vector2.Zero;

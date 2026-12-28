@@ -243,7 +243,7 @@ static class Checks
                 for (int i = 0; i < count; i++)
                     if (Sprites.Frame(k, pose, i, false).Size != new Size(72, 88)) throw new Exception("cel size");
             }
-            Check(Animations.Poses.Count() == 38 && Roster.Count == 90 && totalCels == 14674, "14674 cels");
+            Check(Animations.Poses.Count() == 40 && Roster.Count == 90 && totalCels == 15934, "15934 cels");
             Check(Sprites.Decoded <= Sprites.Budget && Sprites.Frame(0, Pose.Idle, 0, true).Size == new Size(72,88),
                 "body cache eviction and mirror reload");
             SittingChecks(area,floor,Check);
@@ -270,7 +270,7 @@ static class Checks
             foreach (var key in Animations.Poses)
             {
                 var clip = Animations.Info(key);
-                int count = key switch { Pose.Sit=>10, Pose.Encore=>9, Pose.Walk=>8, _ when Gestures.Uses(key)=>6, _=>3 };
+                int count = key switch { Pose.Sit=>10, Pose.Encore=>9, Pose.Walk=>8, Pose.Winded or Pose.Cheer=>7, _ when Gestures.Uses(key)=>6, _=>3 };
                 Check(clip.Beats.All(b => b >= '0' && b < '0'+count) && clip.Beats.Distinct().Count()==count, "exposure " + key);
             }
             var world = new Colony();
