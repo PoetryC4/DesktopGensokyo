@@ -31,7 +31,8 @@ internal static class PlayArt
                 Figure.Sword or Figure.Needle => new(6,1,Shot.Needle,c),
                 Figure.Resurrection => new(5,2,Shot.Butterfly,c),
                 Figure.Fox => new(9,4,Shot.Flame,c),
-                Figure.Wave or Figure.Memory => new(12,5,Shot.Rice,c),
+                Figure.Wave => new(5,2,Shot.Rice,c),
+                Figure.Memory => new(7,3,Shot.Rice,c),
                 Figure.BlackButterfly => new(8,2,Shot.Butterfly,c),
                 Figure.Vision => new(6,2,Shot.Rice,c),
                 Figure.Jar or Figure.Jewel => new(10,4,Shot.Small,c),
@@ -294,6 +295,11 @@ internal static class PlayArt
                     art.Sun(Point.Round(field.Caster), field.Tick, left);
                 else
                     art.Circle(Point.Round(field.Caster), field.Tick, left, seal);
+                for(int i=0;i<field.Familiars.Count;i++)
+                {
+                    var (pos,ink)=field.Familiars[i];
+                    art.Familiar(new((int)pos.X,(int)pos.Y), seal.Tone(ink));
+                }
                 if (field.Card.Figure==Figure.Dolls && !field.Entering && left>36)
                     for (int i=0;i<8;i++)
                     {
@@ -358,6 +364,23 @@ internal static class PlayArt
             pen.Color = color;
             pen.Width = width;
             g.DrawLine(pen, a, b);
+        }
+
+        public void Familiar(Point p, Color tone)
+        {
+            // Tiny hollow diamonds, visually distinct from solid, live pellets.
+            for(int j=-3;j<=3;j++)
+            {
+                int half=7-2*Math.Abs(j);
+                Box(p.X-half-1,p.Y+j*2-1,2*half+3,4,Ink);
+            }
+            for(int j=-3;j<=3;j++)
+            {
+                int half=7-2*Math.Abs(j);
+                Box(p.X-half,p.Y+j*2,2*half+1,2,tone);
+                if(half>2) Box(p.X-half+2,p.Y+j*2,2*half-3,2,Ink);
+            }
+            Box(p.X-1,p.Y-1,3,4,White);
         }
 
         // Blue dress, white apron and a pair of red ribbons at each emitter.

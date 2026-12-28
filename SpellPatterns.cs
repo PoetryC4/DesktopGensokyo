@@ -51,6 +51,12 @@ internal sealed partial class PlayField
     // Near the end leave room for the last shot to travel and disperse.
     void Pattern(int t)
     {
+        if(Card.Figure==Figure.Jar)
+        {
+            if(t<0) Mark(source,-t);
+            GalaxyJar(t);
+            return;
+        }
         if (t<0) { Mark(source,-t); return; }
         if (t>132) return;
         float a=phase + .12f*t;
@@ -233,14 +239,6 @@ internal sealed partial class PlayField
                         Fire(new(width*(i+.5f)/N(22),80),b,14,Rice,j+1,0,12,5,Polar(Down-j*.53f,15));
                     }
                 break;
-            case Figure.Jar:
-                if(t%2==0)
-                    for(int i=0;i<N(12);i++)
-                    {
-                        float b=i*Tau/N(12)+a*.17f;
-                        Fire(At(.5f+.29f*Cos(b),.51f+.29f*Sin(b)),b+PI+Sin(a)*.45f,12,Pellet,i);
-                    }
-                break;
             case Figure.Jewel:
                 if(t%7==0)
                     for(int i=-N(10);i<=N(10);i++)
@@ -393,23 +391,65 @@ internal sealed partial class PlayField
         return Vector2.Lerp(source,At(i switch {1=>.2f,2=>.8f,_=>.5f},i==3?.53f:.37f),jump);
     }
 
-    // Each rice grain flies in a straight line. The angular *spacing between
-    // beats* changes continuously. Near a turning point the streams braid
-    // into thick arms, then disperse into a field of individual grains.
+    // Constant angular acceleration of the emitter, never of a flying grain.
+    // At a multiple of the spoke spacing the next volley lines up with the
+    // previous one, although the emitter has never stopped or reversed.
     void Waves(int t, bool memory)
     {
-        int arms=compact?9:memory?15:12;
-        int slices=compact?1:2;
+        int ways=memory?7:5, slices=memory?3:5;
+        int period=memory?216:360;
+        double pitch=Math.Tau/ways;
+        float speed=memory?14:17;
         for(int sub=0;sub<slices;sub++)
         {
-            float beat=t+sub/(float)slices;
-            float angle=phase+1.13f*Cos(beat*(memory?.078f:.102f));
-            float speed=memory?11:13.5f;
-            for(int j=0;j<arms;j++)
+            int n=t*slices+sub;
+            int triangular=n*(n-1)/2;
+            double angle=Math.PI/2+pitch*(triangular%period)/period;
+            for(int j=0;j<ways;j++)
             {
-                float b=angle+Tau*j/arms;
-                Fire(source-Polar(b,sub*speed*scale/slices),b,speed,Rice,j%2+(t/14%2)*2);
+                float b=(float)(angle+j*pitch);
+                // AdvanceBullets moves a whole beat. Stagger the launch so
+                // multiple bursts in a 100 ms frame stay radially separated.
+                Fire(source-Polar(b,sub*speed*scale/slices),b,speed,Rice,memory?1:0);
             }
+        }
+    }
+
+    // A wave first selects one visitor. The circle can be lured but does
+    // not chase every evasive step. All three beads share a launch vector.
+    const int JarCycle=34, JarLead=6;
+    readonly List<(Vector2 Position, int Color)> satellites = [];
+    internal IReadOnlyList<(Vector2 Position, int Color)> Familiars => satellites;
+    internal Vector2 JarCenter { get; private set; }
+    void GalaxyJar(int t)
+    {
+        int wave=(t+JarLead)/JarCycle, age=(t+JarLead)%JarCycle;
+        int count=compact?12:18;
+        float radius=Min(height*.284f,width*.237f);
+        if(age==0)
+        {
+            var target=runners.Length==0?At(.5f,.65f):runners[wave%runners.Length].Pos;
+            // Keep the visible ring inside the work area when a guest is at a corner.
+            var margin=new Vector2(radius+12);
+            JarCenter=Vector2.Clamp(target,margin,new Vector2(width,height)-margin);
+        }
+        satellites.Clear();
+        if(wave>=4 || age>31) return;
+        float opening=Min(age/(float)JarLead,1);
+        var center=Vector2.Lerp(source,JarCenter,opening);
+        float turn=(wave%2==0?1:-1)*.018f;
+        int volley=Math.Max(0,age-JarLead)/7;
+        int beat=(age-JarLead)%7;
+        float tilt=phase+wave*.39f+turn*(age-Math.Clamp(beat,0,2));
+        for(int i=0;i<count;i++)
+        {
+            float b=tilt+Tau*i/count;
+            var emitter=center+Polar(b,radius*opening);
+            int ink=(i+wave)%2;
+            satellites.Add((emitter,ink));
+            if(age<JarLead || beat>2) continue;
+            float spread=(volley%2==0?1:-1)*(.15f+.16f*Sin(i*2.4f+wave));
+            Fire(emitter,b+PI+spread,12.4f,Pellet,ink);
         }
     }
 

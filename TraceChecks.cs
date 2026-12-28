@@ -185,9 +185,18 @@ sealed partial class Colony
         Until(()=>gazette.Memories.Count==1);
         var note=gazette.Memories.Single();
         check(note.Finder==7 && note.Owner==1 && dropped==null && old.Window.IsDisposed,"pickup creates one memory");
-        nextShow=nextLook=0;Run(2);
+        // The reunion requires two idle guests 76..176 px apart. Stage
+        // that precondition explicitly, then check the age gate without
+        // letting the random story scheduler spend this idle interval.
+        reader.F.Spawn(area); writer.F.Spawn(area);
+        reader.B.X=mx+60; reader.B.Y=my;
+        writer.B.X=mx-60; writer.B.Y=my;
+        reader.Remaining=writer.Remaining=60;
+        nextShow=nextLook=0;
+        UpdateTraces();
         check(finding==null && note.Active(date) && !note.Active(date.AddDays(3)),"cooldown and three-day expiry");
-        date=date.AddSeconds(50);Until(()=>finding?.Owner!=null);
+        date=date.AddSeconds(50); nextLook=now;
+        Until(()=>finding?.Owner!=null);
         Until(()=>finding==null);
         check(gazette.Memories.Count==0 && gazette.Issues[0].Category=="重逢","memory spent exactly once");
         PutItem(book,1,area,new(mx,my-26),false);var last=dropped!;

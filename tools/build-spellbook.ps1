@@ -153,7 +153,7 @@ const actors = [...new Set(cards.map(c=>c.name))];
 const frameButtons = [...$('frames').children];
 const number = n => String(n+1).padStart(2,'0');
 const simplify = str => str.normalize('NFKC').toLowerCase().replace(/[\s·「」]/g,'');
-let selected = cards.find(c=>c.id==='Wave') || cards[0], frame = 1, visible = cards;
+let selected = cards.find(c=>c.id==='Wave') || cards[0], frame = 2, visible = cards;
 $('summary').textContent = actors.length+' 位施法者　/　'+cards.length+' 张符卡';
 for(const name of actors) $('filter').add(new Option(name,name));
 for(const [i,c] of cards.entries()){

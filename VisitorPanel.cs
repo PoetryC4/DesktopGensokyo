@@ -95,7 +95,7 @@ internal sealed class VisitorPanel : Form
 
     readonly Func<string,string> run;
     internal readonly record struct State(int Limit, bool Lively, Pose? Weather, bool Visible,
-        int? Caster, int[] Present, string? LastRound, bool Enabled, int Rounds, string? Card);
+        int? Caster, int[] Present, string? LastRound, bool Enabled, int Rounds, string? Card, int ReadyCasters);
     readonly Func<State> read;
     readonly Dictionary<string, Tile> settings = [];
     readonly Tile hideGuests, showGuests;
@@ -544,7 +544,7 @@ internal sealed class VisitorPanel : Form
         porch = Put(p, new Porch(), 18, 54, 644, 155);
         nowPlaying = Note(p, "", 18, 217, 644, 42, 18, Red, true);
         Note(p, "有符卡的来客会飞到中央或中上方，宣告招式后，其他人开始躲避。", 18, 261, 644, 30, 15);
-        Note(p, "收招后大家照常活动，随时还会再玩。新来客也会从桌面中央出现。", 18, 292, 644, 30, 15);
+        Note(p, "每位来客一次出场最多出招一次。用过符卡仍能躲弹，离场再来才可出招。", 18, 292, 644, 30, 15);
         Note(p, "Ctrl + Alt + P　开启后随时关闭", 18, 358, 298, 46, 14, Muted);
         scores = ButtonAt(p, "上局战报", 343, 358, 123, 46, () =>
             MessageBox.Show(this, read().LastRound, "上局战报", MessageBoxButtons.OK, MessageBoxIcon.None));
@@ -575,6 +575,7 @@ internal sealed class VisitorPanel : Form
             s.Caster is int id ? $"{Roster.Names[id]}　{s.Card}" :
             present.Length < 2 ? "等同屏凑齐两位来客，就能一起玩了" :
             !present.Any(SpellBook.CanCast) ? "这几位擅长躲弹，等一位带符卡的来客加入吧" :
+            s.ReadyCasters == 0 ? "大家这次都出过招了，等下一位带符卡的来客吧" :
             "这会儿风平浪静，下一张符卡会是谁的？";
     }
     void MarkGuests(State state)

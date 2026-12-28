@@ -154,6 +154,8 @@ sealed partial class Colony
         check(now>start+5 && spell==null && playEnabled,"daily clock advances while armed");
         Until(()=>spell!=null,550);
         check(spellCount==2 && spell!.Field.CasterId!=first.CasterId,"second spontaneous caster, no repeat");
+        int secondCaster=spell!.Field.CasterId;
+        check(spell.Field.Runners.Any(r=>r.Id==first.CasterId),"used casters still dodge");
         ToggleSpells();
         check(!playEnabled && spell==null && Execute("play status").Contains("提前收场"), "instant mode exit during volley");
         int biased = ZoneSamples();
@@ -165,6 +167,8 @@ sealed partial class Colony
         check(spell==null && playEnabled && !timer.Enabled && pets.All(p=>!p.Visible), "hide pauses the enabled mode");
         Execute("show");
         Until(()=>spell!=null);
+        check(spell!.Field.CasterId!=secondCaster && spell.Field.CasterId!=first.CasterId,
+            "a completed and an interrupted spell both stay spent across a mode restart");
         OpenVisitors();
         Click("关闭玩闹");
         check(!playEnabled && spell==null && Button("上局战报").Enabled, "stop control and score");
@@ -179,11 +183,23 @@ sealed partial class Colony
         Group([3,21],true);
         Until(()=>spell!=null);
         var cardOne=spell!.Field.Card;
-        Run(200);
-        Until(()=>spell!=null,560);
-        check(spellCount==2 && cardOne.Owner==21 && spell!.Field.CasterId==21 &&
-            spell.Field.Card!=cardOne && spell.Field.Runners.Single().Id==3,
-            "the only eligible caster alternates cards after joining a waiting group");
+        var original=pets.Single(p=>p.Id==21);
+        Run(200+560);
+        check(spell==null && spellCount==1 && cardOne.Owner==21 && ReadyCasters==0 &&
+            original.HasCastThisVisit && Execute("play status").Contains("尚可出招 0 人"),
+            "one spell per visitor even when two cards are available");
+        Execute("play stop"); Execute("recall"); Group([3,21],true);
+        Execute("hide"); Execute("show"); Execute("play start");
+        Run(120);
+        check(spellCount==0 && spell==null && pets.Contains(original) && !original.CanStartSpell,
+            "recall, repositioning, hiding and switching play do not refresh a visit");
+        Group([3,6],true);
+        Until(()=>pets.Count==2 && pets.All(p=>p.Id is 3 or 6 && p.Idle));
+        check(original.IsDisposed,"departure closes the old visit");
+        Group([3,21],true);
+        Until(()=>spell!=null);
+        check(spellCount==1 && spell!.Field.CasterId==21 && spell.Field.Card!=cardOne &&
+            spell.Field.Runners.Single().Id==3, "a new visit restores eligibility and alternates the card");
         Execute("play stop");
 
         Execute("limit 6"); Execute("fair demo shrine");

@@ -5,6 +5,7 @@ static class PlacementChecks
 {
     public static void Run()
     {
+        CheckWaveAndJar();
         string context="";
         void Check(bool ok,string what)
         {
@@ -55,9 +56,11 @@ static class PlacementChecks
                     }
                     foreach(var mark in f.Marks)
                         Check(mark.Center.X>=0 && mark.Center.X<=w && mark.Center.Y>=0 && mark.Center.Y<=h,"marker");
+                    foreach(var (p,ink) in f.Familiars)
+                        Check(p.X>=0 && p.X<=w && p.Y>=0 && p.Y<=h && ink is 0 or 1,"familiar");
                     released=Math.Max(released,f.Bullets.Count);
                 }
-                Check(released>0 && f.Bullets.Count==0,"release/clean");
+                Check(released>0 && f.Bullets.Count==0 && f.Familiars.Count==0,"release/clean");
                 if(card.Post!=Post.Roving)Check(!drifted,"stationary");
                 if(drifted)moved++;
                 if(dodged)touched++;
@@ -68,5 +71,60 @@ static class PlacementChecks
         }
         Check(seen.Count==Enum.GetValues<Shot>().Length,"shot coverage");
         Console.WriteLine($"dodged={touched}/{total}, roving={moved}, peak={peak}, shapes={seen.Count}");
+    }
+
+    static void CheckWaveAndJar()
+    {
+        static void Require(bool ok,string note)
+        {
+            if (!ok) throw new InvalidOperationException(note);
+        }
+        static PlayField Create(Figure shape,int seed) => new(1366,768,
+            SpellBook.All.Single(c=>c.Figure==shape), [3,6], seed, new PointF(60,150),
+            [new(370,450),new(950,470)]);
+        foreach(var (shape,ways,slices) in new[]{(Figure.Wave,5,5),(Figure.Memory,7,3)})
+        {
+            var f=Create(shape,1);
+            var replay=Create(shape,42);
+            var angles=new List<double>();
+            for(int i=1;i<=PlayField.Release+85;i++)
+            {
+                f.Step(); replay.Step();
+                if(i<PlayField.Release) continue;
+                var fresh=f.Bullets.TakeLast(ways*slices).ToArray();
+                Require(fresh.Length==ways*slices && fresh.All(b=>b.Style==Shot.Rice),"rice volleys");
+                Require(f.Bullets.Select(b=>b.Pos).SequenceEqual(replay.Bullets.Select(b=>b.Pos)),
+                    "wave geometry independent of seed");
+                for(int row=0;row<slices;row++)
+                {
+                    var v=fresh[ways*row].Heading;
+                    angles.Add(Math.Atan2(v.Y,v.X));
+                }
+            }
+            // Measure the real directions modulo the separation of two adjacent spokes.
+            double pitch=Math.Tau/ways;
+            double Gap(int i) => Math.IEEERemainder(angles[i+1]-angles[i],pitch);
+            int wall=72*slices;
+            Require(Gap(wall-1)<0 && Math.Abs(Gap(wall))<.00001 && Gap(wall+1)>0,
+                "rotating emitter realigns and the apparent bend changes sign");
+            Require(Math.Abs(Gap(wall/2))>pitch*.49,"grains separate halfway through");
+        }
+        var jar=Create(Figure.Jar,42);
+        while(jar.Tick<PlayField.Release) jar.Step();
+        int count=jar.Familiars.Count;
+        Require(count>0 && jar.JarCenter==new Vector2(370,450),"first target");
+        for(int i=0;i<3;i++)
+        {
+            Require(jar.Bullets.Count==count*(i+1) && jar.Bullets.All(b=>b.Style==Shot.Pellet),"three beads per familiar");
+            for(int j=0;j<count;j++)
+                Require(jar.Bullets[count*i+j].Heading==jar.Bullets[j].Heading,"aligned triplet");
+            jar.Step();
+        }
+        Require(jar.Bullets.Count==count*3,"gap after triplet");
+        while(jar.Tick<PlayField.Release+27) jar.Step();
+        var target=jar.Runners[1].Pos;
+        jar.Step();
+        Require(Vector2.Distance(jar.JarCenter,target)<1,"next circle tracks new target");
+        Console.WriteLine("wave alignment, fixed pattern, guided circle and triplets OK");
     }
 }

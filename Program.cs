@@ -85,6 +85,10 @@ class Pet : Glass
     public bool Held => held;
     public bool Leaving => F.State == Pose.Depart;
     internal double Remaining;
+    // A Pet lasts one visit. Spawn() may also be used to reposition the same
+    // visitor for a recall or a scene, so that must not replenish the spell.
+    internal bool HasCastThisVisit;
+    internal bool CanStartSpell => !HasCastThisVisit && SpellBook.CanCast(Id);
     public bool Free => !held && !Leaving;
     public bool Idle => Free && !F.OnStage && !F.Seated && F.State is Pose.Idle or Pose.Think;
     public void Perform(Pose pose, bool fromIdle = false) => F.Perform(pose, Area, fromIdle);

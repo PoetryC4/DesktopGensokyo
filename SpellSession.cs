@@ -15,7 +15,12 @@ sealed partial class Colony
     string SpellStatus()
     {
         string state = !playEnabled ? "玩闹已关闭" : !timer.Enabled ? "玩闹已暂停" : $"玩闹已开启 · 已发动 {spellCount} 次";
-        if (spell == null) return $"{state}\n{lastRound ?? "还没有发动过符卡"}\n{SpellUsage}";
+        if (spell == null)
+        {
+            if (playEnabled && timer.Enabled)
+                state += $" · 本次来访尚可出招 {ReadyCasters} 人";
+            return $"{state}\n{lastRound ?? "还没有发动过符卡"}\n{SpellUsage}";
+        }
         var f = spell.Field;
         return $"{state} · {Roster.Names[f.CasterId]} {f.CardName} · 本次还剩 {(f.Duration-f.Tick)/10.0:0.0} 秒\n" + Score(f);
     }
@@ -46,11 +51,10 @@ sealed partial class Colony
                     return "请至少留出 640 × 420 像素的工作区";
                 playEnabled = true;
                 previousCaster = -1;
-                lastCard.Clear();
                 spellCount = 0;
                 nextSpell = now + 2 + 5 * spellRandom.NextDouble();
                 tray.Text = Program.Edition + " · 玩闹中 · 单击来客簿 · Ctrl + Alt + P 关闭";
-                return "玩闹已开启 · 同屏至少两人且有人带符卡时随机出招 · Ctrl + Alt + P 关闭";
+                return "玩闹已开启 · 同屏至少两人，每位来客每次出场最多出招一次 · Ctrl + Alt + P 关闭";
             default: return SpellUsage;
         }
     }
@@ -61,6 +65,8 @@ sealed partial class Colony
         EndSpell();
         tray.Text = Program.Edition + " · 单击来客簿 · 双击调试台";
     }
+
+    int ReadyCasters => pets.Count(p => p.Free && !p.F.HiddenCue && p.CanStartSpell);
 
     void TrySpell()
     {
@@ -74,12 +80,14 @@ sealed partial class Colony
                 g.All(p=>p.Free && p.F.State is not (Pose.Arrive or Pose.Toss or Pose.Fall)))
             .ToArray();
         if (groups.Length == 0) return;
-        var choices = groups.SelectMany(g=>g).Where(p=>SpellBook.CanCast(p.Id)).ToList();
+        var choices = groups.SelectMany(g=>g).Where(p=>p.CanStartSpell).ToList();
         if (choices.Count == 0) return;
         if (choices.Count > 1) choices.RemoveAll(p=>p.Id==previousCaster);
         var caster = choices[spellRandom.Next(choices.Count)];
         var group = groups.Single(g=>g.Contains(caster));
         BeginSpell(group.Key, caster, group.ToArray());
+        caster.HasCastThisVisit = true;
+        lastCard[caster.Id] = spell!.Field.Card;
         previousCaster = caster.Id;
         spellCount++;
     }
@@ -94,7 +102,6 @@ sealed partial class Colony
         var deck = SpellBook.For(caster.Id);
         var card = deck.Length>1 && lastCard.TryGetValue(caster.Id, out var prev)
             ? deck.First(c=>c!=prev) : deck[spellRandom.Next(deck.Length)];
-        lastCard[caster.Id] = card;
         var field = new PlayField(area.Width, area.Height, card, runners, spellRandom.Next(),
             homes[caster.Id], runners.Select(id=>homes[id]).ToArray());
         // Keep the scenery and other screens in place. Capture each light

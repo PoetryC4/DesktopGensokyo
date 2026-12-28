@@ -25,10 +25,10 @@
 | 魂魄妖梦 | [人界剑「悟入幻想」](https://thwiki.cc/东方妖妖梦/Stage_5) | 中上方 | 逆飞米弹与三路红玉 | [攻略](https://wikiwiki.jp/thk/妖/5#zd5214e4) |
 | 西行寺幽幽子 | [「反魂蝶 -八分咲-」](https://thwiki.cc/东方妖妖梦/Stage_6) | 中上方 | 蓝紫直蝶与绯色弧蝶交替 | [攻略](https://wikiwiki.jp/thk/妖/6#Hangonchou) |
 | 八云蓝 | [式辉「天狐公主 -幻象-」](https://thwiki.cc/东方妖妖梦/Extra) | 缓移 | 闪现的狐火与层叠弹环 | [攻略](https://wikiwiki.jp/thk/妖/EX#kde0228f) |
-| 八云紫 | [境符「波与粒的境界」](https://thwiki.cc/波与粒的界线) | 正中 | 密集的米弹束散成微粒再聚拢 | [攻略](https://wikiwiki.jp/thk/文/EX#g2337e8e) |
+| 八云紫 | [境符「波与粒的境界」](https://thwiki.cc/波与粒的界线) | 正中 | 五路加速旋转，米弹散开再叠成墙 | [攻略](https://wikiwiki.jp/thk/文/EX#g2337e8e) |
 | 八云紫 | [魍魉「二重黑死蝶」](https://thwiki.cc/东方妖妖梦/Phantasm) | 正中 | 蝶群一重向外，一重向内 | [攻略](https://wikiwiki.jp/thk/妖/PH#v83fc3cc) |
 | 铃仙 | [狂符「幻视调律」](https://thwiki.cc/幻视调律) | 中上方 | 交叉弹列停顿后错位 | [攻略](https://wikiwiki.jp/thk/永/5#v8e2c313) |
-| 八意永琳 | [药符「壶中的大银河」](https://thwiki.cc/东方永夜抄/Stage_6B) | 中上方 | 环绕发射点喷出细珠 | [攻略](https://wikiwiki.jp/thk/永/6B#j6c4680b) |
+| 八意永琳 | [药符「壶中的大银河」](https://thwiki.cc/东方永夜抄/Stage_6B) | 中上方 | 使魔逐波围住来客，红蓝粒弹三连发 | [攻略](https://wikiwiki.jp/thk/永/6B#j6c4680b) |
 | 蓬莱山辉夜 | [难题「龙颈之玉 -五色的弹丸-」](https://thwiki.cc/东方永夜抄/Stage_6B) | 中上方 | 五色弹丸拱起珠帘 | [攻略](https://wikiwiki.jp/thk/永/6B#j25b8e8b) |
 | 藤原妹红 | [不死「火鸟 -凤翼天翔-」](https://thwiki.cc/东方永夜抄/Extra) | 缓移 | 两翼展开，火羽向下俯冲 | [攻略](https://wikiwiki.jp/thk/永/EX#y528ea62) |
 | 射命丸文 | [风神「风神木叶隐身术」](https://www.thwiki.cc/回忆「风神木叶隐身术」) | 缓移 | 倾斜叶雨中穿插逆风弹 | [攻略](https://wikiwiki.jp/thk/風/4#xf1d17cb) |
@@ -36,7 +36,7 @@
 | 八坂神奈子 | [「风神之神德」](https://thwiki.cc/东方风神录/Stage_6) | 中上方 | 冷暖札束沿两侧交替倾泻 | [攻略](https://wikiwiki.jp/thk/風/6#e56ca985) |
 | 洩矢诹访子 | [神具「洩矢的铁轮」](https://thwiki.cc/东方风神录/Extra) | 中上方 | 三重铁轮弹向墙面 | [攻略](https://wikiwiki.jp/thk/風/EX#ybff6ec1) |
 | 星熊勇仪 | [四天王奥义「三步必杀」](https://thwiki.cc/星熊勇仪) | 正中 | 三段结晶之后，大玉迸发 | [攻略](https://wikiwiki.jp/thk/地/3#v67a473d) |
-| 古明地觉 | [回忆「波与粒的境界」](https://thwiki.cc/波与粒的界线) | 正中 | 回忆中忽密忽疏的波纹 | [攻略](https://wikiwiki.jp/thk/地/4#dbb1225e) |
+| 古明地觉 | [回忆「波与粒的境界」](https://thwiki.cc/波与粒的界线) | 正中 | 间隔较长的七路回旋米弹 | [攻略](https://wikiwiki.jp/thk/地/4#dbb1225e) |
 | 灵乌路空 | [「地狱的人造太阳」](https://thwiki.cc/地狱的人造太阳) | 正中 | 赤珠内吸，双束星点向外喷发 | [攻略](https://wikiwiki.jp/thk/地/6#eb8a2aaa) |
 | 古明地恋 | [本能「本我的解放」](https://thwiki.cc/东方地灵殿/Extra) | 正中 | 粉红与朱红心弹双向摇摆 | [攻略](https://wikiwiki.jp/thk/地/EX#n1f94bca) |
 | 多多良小伞 | [伞符「大颗的泪雨」](https://thwiki.cc/东方星莲船/Extra) | 缓移 | 硕大雨滴间落下细雨 | [攻略](https://wikiwiki.jp/thk/星/EX#n9703799) |
@@ -47,6 +47,12 @@
 | 克劳恩皮丝 | [狱符「星与条纹」](https://thwiki.cc/东方绀珠传/Stage_5) | 缓移 | 条纹的空隙里穿过星群 | [攻略](https://wikiwiki.jp/thk/紺/5#odb68e80) |
 | 纯狐 | [纯符「纯粹的弹幕地狱」](https://thwiki.cc/东方绀珠传/Stage_6) | 中上方 | 红珠、紫束、蓝环和长弹逐层叠加 | [攻略](https://wikiwiki.jp/thk/紺/6#saeff1f3) |
 | 赫卡提亚 | [月「阿波罗反射镜」](https://thwiki.cc/东方绀珠传/Extra) | 正中 | 金色光线碰壁反射 | [攻略](https://wikiwiki.jp/thk/紺/EX#u93fc8a6) |
+
+## 两种弹道的参考与取舍
+
+「波与粒的境界」参考[五路加速旋转的 Unity 示例](https://www.bilibili.com/opus/377674547563498745)和[逐次增加转角的实现记录](https://frontiersman.blog61.fc2.com/blog-entry-138.html)。[《文花帖》资料](https://thbwiki.cc/波与粒的界线/游戏资料)记载弹链会随拍照进度变化。桌面没有拍照进度，因此紫使用固定五路。[《地灵殿》攻略](https://wikiwiki.jp/thk/地/4#dbb1225e)提到觉的发射间隔较长，高难度的路数更多，桌面版选用七路。两者的发射初相固定，弹速和加速度按桌面尺寸及显示节奏调校。
+
+「壶中的大银河」参考[永夜抄 6B 攻略](https://wikiwiki.jp/thk/永/6B#j6c4680b)中的使魔围阵和三连粒弹，以及[分波诱导记录](https://w.atwiki.jp/thsc/pages/79.html)。桌面版共四波，每波按次序选择一位躲避者。红蓝配色、使魔数量、转速与节奏是本项目的取值，尚未按原作录像逐帧校准。
 
 ![16 种像素弹型](docs/ShotAtlas.png)
 
