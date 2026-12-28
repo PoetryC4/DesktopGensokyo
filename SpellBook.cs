@@ -3,7 +3,7 @@
 internal enum Post { High, Center, Roving }
 internal enum Figure
 {
-    Barrier, Horizon, Asteroid, Darkness, Freeze, Rainbow, Agni, World, DollKnives, Scarlet, Ripples, Copies,
+    Barrier, FinalSpark, MasterSpark, Moonlight, Freeze, Rainbow, Selene, RoyalFlare, DollKnives, Scarlet, Ripples, Copies,
     Winter, Dolls, Sword, Resurrection, Fox, Wave, BlackButterfly, Vision, Apollo13, Jewel, Phoenix,
     Leaves, Sea, Virtue, Hoop, Steps, Memory, Sun, Id, Umbrella, Recitation, Constitution, Needle, Sorrow, Flag, Hell, Apollo
 }
@@ -12,9 +12,10 @@ internal sealed record SpellCard(int Owner, Figure Figure, string Name, Post Pos
     // Only story cards have selectable difficulty. Preserve the other releases' own modes.
     internal string Tier => Figure switch
     {
-        Figure.Ripples or Figure.Copies or Figure.Fox or Figure.Phoenix or Figure.Hoop
+        Figure.Selene or Figure.RoyalFlare or Figure.Ripples or Figure.Copies or Figure.Fox or Figure.Phoenix or Figure.Hoop
             or Figure.Id or Figure.Umbrella or Figure.Apollo => "Extra",
-        Figure.BlackButterfly => "Phantasm",
+        Figure.Barrier or Figure.BlackButterfly => "Phantasm",
+        Figure.MasterSpark => "Normal",
         Figure.Wave => "文花帖 EX",
         _ => "Lunatic"
     };
@@ -29,15 +30,15 @@ internal static class SpellBook
 
     internal static readonly SpellCard[] All =
     [
-        new(0,Figure.Barrier,"梦境「二重大结界」",Post.High,"红茶两色札束扩散，间插定向符札",[Red,Amber,Rose,White]),
-        new(1,Figure.Horizon,"黑魔「黑洞边缘」",Post.Roving,"十个使魔布下七色星阵，停顿后落下",[Yellow,Sky,Rose,Green,Red,Purple,Amber]),
-        new(1,Figure.Asteroid,"魔空「小行星带」",Post.Center,"二十一向中星穿过三路巨星",[Sky,Yellow,Purple,White]),
-        new(2,Figure.Darkness,"暗符「边界线」",Post.High,"三色双层交叉环后接四连狙",[Red,Blue,Green,Purple]),
+        new(0,Figure.Barrier,"梦境「二重大结界」",Post.Center,"红白札穿过两重方阵折返，蓝札成环穿过结界",[Red,White,Blue,Rose]),
+        new(1,Figure.FinalSpark,"魔炮「超究极火花」",Post.High,"红蓝星环蓄积后绽成旋臂，宽幅光炮沿锁定方向横扫",[Red,Blue,Rose,White]),
+        new(1,Figure.MasterSpark,"恋符「极限火花」",Post.High,"七色星弹交错散开，蓄力后沿预告方向直射光炮",[Rose,Sky,Yellow,Green,Red,Purple,Amber]),
+        new(2,Figure.Moonlight,"月符「月光」",Post.Roving,"蓝白双束向下合拢，白色小玉自月心一圈圈扩散",[Blue,White,Sky,Purple]),
         new(4,Figure.Freeze,"冻符「完美冻结」",Post.High,"冻结的冰粒间穿插奇偶扇射，解冻改向",[Sky,White,Blue,Aqua]),
         new(5,Figure.Rainbow,"彩符「彩光乱舞」",Post.Roving,"疏密不对称的七色斜雨",[Red,Amber,Yellow,Green,Sky,Blue,Purple]),
-        new(7,Figure.Agni,"火符「火神的光辉」",Post.High,"弯曲的火焰带之间滚出大玉",[Red,Amber,Yellow,Rose]),
-        new(8,Figure.World,"幻世「The World」",Post.High,"两道火环停住，蓝刀定向、绿刀散射",[Red,Sky,Green,Amber]),
-        new(8,Figure.DollKnives,"女仆秘技「杀人玩偶」",Post.Roving,"三重蓝刀追向目标，红刀铺扇，停表后绿刀散开",[Blue,Red,Green,White]),
+        new(7,Figure.Selene,"月符「沉静的月神」",Post.Roving,"青白米弹逐渐展开，靛紫虚影凝成直落的米雨",[0x67f5ed,0x6859ff,White,Aqua]),
+        new(7,Figure.RoyalFlare,"日符「皇家烈焰」",Post.Center,"三至六条光臂逐轮绽开，红色虚影凝成白芯红玉",[Red,Rose,White,Amber]),
+        new(8,Figure.DollKnives,"女仆秘技「杀人玩偶」",Post.Roving,"蓝刀旋成风车，红刀铺扇，停表后绿刀四散",[Blue,Red,Green,White]),
         new(9,Figure.Scarlet,"红符「绯红之主」",Post.Roving,"五连狙后顺时针扫射，三连狙后反向",[Red,Rose,Amber,Purple]),
         new(10,Figure.Ripples,"QED「495年的波纹」",Post.High,"偏心波纹相叠，遇壁折返",[Red,Blue,Rose,Sky]),
         new(10,Figure.Copies,"禁忌「四重存在」",Post.High,"本体和分身交织米弹，青绿中玉分头瞄准",[Red,Yellow,Sky,Green]),

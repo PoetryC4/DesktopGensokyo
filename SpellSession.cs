@@ -137,7 +137,7 @@ sealed partial class Colony
             spell.Field.Step();
             if (spell.Field.Done) { EndSpell(); return; }
         } while (beatRemainder >= .1 - 1e-9);
-        spell.Invalidate();
+        spell.Present();
     }
 
     void EndSpell()
@@ -162,23 +162,48 @@ sealed partial class Colony
 
 // One non-activating, click-through canvas for the whole round. Neither the
 // daily state machines nor the users' windows move to the play positions.
-internal sealed class SpellStage : Glass
+internal sealed class SpellStage : Form
 {
     internal PlayField Field { get; }
     internal Rectangle Area { get; }
     readonly IReadOnlyDictionary<int, PointF> homes;
+    SpellSurface? surface;
 
     internal SpellStage(Rectangle area, PlayField field, IReadOnlyDictionary<int, PointF> homes)
     {
+        AutoScaleMode=AutoScaleMode.None;
+        FormBorderStyle=FormBorderStyle.None;
+        ShowInTaskbar=false;
+        StartPosition=FormStartPosition.Manual;
+        TopMost=true;
         Area = Bounds = area;
         Field = field;
         this.homes = homes;
     }
+    protected override bool ShowWithoutActivation => true;
     protected override CreateParams CreateParams
     {
-        get { var p = base.CreateParams; p.ExStyle |= 0x20; return p; }
+        get { var p = base.CreateParams; p.ExStyle |= 0x080800A0; return p; } // layered, no activation, tool, pass through
     }
-    protected override void OnPaint(PaintEventArgs e) => DrawRound(e.Graphics, Field, Area.Size, homes);
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        if (Visible) Present();
+    }
+    internal void Present()
+    {
+        if (!Visible) return;
+        surface ??= new SpellSurface(Area.Size);
+        var g=surface.Canvas;
+        g.Clear(Color.Transparent);
+        DrawRound(g,Field,Area.Size,homes);
+        surface.Show(Handle,Area);
+    }
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) { surface?.Dispose(); surface=null; }
+        base.Dispose(disposing);
+    }
 
     internal static void DrawRound(Graphics g, PlayField field, Size size, IReadOnlyDictionary<int, PointF>? homes = null)
     {
@@ -236,6 +261,6 @@ internal sealed class SpellStage : Glass
     {
         var frame = Sprites.Frame(id, pose, Animations.Frame(pose, age / 10d, id), left);
         int x = 2 * (int)Math.Round(center.X / 2), y = 2 * (int)Math.Round(center.Y / 2);
-        PaintPixels(g, frame, new(x - frame.Width/2, y - frame.Height/2));
+        Glass.PaintPixels(g, frame, new(x - frame.Width/2, y - frame.Height/2));
     }
 }

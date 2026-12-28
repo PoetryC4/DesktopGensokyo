@@ -16,11 +16,12 @@ internal sealed partial class PlayField
     };
 
     void Fire(Vector2 at, float angle, float speed, Shot shape, int ink, float spin=0,
-        int waitAt=0, int hold=0, Vector2? then=null, int reflect=0, float gravity=0, int size=0, int target=-1)
+        int waitAt=0, int hold=0, Vector2? then=null, int reflect=0, float gravity=0, int size=0, int target=-1,
+        int bloom=0, int releaseInk=-1, int lifetime=132)
     {
         int color = (ink % Palette.Length + Palette.Length) % Palette.Length;
         bullets.Add(new(at, Polar(angle,speed*scale), shape, color, SizeOf(shape)+size,
-            spin, waitAt, hold, then*scale, new(width,height),reflect,gravity*scale,target));
+            spin, waitAt, hold, then*scale, new(width,height),reflect,gravity*scale,target,bloom,releaseInk,lifetime));
     }
 
     void Ring(Vector2 at, int count, float offset, float speed, Shot shape, int ink,
@@ -114,41 +115,13 @@ internal sealed partial class PlayField
                 }
                 break;
             case Figure.Barrier:
-                if(t%7==0)
-                {
-                    for(int layer=0;layer<2;layer++)
-                    for(int i=0;i<16;i++)
-                    {
-                        float b=phase+(i+layer*.5f)*Tau/16+.41f*Sin(i*1.72f+t*.49f);
-                        for(int j=0;j<3;j++)
-                            Fire(c,b+j*.019f,10+layer*3+j*1.1f,Talisman,layer);
-                    }
-                    Snipe(c,t/7,5,.096f,19,Talisman,2);
-                }
+                Duplex(t);
                 break;
-            case Figure.Horizon:
-                // Ten independent sources plant stars, then release them together.
-                if(t%22<10)
-                    for(int i=0;i<EmitterCount;i++)
-                    {
-                        float b=Down+.54f*Sin(i*3.4f+a);
-                        Fire(Emitter(i),b,12+i%5,Star,(i+t)%7,hold:12-t%22,size:i%3==0?1:-1);
-                    }
+            case Figure.FinalSpark: case Figure.MasterSpark:
+                SparkPattern(t,Card.Figure==Figure.FinalSpark);
                 break;
-            case Figure.Asteroid:
-                if(t%4==0)
-                    Ring(c,21,phase+1.7f*Sin(phase+t*1.31f),14,Star,(t/4)%3);
-                if(t%3==0)
-                    for(int j=-1;j<=1;j+=2)
-                        for(int i=-1;i<=1;i++)
-                            Fire(c+new Vector2(j*72,-20),Down+j*(.87f+.42f*Cos(t*.08f))+i*.33f,11,Star,1,size:3);
-                break;
-            case Figure.Darkness:
-                if(t%16==0)
-                    for(int j=0;j<3;j++)
-                    for(int k=0;k<2;k++)
-                        Ring(c,19,phase+.11f*j+.06f*t+k*.035f,10+2*j+k,Small,j,.006f*(j-1));
-                if(t%16 is 5 or 7 or 9 or 11) Snipe(c,t/16,3,.09f,19,Medium,3);
+            case Figure.Moonlight:
+                Midboss(t);
                 break;
             case Figure.Freeze:
                 int shard=t%42;
@@ -172,17 +145,14 @@ internal sealed partial class PlayField
                         if(i>=3) Fire(new(x+14,82),Down+.62f,15,Scale,(i+2)%7);
                     }
                 break;
-            case Figure.Agni:
-                for(int i=0;i<8;i++)
-                {
-                    float angle=phase+i*Tau/8+Sin(t*.111f)*.65f;
-                    Fire(c,angle,12,Flame,i%3,.027f);
-                    Fire(c,angle+.038f,10,Small,1,.027f);
-                }
-                if(t%7==0) Ring(c,7,a+Sin(t*1.1f),14,Large,0);
+            case Figure.Selene:
+                SilentSelene(t);
                 break;
-            case Figure.World: case Figure.DollKnives:
-                ClockKnives(t,Card.Figure==Figure.World);
+            case Figure.RoyalFlare:
+                RoyalFlare(t);
+                break;
+            case Figure.DollKnives:
+                KillingDoll(t);
                 break;
             case Figure.Scarlet:
                 int sweep=t/31, age=t%31;
@@ -467,16 +437,11 @@ internal sealed partial class PlayField
         }
     }
 
-    internal int EmitterCount => Card.Figure switch { Figure.Horizon=>10, Figure.Fox=>12, _=>0 };
+    internal int EmitterCount => Card.Figure switch { Figure.Fox=>12, _=>0 };
     internal Vector2 Emitter(int i)
     {
         float b=phase+Tau*i/EmitterCount;
         int t=Tick-Release;
-        if(Card.Figure==Figure.Horizon)
-        {
-            b+=t*.041f;
-            return source+new Vector2(width*.245f*Cos(b),height*.14f*Sin(b));
-        }
         return At((i+.7f)/12.4f+.014f*Cos(b+t*.07f),.19f+.075f*Sin(2*b+t*.067f));
     }
 
@@ -526,49 +491,5 @@ internal sealed partial class PlayField
             if(delay>0) Mark(p,delay,i);
             else Ring(p,57,i*.15f,7.5f+i%3*1.4f,Small,i,reflect:2);
         }
-    }
-
-    void ClockKnives(int t,bool world)
-    {
-        int age=t%40, volley=t/40;
-        if(world)
-        {
-            if(age is 0 or 4)
-                for(int i=0,ways=age==0?12:14;i<ways;i++)
-                {
-                    float b=phase+i*Tau/ways+t*.046f;
-                    Fire(source,b,13,Flame,0,0,12-age,13,Polar(b+(i%2==0?.38f:0),13));
-                }
-            if(age is 12 or 16 or 20)
-                for(int i=0;i<12;i++)
-                {
-                    float theta=Tau*i/12+phase+volley*.61f+age*.026f;
-                    Vector2 p=At(.5f+.4f*Cos(theta),.54f+.32f*Sin(theta));
-                    foreach(var target in LockOn(volley))
-                        Fire(p,target.From(p),17,Knife,1,hold:25-age,target:target.Id);
-                    Fire(p,theta+PI+Sin(i+age)*.92f,16,Knife,2,hold:25-age);
-                }
-            return;
-        }
-
-        // Blue three-deep salvos follow the selected bearings. The red fan
-        // and scatter of green knives are shared by the whole party.
-        if(age is 0 or 5)
-        {
-            foreach(var target in LockOn(volley))
-                for(int i=0;i<15;i++)
-                for(int j=0;j<3;j++)
-                    Fire(source,target.From(source)+i*Tau/15,12+2*j,Knife,0,
-                        waitAt:13-age,hold:11,target:target.Id);
-            for(int i=-3;i<=3;i++)
-            for(int j=0;j<4;j++)
-                Fire(source,Down+i*.21f+.34f*Sin(phase+volley),11+j*2,Knife,1,waitAt:13-age,hold:11);
-        }
-        if(age is 15 or 19)
-            for(int i=0;i<28;i++)
-            {
-                float b=phase+i*Tau/28+age*.05f;
-                Fire(source+Polar(b,105*scale),b+.43f*Sin(b*5),17,Knife,2,hold:24-age,reflect:i%2);
-            }
     }
 }

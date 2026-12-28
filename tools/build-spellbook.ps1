@@ -22,7 +22,6 @@ if (Test-Path -LiteralPath $visitors) {
     $pinyin = [regex]::Match($panel,'(?s)pinyin\s*=\s*"""(.*?)"""').Groups[1].Value.Trim() -split '\s+'
 }
 $posts = @{ High = '中上方'; Center = '正中央'; Roving = '中央缓移' }
-$ticks = @(19,82,112,138)
 if (!$entries.Count) { throw 'Run --test-play --samples first' }
 $index = @{}
 $cards = foreach ($entry in $entries) {
@@ -31,6 +30,8 @@ $cards = foreach ($entry in $entries) {
     $post = $posts[$entry.Post]
     if ($index.ContainsKey($id) -or !$post -or !$names[$owner]) { throw "Invalid card $id" }
     $index[$id] = $true
+    $ticks = @($entry.Ticks)
+    if ($ticks.Count -ne 4 -or $ticks[0] -ne 19) { throw "Invalid gallery timing for $id" }
     $frames = foreach ($tick in $ticks) {
         $file = Join-Path $Samples "spell-$id-$tick.png"
         $bytes = [IO.File]::ReadAllBytes($file)
@@ -41,7 +42,7 @@ $cards = foreach ($entry in $entries) {
         id = $id; name = $names[$owner]; key = $keys[$owner]
         py = if ($pinyin.Count -eq $names.Count) { $pinyin[$owner] } else { '' }
         title = $entry.Name; post = $post; tier = $entry.Tier; aim = $entry.Targeting
-        hint = $entry.Hint; images = $frames
+        hint = $entry.Hint; images = $frames; ticks = $ticks
     }
 }
 $json = ConvertTo-Json -InputObject @($cards) -Depth 5 -Compress
@@ -157,7 +158,7 @@ const actors = [...new Set(cards.map(c=>c.name))];
 const frameButtons = [...$('frames').children];
 const number = n => String(n+1).padStart(2,'0');
 const simplify = str => str.normalize('NFKC').toLowerCase().replace(/[\s·「」]/g,'');
-let selected = cards.find(c=>c.id==='Apollo13') || cards[0], frame = 2, visible = cards;
+let selected = cards.find(c=>c.id==='RoyalFlare') || cards[0], frame = 2, visible = cards;
 for(const key of ['tier','aim']) for(const text of new Set(cards.map(c=>c[key]))) $(key).add(new Option(text,text));
 $('summary').textContent = actors.length+' 位施法者　/　'+cards.length+' 张符卡';
 for(const name of actors) $('filter').add(new Option(name,name));
@@ -172,7 +173,10 @@ for(const [i,c] of cards.entries()){
 }
 function showFrame(i){
     frame = (i+4)%4;
-    frameButtons.forEach((b,j)=>b.setAttribute('aria-pressed', String(j===frame)));
+    frameButtons.forEach((b,j)=>{
+        b.setAttribute('aria-pressed',String(j===frame));
+        if(j) b.textContent=(selected.ticks[j]/10).toFixed(1)+' 秒';
+    });
     const src='data:image/png;base64,'+selected.images[frame];
     const description = selected.name+'　'+selected.title+'　'+frameButtons[frame].textContent;
     $('shot').src=src; $('shot').alt=description;

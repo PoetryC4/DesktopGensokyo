@@ -9,5 +9,9 @@
     <Compile Include="../../PlayField.cs" Link="PlayField.cs" />
     <Compile Include="../../SpellBook.cs" Link="SpellBook.cs" />
     <Compile Include="../../SpellPatterns.cs" Link="SpellPatterns.cs" />
+    <Compile Include="../../Duplex.cs" Link="Duplex.cs" />
+    <Compile Include="../../MistAndKnives.cs" Link="MistAndKnives.cs" />
+    <Compile Include="../../MoonAndFlame.cs" Link="MoonAndFlame.cs" />
+    <Compile Include="../../SparkBeams.cs" Link="SparkBeams.cs" />
   </ItemGroup>
 </Project>

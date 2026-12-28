@@ -55,6 +55,7 @@ foreach (var (w,h) in new[] { (1366,768), (1920,1040), (800,540), (3840,2112), (
                 foreach (var b in f.Bullets)
                 {
                     Check((uint)b.Style <= (uint)Shot.Needle && (uint)b.ColorIndex < caster.Palette.Length);
+                    if (!b.Live(0)) continue;
                     // Same swept shots + cooldown, no steering.
                     for (int i = 0; i < n; i++)
                     {
@@ -67,6 +68,13 @@ foreach (var (w,h) in new[] { (1366,768), (1920,1040), (800,540), (3840,2112), (
                         }
                     }
                 }
+                foreach (var ray in f.Beams)
+                    for(int i=0;i<n;i++)
+                        if (f.Tick >= ready[i] && ray.Clearance(homes[i],homes[i],0)<=PlayField.HitRadius)
+                        {
+                            still++;
+                            ready[i]=f.Tick+12;
+                        }
                 foreach (var m in f.Marks) Check(m.Ticks >= 1 && m.Ticks <= 6);
                 for (int i = 0; i < n; i++)
                 {

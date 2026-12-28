@@ -23,12 +23,15 @@ internal enum Shot { Small, Medium, Large, Rice, Scale, Talisman, Knife, Star, B
 
 internal sealed class PlayBullet(Vector2 origin, Vector2 speed, Shot style, int color,
     float radius, float spin, int stopAge, int pause, Vector2? release,
-    Vector2 walls, int bounce, float gravity, int targetId)
+    Vector2 walls, int bounce, float gravity, int targetId, int bloom, int releaseInk, int lifetime)
 {
     // A snapshot of the intended recipient, not a homing instruction.
     public int TargetId { get; } = targetId;
     public Shot Style { get; private set; } = style;
-    public int ColorIndex { get; } = color;
+    public int ColorIndex { get; private set; } = color;
+    internal bool Forming => bloom>0 && age<=bloom;
+    internal float Focus => bloom==0 ? 1f : Math.Clamp((age-1f)/bloom,0,1);
+    internal bool Live(int step) => age+step>bloom && age+step<=lifetime;
     public float Radius { get; } = radius;
     public PointF Center => new(Pos.X, Pos.Y);
     public PointF Velocity => new(delta.X, delta.Y);
@@ -37,6 +40,11 @@ internal sealed class PlayBullet(Vector2 origin, Vector2 speed, Shot style, int 
     internal readonly Vector2[] Path = new Vector2[PlayField.LookAhead + 1];
     internal ulong Touched;
     private int age;
+    private int extraPause;
+    internal void HoldOlderThan(int elapsed,int beats)
+    {
+        if (age>elapsed) extraPause=beats;
+    }
     private int reflections = bounce;
     private Vector2 delta = speed, direction = speed;
     private readonly Vector2 turn = new(MathF.Cos(spin), MathF.Sin(spin));
@@ -49,9 +57,9 @@ internal sealed class PlayBullet(Vector2 origin, Vector2 speed, Shot style, int 
         Path[0] = Pos;
         for (int step = 1; step < Path.Length; step++)
         {
-            int t = age + step - 1;
+            int t = age + Math.Max(0,step-1-extraPause);
             if (release is Vector2 changed && t == stopAge + pause) v = changed;
-            bool stopped = t >= stopAge && t < stopAge + pause;
+            bool stopped = step<=extraPause || (t >= stopAge && t < stopAge + pause);
             Path[step] = stopped ? Path[step - 1] : Path[step - 1] + v;
             if (!stopped && left > 0)
             {
@@ -84,8 +92,10 @@ internal sealed class PlayBullet(Vector2 origin, Vector2 speed, Shot style, int 
     {
         delta = Path[1] - Pos;
         Pos = Path[1];
+        if (extraPause>0) { extraPause--; return false; }
+        if (releaseInk>=0 && age==stopAge+pause) ColorIndex=releaseInk;
         age++;
-        return age > 132 || Pos.X < -24 || Pos.X > width + 24 || Pos.Y < -24 || Pos.Y > height + 24;
+        return age > lifetime || Pos.X < -24 || Pos.X > width + 24 || Pos.Y < -24 || Pos.Y > height + 24;
     }
 }
 
@@ -216,6 +226,7 @@ internal sealed partial class PlayField
         if (Done) return;
         Tick++;
         marks.Clear();
+        beams.Clear();
         if (Tick >= Duration - 20)
         {
             // 最后五拍碎星不再造成判定，之后留十五拍显示结算。
@@ -267,7 +278,7 @@ internal sealed partial class PlayField
     {
         PlayRunner r = runners[index];
         // 每人隔两至三拍换一次步法，错开反应拍；撞上队友或中弹时立即重算。
-        if (r.Invincible < 12 && (Tick + r.Id) % (2 + r.Id % 2) != 0)
+        if (beams.Count==0 && r.Invincible < 12 && (Tick + r.Id) % (2 + r.Id % 2) != 0)
         {
             Vector2 keep = Bound(r.Pos + r.Move);
             bool free = Vector2.DistanceSquared(keep, source) >= 90 * 90;
@@ -284,7 +295,7 @@ internal sealed partial class PlayField
         }
         nearby.Clear();
         // 轮流贴近弹幕擦身；狭小工作区则始终预判完整的六拍。
-        int horizon = !compact && (Tick / 30 + r.Id + Seed % 3) % 3 == 0 ? 2 : LookAhead;
+        int horizon = beams.Count==0 && !compact && (Tick / 30 + r.Id + Seed % 3) % 3 == 0 ? 2 : LookAhead;
         float range = (32 + 18) * scale * horizon + 80;
         foreach (var b in bullets)
             if (Vector2.DistanceSquared(b.Pos, r.Pos) < range * range) nearby.Add(b);
@@ -314,8 +325,15 @@ internal sealed partial class PlayField
                 foreach (var m in marks)
                     if (t == m.Ticks && Vector2.DistanceSquared(next, new(m.Center.X, m.Center.Y)) < 62 * 62)
                         cost += weight * 80;
+                foreach (var beam in beams)
+                {
+                    float clearance = beam.Clearance(old,next,t-1) - HitRadius;
+                    if (clearance < 24)
+                        cost += weight * ((24-clearance)*1.85f + (clearance<=0 && t>=r.Invincible ? 320 : 0));
+                }
                 foreach (var b in nearby)
                 {
+                    if (!b.Live(t)) continue;
                     float d = ClosestSquared(old - b.Path[t - 1], next - b.Path[t]);
                     float radius = b.Radius + HitRadius;
                     float safe = radius + 15 * Math.Clamp(scale, 1, 1.4f) + 3 * (r.Id % 3);
@@ -353,8 +371,17 @@ internal sealed partial class PlayField
         if (r.GrazeFlash > 0) r.GrazeFlash--;
         Vector2 end = r.Pos + r.Move;
         ulong bit = 1UL << index;
+        foreach (var beam in beams)
+        {
+            float gap = beam.Clearance(r.Pos,end,0)-HitRadius;
+            if (gap>22 || r.Invincible>0) continue;
+            if (gap<=0) { r.Hits++; r.Invincible=12; }
+            else if ((beamGrazed[beam.Lane]&bit)==0) { r.Grazes++; r.GrazeFlash=5; }
+            beamGrazed[beam.Lane]|=bit;
+        }
         foreach (var b in bullets)
         {
+            if (!b.Live(1)) continue;
             Vector2 a = r.Pos - b.Pos, z = end - b.Path[1];
             float d = ClosestSquared(a, z);
             float radius = HitRadius + b.Radius;

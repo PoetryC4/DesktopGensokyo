@@ -543,7 +543,7 @@ internal sealed class VisitorPanel : Form
         totals.TextAlign = ContentAlignment.MiddleRight;
         porch = Put(p, new Porch(), 18, 54, 644, 155);
         nowPlaying = Note(p, "", 18, 217, 644, 42, 18, Red, true);
-        Note(p, "正篇采用 Lunatic 弹型。每轮狙击最多瞄准三人，其他弹幕只发一份。", 18, 261, 644, 30, 15);
+        Note(p, "宣告会标明参考难度。每轮狙击最多瞄准三人，其他弹幕只发一份。", 18, 261, 644, 30, 15);
         Note(p, "每位来客一次出场最多出招一次。用过符卡仍能躲弹，离场再来才可出招。", 18, 292, 644, 30, 15);
         Note(p, "Ctrl + Alt + P　开启后随时关闭", 18, 358, 298, 46, 14, Muted);
         scores = ButtonAt(p, "上局战报", 343, 358, 123, 46, () =>

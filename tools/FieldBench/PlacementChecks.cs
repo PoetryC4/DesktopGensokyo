@@ -7,6 +7,7 @@ static class PlacementChecks
     {
         CheckWave();
         CheckTargeting();
+        CheckRecordedPatterns();
         string context="";
         void Check(bool ok,string what)
         {
@@ -70,6 +71,67 @@ static class PlacementChecks
         }
         Check(seen.Count==Enum.GetValues<Shot>().Length,"shot coverage");
         Console.WriteLine($"dodged={touched}/{total}, roving={moved}, peak={peak}, shapes={seen.Count}");
+    }
+
+    static void CheckRecordedPatterns()
+    {
+        static void Require(bool ok, string message)
+        {
+            if(!ok) throw new InvalidOperationException(message);
+        }
+        static PlayField At(Figure figure,int age)
+        {
+            var f=new PlayField(1152,684,SpellBook.All.Single(c=>c.Figure==figure),[3,6,12,14,16],104);
+            while(f.Tick<PlayField.Release+age) f.Step();
+            return f;
+        }
+        Require(SpellBook.For(8) is [{ Figure: Figure.DollKnives }] &&
+            SpellBook.For(7).Select(s=>s.Figure).SequenceEqual([Figure.Selene,Figure.RoyalFlare]),"EX deck");
+        foreach(var id in new[]{Figure.MasterSpark,Figure.FinalSpark})
+        {
+            var f=At(id,0);
+            var bearings=f.Beams.ToArray();
+            Require(bearings.Length==3 && bearings.All(b=>b.WidthAt(0)==0),"aim before firing");
+            for(int t=1;t<=18;t++)
+            {
+                f.Step();
+                for(int i=0;i<3;i++)
+                {
+                    var b=f.Beams[i];
+                    Require(b.TargetId==bearings[i].TargetId && (b.WidthAt(0)>0)==(t>=10),"locked volley");
+                    Require((b.Angle!=bearings[i].Angle)==(id==Figure.FinalSpark && t>10),"sweep vs straight");
+                }
+            }
+            var ray=f.Beams[0] with { Origin=default,PreviousOrigin=default,Angle=0,PreviousAngle=0 };
+            Require(ray.Clearance(new(320,200),new(320,-200),0)<0 &&
+                ray.Clearance(new(-100,0),new(-90,0),0)>0,"beam crossing or backblast");
+        }
+        var moon=At(Figure.Moonlight,7);
+        var left=moon.Beams[0].Angle;
+        moon.Step();
+        Require(moon.Beams.Count==2 && moon.Beams[0].Angle>left && moon.Beams.All(b=>b.Moon),"moon scissors");
+        foreach(var id in new[]{Figure.RoyalFlare,Figure.Selene})
+        {
+            var f=At(id,0);
+            var shot=f.Bullets.First(b=>b.Forming);
+            var at=shot.Pos;
+            for(int age=1;age<=4;age++)
+            {
+                Require(shot.Forming && !shot.Live(0) && shot.Pos==at,"harmless haze");
+                f.Step();
+            }
+            Require(shot.Live(0) && !shot.Forming && shot.Pos!=at,"solid shot on fifth beat");
+        }
+        var clock=At(Figure.DollKnives,58);
+        var frozen=clock.Bullets.ToDictionary(b=>b,b=>b.Pos);
+        for(int i=1;i<12;i++)
+        {
+            clock.Step();
+            Require(frozen.All(p=>p.Value==p.Key.Pos),"old blade moved during time stop");
+        }
+        clock.Step();
+        Require(frozen.All(p=>p.Value!=p.Key.Pos) && clock.ClockStop<0,"blades resume together");
+        Console.WriteLine("recorded patterns: beams, warm-up, sweep, haze, time stop OK");
     }
 
     static void CheckWave()
@@ -153,6 +215,15 @@ static class PlacementChecks
                         int id=shot.TargetId;
                         if(id==-1) { fixedCount++; continue; }
                         Check(id!=field.CasterId && eligible.Contains(id),"target outside this cast");
+                        targeted.Add(id);
+                        perTarget[id]=perTarget.GetValueOrDefault(id)+1;
+                        aimedCount++;
+                    }
+                    foreach(var ray in field.Beams)
+                    {
+                        int id=ray.TargetId;
+                        if(id==-1) { fixedCount++; continue; }
+                        Check(eligible.Contains(id),"beam target outside this cast");
                         targeted.Add(id);
                         perTarget[id]=perTarget.GetValueOrDefault(id)+1;
                         aimedCount++;

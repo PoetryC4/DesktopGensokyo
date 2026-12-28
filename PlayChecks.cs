@@ -218,6 +218,17 @@ sealed partial class Colony
 
         using var image = new Bitmap(1152, 684);
         using var g = Graphics.FromImage(image);
+        // An exactly horizontal lock has a zero vertical slope. The beam
+        // still reaches the edge, with a translucent fringe over the desktop.
+        var straight = new PlayField(1152,684,SpellBook.All.Single(c=>c.Figure==Figure.MasterSpark),
+            [6],105,new PointF(150,140),[new PointF(980,171)]);
+        while (straight.Tick<PlayField.Release+13) straight.Step();
+        g.Clear(Color.Transparent);
+        PlayArt.Draw(g,straight,image.Width,image.Height);
+        g.Flush();
+        check(straight.Beams.Single().Angle==0 && image.GetPixel(1148,171).A>230 &&
+            Enumerable.Range(245,28).Any(y=>image.GetPixel(1148,y).A is >0 and <230) &&
+            image.GetPixel(50,600).A==0, "horizontal laser core, translucent edge and clear background");
         var index = new List<object>();
         foreach (var card in SpellBook.All)
         {
@@ -227,24 +238,35 @@ sealed partial class Colony
                 [new(102,175),new(259,512),new(532,393),new(890,563),new(1002,207)]);
             int peak = 0;
             bool aimed=false, shared=false;
+            int[] ticks=card.Figure switch
+            {
+                Figure.MasterSpark => [19,39,48,69],
+                Figure.FinalSpark => [19,45,58,81],
+                Figure.Moonlight => [19,36,46,55],
+                Figure.DollKnives => [19,43,51,62],
+                Figure.RoyalFlare => [19,47,92,138],
+                Figure.Selene => [19,45,82,119],
+                _ => [19,82,112,138]
+            };
             while (!round.Done)
             {
                 round.Step();
-                if (!aimed) aimed=round.Bullets.Any(b=>b.TargetId>=0);
+                if (!aimed) aimed=round.Bullets.Any(b=>b.TargetId>=0) || round.Beams.Any(b=>b.TargetId>=0);
                 if (!shared) shared=round.Bullets.Any(b=>b.TargetId<0);
                 peak = Math.Max(peak,round.Bullets.Count);
                 if (round.Tick<PlayField.Release && round.Bullets.Count>0) throw new Exception("early shot "+card.Name);
-                if (round.Tick is 10 or 19 or 82 or 112 or 138 or 190)
+                bool preview=ticks.Contains(round.Tick);
+                if (round.Tick is 10 or 190 || preview)
                 {
                     g.Clear(Color.FromArgb(40,48,71));
                     SpellStage.DrawRound(g,round,image.Size);
-                    if (samples && round.Tick is 19 or 82 or 112 or 138)
+                    if (samples && preview)
                         image.Save($"spell-{card.Figure}-{round.Tick}.png",ImageFormat.Png);
                 }
             }
-            check(peak>0 && round.Bullets.Count==0 && round.Marks.Count==0, $"telegraph, volleys and clear {card.Name} peak={peak}");
+            check(peak>0 && round.Bullets.Count==0 && round.Marks.Count==0 && round.Beams.Count==0, $"telegraph, volleys and clear {card.Name} peak={peak}");
             if (samples) index.Add(new {
-                Id=card.Figure.ToString(), card.Name, card.Owner, card.Tier, card.Hint,
+                Id=card.Figure.ToString(), card.Name, card.Owner, card.Tier, card.Hint, Ticks=ticks,
                 Post=card.Post.ToString(), Targeting=aimed ? (shared ? "混合狙击" : "全狙击") : "无狙击"
             });
         }

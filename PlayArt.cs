@@ -2,8 +2,8 @@ using System.Collections.Concurrent;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 
-/// <summary>Opaque pixel art on a colour-keyed window. Announce is painted above the actors.</summary>
-internal static class PlayArt
+/// <summary>Pixel art on a transparent spell surface. Announce is painted above the actors.</summary>
+internal static partial class PlayArt
 {
     static Color Rgb(int rgb) => Color.FromArgb(unchecked((int)0xff000000) | rgb);
     static readonly Color Ink = Rgb(0x241e36), Paper = Rgb(0xfff2d6), Gold = Rgb(0xffcf74),
@@ -19,13 +19,14 @@ internal static class PlayArt
             return field.Card.Figure switch
             {
                 Figure.Barrier or Figure.Dolls => new(8,2,Shot.Talisman,c),
-                Figure.Horizon or Figure.Flag => new(5,2,Shot.Star,c),
-                Figure.Asteroid => new(10,3,Shot.Star,c),
-                Figure.Darkness => new(6,2,Shot.Small,c),
+                Figure.MasterSpark or Figure.Flag => new(5,2,Shot.Star,c),
+                Figure.FinalSpark => new(10,3,Shot.Star,c),
+                Figure.Moonlight => new(6,2,Shot.Small,c),
                 Figure.Freeze or Figure.Winter => new(6,2,Shot.Crystal,c),
                 Figure.Rainbow => new(7,3,Shot.Scale,c),
-                Figure.Agni or Figure.Phoenix => new(8,3,Shot.Flame,c),
-                Figure.World or Figure.DollKnives => new(12,1,Shot.Knife,c),
+                Figure.Selene => new(8,3,Shot.Rice,c),
+                Figure.RoyalFlare or Figure.Phoenix => new(8,3,Shot.Flame,c),
+                Figure.DollKnives => new(12,1,Shot.Knife,c),
                 Figure.Scarlet or Figure.Ripples => new(8,3,Shot.Small,c),
                 Figure.Copies => new(4,1,Shot.Crystal,c),
                 Figure.Sword or Figure.Needle => new(6,1,Shot.Needle,c),
@@ -291,7 +292,12 @@ internal static class PlayArt
             bool result = field.Done || left <= 15;
             if (!result)
             {
-                if (field.Card.Figure == Figure.Sun)
+                if (field.Card.Figure == Figure.Barrier && !field.Entering)
+                    art.Boundaries(field);
+                if (field.ClockStop>=0) art.StopDial(field);
+                foreach (var beam in field.Beams) art.Ray(beam, width, height, field.Tick);
+                if (field.Beams.Count != 0) art.Charge(field);
+                else if (field.Card.Figure == Figure.Sun)
                     art.Sun(Point.Round(field.Caster), field.Tick, left);
                 else
                     art.Circle(Point.Round(field.Caster), field.Tick, left, seal);
@@ -313,8 +319,11 @@ internal static class PlayArt
                     int radius = mark.Center == field.Caster ? 62 : (int)mark.Radius;
                     art.Warning(Point.Round(mark.Center), radius, mark.Ticks, seal.Tone(mark.ColorIndex));
                 }
+                if (left>20)
+                    foreach (var b in field.Bullets)
+                        if (b.Forming) art.Bloom(b, seal.Tone(b.ColorIndex),field.PixelScale);
                 foreach (var b in field.Bullets)
-                    art.Bullet(b, field.Tick, left, seal.Tone(b.ColorIndex));
+                    if (left<=20 || !b.Forming) art.Bullet(b, field.Tick, left, seal.Tone(b.ColorIndex));
                 foreach (var runner in field.Runners)
                     art.Reaction(runner, field.Tick, width, height);
             }
@@ -338,7 +347,7 @@ internal static class PlayArt
         finally { g.Restore(state); }
     }
 
-    sealed class Painter(Graphics g) : IDisposable
+    sealed partial class Painter(Graphics g) : IDisposable
     {
         readonly SolidBrush brush = new(Ink);
         readonly Pen pen = new(Ink) { LineJoin = LineJoin.Bevel };
