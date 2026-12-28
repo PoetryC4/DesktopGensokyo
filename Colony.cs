@@ -7,11 +7,11 @@ sealed class ConsoleKeyWindow : NativeWindow, IDisposable
     [DllImport("user32")] static extern bool UnregisterHotKey(nint hwnd, int id);
     readonly Action toggle;
     public bool Registered { get; }
-    public ConsoleKeyWindow(Action toggle)
+    public ConsoleKeyWindow(Action toggle, Keys key = Keys.G)
     {
         this.toggle = toggle;
         CreateHandle(new CreateParams { Parent = (nint)(-3) });
-        Registered = RegisterHotKey(Handle, 1, 0x4003, (uint)Keys.G);
+        Registered = RegisterHotKey(Handle, 1, 0x4003, (uint)key);
     }
     protected override void WndProc(ref Message m)
     {
@@ -54,10 +54,11 @@ sealed partial class Colony : ApplicationContext
         gazette.Changed=()=>{ if(paper is {Visible:true})paper.ReadIssue(gazette.Issues); };
         stories.Finished=PublishPlay;
         console = new(Execute);
-        shortcut = new(console.Toggle);
-        tray = new NotifyIcon { Text = Program.Edition+" · 双击打开调试台", Icon = SystemIcons.Information, Visible = true };
-        tray.DoubleClick += (_, _) => console.Toggle();
-        if (!shortcut.Registered) tray.ShowBalloonTip(4000, "快捷键已占用", "双击托盘图标可打开调试台。", ToolTipIcon.Info);
+        shortcut = new(ToggleConsole);
+        guestKey = new(ToggleVisitors, Keys.H);
+        spellKey = new(ToggleSpells, Keys.P);
+        tray = new NotifyIcon { Text = Program.Edition+" · 单击来客簿 · 双击调试台", Icon = shrineIcon, Visible = true };
+        SetupTray();
         timer.Tick += (_, _) => Tick();
         target = RollCrowd();
         Tick();
@@ -206,6 +207,12 @@ sealed partial class Colony : ApplicationContext
         double elapsed = watch.Elapsed.TotalSeconds;
         double dt = Math.Clamp(elapsed - last, 0, .08);
         last = elapsed;
+        if (spell != null)
+        {
+            AdvanceSpell(Math.Clamp(elapsed - spellLast, 0, .3));
+            spellLast = elapsed;
+            return;
+        }
         if (now >= scanTime)
         {
             cache = Desktop.Scan();
@@ -217,6 +224,7 @@ sealed partial class Colony : ApplicationContext
     }
     internal void Advance(double dt, DateTime local)
     {
+        if (spell != null) { AdvanceSpell(dt); return; }
         localTime=local;
         // Sakuya stops only the simulation. The UI, drag cancellation and
         // her own 10-beat timeline keep running on the regular timer.
@@ -285,6 +293,7 @@ sealed partial class Colony : ApplicationContext
     }
     protected override void ExitThreadCore()
     {
+        CloseVisitors();
         StopDay(); StopLedges(); StopErrand();
         if(!DirectingIncident && incident!=null)SaveIncident();
         else if(!DirectingIncident && now>=30)gazette.Checkpoint();

@@ -22,10 +22,11 @@ static class Program
         try { Sprites.Load(); }
         catch (Exception e) when (e is IOException or ArgumentException or InvalidDataException or System.Text.Json.JsonException)
         {
-            if (args.Contains("--test")) throw;
+            if (args.Contains("--test") || args.Contains("--test-play")) throw;
             MessageBox.Show("无法加载角色帧图，请检查 Sprites 文件夹。\n" + e.Message, "桌上幻想乡", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return 1;
         }
+        if (args.Contains("--test-play")) return Colony.TestPlay(args.Contains("--samples"));
         if (args.Contains("--test-village")) return Colony.TestVillage();
         if (args.Contains("--test-journeys")) return Colony.TestJourneys();
         if (args.Contains("--test-traces")) return Colony.TestTraces();

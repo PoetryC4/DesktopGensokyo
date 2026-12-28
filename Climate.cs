@@ -16,6 +16,7 @@ sealed class Climate
     Period period;
     Pose sampled;
     Pose? manual;
+    internal Pose? ManualWeather => manual;
     double remaining;
     Pose Weather => manual ?? sampled;
     bool Night => period == Period.Night;
