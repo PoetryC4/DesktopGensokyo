@@ -23,8 +23,10 @@ internal enum Shot { Small, Medium, Large, Rice, Scale, Talisman, Knife, Star, B
 
 internal sealed class PlayBullet(Vector2 origin, Vector2 speed, Shot style, int color,
     float radius, float spin, int stopAge, int pause, Vector2? release,
-    Vector2 walls, int bounce, float gravity)
+    Vector2 walls, int bounce, float gravity, int targetId)
 {
+    // A snapshot of the intended recipient, not a homing instruction.
+    public int TargetId { get; } = targetId;
     public Shot Style { get; private set; } = style;
     public int ColorIndex { get; } = color;
     public float Radius { get; } = radius;

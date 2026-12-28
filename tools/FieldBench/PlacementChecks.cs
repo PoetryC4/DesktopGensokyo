@@ -5,7 +5,8 @@ static class PlacementChecks
 {
     public static void Run()
     {
-        CheckWaveAndJar();
+        CheckWave();
+        CheckTargeting();
         string context="";
         void Check(bool ok,string what)
         {
@@ -56,11 +57,9 @@ static class PlacementChecks
                     }
                     foreach(var mark in f.Marks)
                         Check(mark.Center.X>=0 && mark.Center.X<=w && mark.Center.Y>=0 && mark.Center.Y<=h,"marker");
-                    foreach(var (p,ink) in f.Familiars)
-                        Check(p.X>=0 && p.X<=w && p.Y>=0 && p.Y<=h && ink is 0 or 1,"familiar");
                     released=Math.Max(released,f.Bullets.Count);
                 }
-                Check(released>0 && f.Bullets.Count==0 && f.Familiars.Count==0,"release/clean");
+                Check(released>0 && f.Bullets.Count==0,"release/clean");
                 if(card.Post!=Post.Roving)Check(!drifted,"stationary");
                 if(drifted)moved++;
                 if(dodged)touched++;
@@ -73,7 +72,7 @@ static class PlacementChecks
         Console.WriteLine($"dodged={touched}/{total}, roving={moved}, peak={peak}, shapes={seen.Count}");
     }
 
-    static void CheckWaveAndJar()
+    static void CheckWave()
     {
         static void Require(bool ok,string note)
         {
@@ -109,22 +108,75 @@ static class PlacementChecks
                 "rotating emitter realigns and the apparent bend changes sign");
             Require(Math.Abs(Gap(wall/2))>pitch*.49,"grains separate halfway through");
         }
-        var jar=Create(Figure.Jar,42);
-        while(jar.Tick<PlayField.Release) jar.Step();
-        int count=jar.Familiars.Count;
-        Require(count>0 && jar.JarCenter==new Vector2(370,450),"first target");
-        for(int i=0;i<3;i++)
+        Console.WriteLine("wave alignment and fixed pattern OK");
+    }
+
+    static void CheckTargeting()
+    {
+        string[] retired=["壶中","壺中","湖葬","捕梦网","捕夢網","Dream Catcher","梦我梦中"];
+        int[] sizes=[1,2,3,5,9];
+        int aimedCards=0, mixedCards=0;
+        foreach(var card in SpellBook.All)
         {
-            Require(jar.Bullets.Count==count*(i+1) && jar.Bullets.All(b=>b.Style==Shot.Pellet),"three beads per familiar");
-            for(int j=0;j<count;j++)
-                Require(jar.Bullets[count*i+j].Heading==jar.Bullets[j].Heading,"aligned triplet");
-            jar.Step();
+            if(retired.Any(s=>card.Name.Contains(s,StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException($"retired spell: {card.Name}");
+
+            // Sparse roster IDs catch a runner index being mistaken for an actor ID.
+            int[] guests=Enumerable.Range(1,sizes.Max()).Select(i=>(card.Owner+17*i)%90).ToArray();
+            var baseline=new List<(int Fixed,int Aimed)>();
+            foreach(int n in sizes)
+            {
+                int cap=Math.Min(3,n);
+                var field=new PlayField(1920,1040,card,guests[..n],670);
+                var eligible=field.Runners.Select(r=>r.Id).ToHashSet();
+                var targeted=new HashSet<int>();
+                var perTarget=new Dictionary<int,int>();
+                var previous=new HashSet<PlayBullet>(ReferenceEqualityComparer.Instance);
+                int aimedBeats=0;
+                void Check(bool ok,string message)
+                {
+                    if(!ok) throw new InvalidOperationException($"{card.Name}, runners={n}, tick={field.Tick}: {message}");
+                }
+                Check(eligible.Count==n && !eligible.Contains(field.CasterId),"invalid team");
+                while(!field.Done)
+                {
+                    // Aimed shots can survive into a later volley aimed at other guests.
+                    // Compare references across just this step, never the whole live field.
+                    previous.Clear();
+                    previous.UnionWith(field.Bullets);
+                    field.Step();
+                    perTarget.Clear();
+                    int fixedCount=0, aimedCount=0;
+                    foreach(var shot in field.Bullets)
+                    {
+                        if(previous.Contains(shot)) continue;
+                        int id=shot.TargetId;
+                        if(id==-1) { fixedCount++; continue; }
+                        Check(id!=field.CasterId && eligible.Contains(id),"target outside this cast");
+                        targeted.Add(id);
+                        perTarget[id]=perTarget.GetValueOrDefault(id)+1;
+                        aimedCount++;
+                    }
+                    if(n==1) baseline.Add((fixedCount,aimedCount));
+                    var expected=baseline[field.Tick-1];
+                    Check(fixedCount==expected.Fixed,"non-aimed volley changed with crowd size");
+                    Check(aimedCount==expected.Aimed*cap,"aimed volley did not scale up to three");
+                    if(aimedCount==0) continue;
+                    aimedBeats++;
+                    Check(perTarget.Count==cap,"wrong number of distinct targets");
+                    foreach(int count in perTarget.Values)
+                        Check(count==expected.Aimed,"unequal volleys per target");
+                }
+                if(n>cap && aimedBeats>1)
+                    Check(targeted.Count>cap,"later volleys never reached a different guest");
+            }
+            if(baseline.Any(b=>b.Aimed>0))
+            {
+                aimedCards++;
+                if(baseline.Any(b=>b.Fixed>0)) mixedCards++;
+            }
         }
-        Require(jar.Bullets.Count==count*3,"gap after triplet");
-        while(jar.Tick<PlayField.Release+27) jar.Step();
-        var target=jar.Runners[1].Pos;
-        jar.Step();
-        Require(Vector2.Distance(jar.JarCenter,target)<1,"next circle tracks new target");
-        Console.WriteLine("wave alignment, fixed pattern, guided circle and triplets OK");
+        if(mixedCards==0) throw new InvalidOperationException("missing mixed fixed/aimed coverage");
+        Console.WriteLine($"targeting OK: {SpellBook.All.Length} cards x {sizes.Length} teams, aimed={aimedCards}, mixed={mixedCards}");
     }
 }

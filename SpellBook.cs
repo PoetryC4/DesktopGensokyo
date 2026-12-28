@@ -3,11 +3,22 @@
 internal enum Post { High, Center, Roving }
 internal enum Figure
 {
-    Barrier, Stardust, Galaxy, Darkness, Freeze, Rainbow, Agni, World, Luna, Scarlet, Ripples, Copies,
-    Winter, Dolls, Sword, Resurrection, Fox, Wave, BlackButterfly, Vision, Jar, Jewel, Phoenix,
-    Leaves, Sea, Virtue, Hoop, Steps, Memory, Sun, Id, Umbrella, Recitation, Constitution, Needle, Dream, Flag, Hell, Apollo
+    Barrier, Horizon, Asteroid, Darkness, Freeze, Rainbow, Agni, World, DollKnives, Scarlet, Ripples, Copies,
+    Winter, Dolls, Sword, Resurrection, Fox, Wave, BlackButterfly, Vision, Apollo13, Jewel, Phoenix,
+    Leaves, Sea, Virtue, Hoop, Steps, Memory, Sun, Id, Umbrella, Recitation, Constitution, Needle, Sorrow, Flag, Hell, Apollo
 }
-internal sealed record SpellCard(int Owner, Figure Figure, string Name, Post Post, string Hint, int[] Palette);
+internal sealed record SpellCard(int Owner, Figure Figure, string Name, Post Post, string Hint, int[] Palette)
+{
+    // Only story cards have selectable difficulty. Preserve the other releases' own modes.
+    internal string Tier => Figure switch
+    {
+        Figure.Ripples or Figure.Copies or Figure.Fox or Figure.Phoenix or Figure.Hoop
+            or Figure.Id or Figure.Umbrella or Figure.Apollo => "Extra",
+        Figure.BlackButterfly => "Phantasm",
+        Figure.Wave => "文花帖 EX",
+        _ => "Lunatic"
+    };
+}
 
 internal static class SpellBook
 {
@@ -18,45 +29,45 @@ internal static class SpellBook
 
     internal static readonly SpellCard[] All =
     [
-        new(0,Figure.Barrier,"梦符「二重结界」",Post.High,"交错扩张的双重札阵",[Red,Amber,Rose,White]),
-        new(1,Figure.Stardust,"魔符「星尘幻想」",Post.Roving,"多色星尘的旋臂",[Yellow,Sky,Rose,Green,Red,Purple,Amber]),
-        new(1,Figure.Galaxy,"魔符「银河」",Post.Center,"大小星团错速回旋",[Sky,Yellow,Purple,White]),
-        new(2,Figure.Darkness,"暗符「边界线」",Post.High,"三色交错环间穿出定向弹",[Red,Blue,Green,Purple]),
-        new(4,Figure.Freeze,"冻符「完美冻结」",Post.High,"冻结、穿插、再解冻",[Sky,White,Blue,Aqua]),
-        new(5,Figure.Rainbow,"彩符「彩雨」",Post.Roving,"七彩扇雨交替倾落",[Red,Amber,Yellow,Green,Sky,Blue,Purple]),
-        new(7,Figure.Agni,"火符「火神之光」",Post.High,"火焰带沿弧线铺开",[Red,Amber,Yellow,Rose]),
-        new(8,Figure.World,"幻世「The World」",Post.High,"火焰停表，数排飞刀齐发",[Red,Sky,Aqua,Amber]),
-        new(8,Figure.Luna,"幻象「月神之钟」",Post.Roving,"米弹环与银刀分拍齐射",[Sky,Blue,White,Red]),
-        new(9,Figure.Scarlet,"红符「绯红之击」",Post.Roving,"大玉领着红色尾迹散开",[Red,Rose,Amber,Purple]),
+        new(0,Figure.Barrier,"梦境「二重大结界」",Post.High,"红茶两色札束扩散，间插定向符札",[Red,Amber,Rose,White]),
+        new(1,Figure.Horizon,"黑魔「黑洞边缘」",Post.Roving,"十个使魔布下七色星阵，停顿后落下",[Yellow,Sky,Rose,Green,Red,Purple,Amber]),
+        new(1,Figure.Asteroid,"魔空「小行星带」",Post.Center,"二十一向中星穿过三路巨星",[Sky,Yellow,Purple,White]),
+        new(2,Figure.Darkness,"暗符「边界线」",Post.High,"三色双层交叉环后接四连狙",[Red,Blue,Green,Purple]),
+        new(4,Figure.Freeze,"冻符「完美冻结」",Post.High,"冻结的冰粒间穿插奇偶扇射，解冻改向",[Sky,White,Blue,Aqua]),
+        new(5,Figure.Rainbow,"彩符「彩光乱舞」",Post.Roving,"疏密不对称的七色斜雨",[Red,Amber,Yellow,Green,Sky,Blue,Purple]),
+        new(7,Figure.Agni,"火符「火神的光辉」",Post.High,"弯曲的火焰带之间滚出大玉",[Red,Amber,Yellow,Rose]),
+        new(8,Figure.World,"幻世「The World」",Post.High,"两道火环停住，蓝刀定向、绿刀散射",[Red,Sky,Green,Amber]),
+        new(8,Figure.DollKnives,"女仆秘技「杀人玩偶」",Post.Roving,"三重蓝刀追向目标，红刀铺扇，停表后绿刀散开",[Blue,Red,Green,White]),
+        new(9,Figure.Scarlet,"红符「绯红之主」",Post.Roving,"五连狙后顺时针扫射，三连狙后反向",[Red,Rose,Amber,Purple]),
         new(10,Figure.Ripples,"QED「495年的波纹」",Post.High,"偏心波纹相叠，遇壁折返",[Red,Blue,Rose,Sky]),
-        new(10,Figure.Copies,"禁忌「四重存在」",Post.High,"本体和三处分身同时起手",[Red,Yellow,Sky,Green]),
-        new(11,Figure.Winter,"寒符「延长的冬日」",Post.Roving,"雁形冰晶穿过雪雾",[Sky,White,Blue,Purple]),
-        new(13,Figure.Dolls,"苍符「博爱的法兰西人偶」",Post.High,"两排蓝衣人偶射出分岔的红鳞弹",[Blue,Sky,Red,Rose]),
-        new(18,Figure.Sword,"人界剑「悟入幻想」",Post.High,"逆飞米弹与三路红玉",[Red,Aqua,White,Blue]),
-        new(19,Figure.Resurrection,"「反魂蝶 -八分咲-」",Post.High,"蓝紫直蝶与绯色弧蝶交替",[Rose,Blue,Purple,Red]),
-        new(20,Figure.Fox,"式辉「天狐公主 -幻象-」",Post.Roving,"闪现的狐火与层叠弹环",[Yellow,Amber,Purple,Blue]),
+        new(10,Figure.Copies,"禁忌「四重存在」",Post.High,"本体和分身交织米弹，青绿中玉分头瞄准",[Red,Yellow,Sky,Green]),
+        new(11,Figure.Winter,"寒符「延长的冬日」",Post.Roving,"雁形冰晶飞向来客，细雪沿冷雾扩散",[Sky,White,Blue,Purple]),
+        new(13,Figure.Dolls,"苍符「博爱的奥尔良人偶」",Post.High,"八个人偶分三波射出分裂绿鳞弹",[Blue,Sky,Green,Aqua]),
+        new(18,Figure.Sword,"人神剑「俗谛常住」",Post.High,"逆飞米弹逐渐增多，三路红玉缓速狙击",[Red,Aqua,White,Blue]),
+        new(19,Figure.Resurrection,"「反魂蝶 -八分咲-」",Post.High,"直蝶逐轮增列，双层红蝶错速展开",[Rose,Blue,Purple,Red]),
+        new(20,Figure.Fox,"式神「十二神将之宴」",Post.High,"十二副机铺开鳞弹，本体以蝶弹狙击",[Purple,Sky,Yellow,Amber]),
         new(21,Figure.Wave,"境符「波与粒的境界」",Post.Center,"五路加速旋转，米弹散开再叠成墙",[0xff4eb4,0xf088fc,0xff589f,0xc285ff]),
-        new(21,Figure.BlackButterfly,"魍魉「二重黑死蝶」",Post.Center,"蝶群一重向外，一重向内",[Purple,Rose,Blue,Red]),
-        new(27,Figure.Vision,"狂符「幻视调律」",Post.High,"交叉弹列停顿后错位",[Red,Purple,Rose,Blue]),
-        new(28,Figure.Jar,"药符「壶中的大银河」",Post.High,"使魔逐波围住来客，红蓝粒弹三连发",[Red,Blue,Aqua,White]),
-        new(29,Figure.Jewel,"难题「龙颈之玉 -五色的弹丸-」",Post.High,"五色弹丸拱起珠帘",[Red,Green,Sky,Yellow,Purple]),
-        new(30,Figure.Phoenix,"不死「火鸟 -凤翼天翔-」",Post.Roving,"两翼展开，火羽向下俯冲",[Red,Amber,Yellow,Rose]),
-        new(33,Figure.Leaves,"风神「风神木叶隐身术」",Post.Roving,"倾斜叶雨中穿插逆风弹",[Amber,Red,Green,Yellow]),
-        new(41,Figure.Sea,"开海「摩西之奇迹」",Post.High,"双侧浪墙分开，中央露出水路",[Blue,Sky,Aqua,White]),
-        new(42,Figure.Virtue,"「风神之神德」",Post.High,"冷暖札束沿两侧交替倾泻",[Red,Purple,Sky,Green]),
+        new(21,Figure.BlackButterfly,"魍魉「二重黑死蝶」",Post.Center,"上方和两翼的蝶群交错，飞刀穿隙",[Purple,Rose,Blue,Red]),
+        new(27,Figure.Vision,"狂视「狂视调律」",Post.High,"错位弹网明灭，慢弹穿行其中",[Red,Purple,Rose,Blue]),
+        new(28,Figure.Apollo13,"天咒「阿波罗13号」",Post.High,"两组十五路弹列暂停后交错展开",[Red,Blue,Rose,Sky]),
+        new(29,Figure.Jewel,"神宝「耀眼的龙玉」",Post.High,"五彩珠帘抛落，交叉光束穿过旧位置",[Red,Green,Sky,Yellow,Purple]),
+        new(30,Figure.Phoenix,"不死「火鸟 -凤翼天翔-」",Post.Roving,"朱雀展翅俯冲，火羽沿翼尖散开",[Red,Amber,Yellow,Rose]),
+        new(33,Figure.Leaves,"风神「二百十日」",Post.Roving,"二十八路倾斜叶雨交错穿行",[Amber,Red,Green,Yellow]),
+        new(41,Figure.Sea,"开海「摩西之奇迹」",Post.High,"浪墙开合，狙击弹列逐渐加长",[Blue,Sky,Aqua,White]),
+        new(42,Figure.Virtue,"「风神之神德」",Post.High,"冷暖两色札束逐渐加速",[Red,Purple,Sky,Green]),
         new(43,Figure.Hoop,"神具「洩矢的铁轮」",Post.High,"三重铁轮弹向墙面",[Yellow,Sky,Green,Purple]),
-        new(49,Figure.Steps,"四天王奥义「三步必杀」",Post.Center,"三段结晶之后，大玉迸发",[Red,Blue,Yellow,White]),
+        new(49,Figure.Steps,"四天王奥义「三步必杀」",Post.Center,"两道结晶先行，第三击交替放出红中玉与大玉",[Blue,Sky,Red,Purple]),
         new(50,Figure.Memory,"回忆「波与粒的境界」",Post.Center,"间隔较长的七路回旋米弹",[Rose,0xe877fd,Rose,Blue]),
-        new(52,Figure.Sun,"「地狱的人造太阳」",Post.Center,"赤珠内吸，双束星点向外喷发",[Amber,Red,Yellow,White]),
-        new(53,Figure.Id,"本能「本我的解放」",Post.Center,"粉红与朱红心弹双向摇摆",[Rose,Red,Purple,Amber]),
-        new(55,Figure.Umbrella,"伞符「大颗的泪雨」",Post.Roving,"硕大雨滴间落下细雨",[Sky,Blue,Purple,Aqua]),
-        new(59,Figure.Recitation,"大魔法「魔神复诵」",Post.High,"紫色光带左右扫过大玉阵",[Purple,Rose,Blue,White]),
-        new(70,Figure.Constitution,"眼光「十七条的光芒」",Post.Center,"十七束针状光芒转动",[Yellow,White,Amber,Purple]),
+        new(52,Figure.Sun,"「地底太阳」",Post.Center,"二十路赤珠内吸，双臂星点加速向外喷发",[Amber,Red,Yellow,White]),
+        new(53,Figure.Id,"本能「本我的解放」",Post.Center,"红粉双心交织，发射角逐渐错开",[Rose,Red,Purple,Amber]),
+        new(55,Figure.Umbrella,"伞符「大颗的泪雨」",Post.Roving,"九路大雨滴随移动方向洒落",[Sky,Blue,Purple,Aqua]),
+        new(59,Figure.Recitation,"大魔法「魔神复诵」",Post.High,"紫青定向弹与三路大玉穿过摆动光带",[Purple,Red,Sky,White]),
+        new(70,Figure.Constitution,"神光「无忤为宗」",Post.Center,"十七道光连续三波顺逆交错，沿线放出符札",[Yellow,White,Amber,Purple]),
         new(79,Figure.Needle,"妖剑「辉针剑」",Post.High,"椭圆刀阵逆转，三路大刀穿阵",[Rose,Red,White,Blue]),
-        new(85,Figure.Dream,"梦符「苍蓝色的捕梦网」",Post.High,"青蓝色梦网织出结点",[Blue,Sky,Purple,White]),
-        new(87,Figure.Flag,"狱符「星与条纹」",Post.Roving,"条纹的空隙里穿过星群",[Red,White,Blue,Yellow]),
-        new(88,Figure.Hell,"纯符「纯粹的弹幕地狱」",Post.High,"红珠、紫束、蓝环和长弹逐层叠加",[Red,Purple,Blue,Rose]),
-        new(89,Figure.Apollo,"月「阿波罗反射镜」",Post.Center,"金色光线碰壁反射",[Yellow,Amber,Blue,White])
+        new(85,Figure.Sorrow,"梦符「愁永远之梦」",Post.High,"两侧蓝色弧幕连降三波，留出左右通道",[Blue,Sky,Purple,White]),
+        new(87,Figure.Flag,"狱符「星与条纹」",Post.Roving,"横向光带逐层下压，随机星雨落下",[Red,White,Blue,Yellow]),
+        new(88,Figure.Hell,"纯符「纯粹的弹幕地狱」",Post.High,"红珠、两侧紫束和蓝环叠加，长弹留出正下缺口",[Red,Purple,Blue,Rose]),
+        new(89,Figure.Apollo,"月「阿波罗反射镜」",Post.Center,"四十八路金色星弹撞上边壁折为光束",[Yellow,Amber,Blue,White])
     ];
     static readonly Dictionary<int,SpellCard[]> Decks = All.GroupBy(c=>c.Owner).ToDictionary(g=>g.Key,g=>g.ToArray());
     internal static bool CanCast(int id) => Decks.ContainsKey(id);

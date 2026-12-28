@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $roster = Get-Content -LiteralPath (Join-Path $Source 'Effects.cs') -Encoding utf8 -Raw
-$book = Get-Content -LiteralPath (Join-Path $Source 'SpellBook.cs') -Encoding utf8 -Raw
+$entries = Get-Content -LiteralPath (Join-Path $Samples 'spell-index.json') -Encoding utf8 -Raw | ConvertFrom-Json
 function Get-RosterValues([string]$Name) {
     $field = [regex]::Match($roster, ('(?s)string\[\]\s+' + $Name + '\s*=\s*(\[.*?\])\s*;'))
     if (!$field.Success) { throw "Roster.$Name not found" }
@@ -23,13 +23,12 @@ if (Test-Path -LiteralPath $visitors) {
 }
 $posts = @{ High = '中上方'; Center = '正中央'; Roving = '中央缓移' }
 $ticks = @(19,82,112,138)
-$entries = [regex]::Matches($book,'new\(\s*(\d+)\s*,\s*Figure\.(\w+)\s*,\s*"([^"]+)"\s*,\s*Post\.(\w+)\s*,\s*"([^"]+)"')
-if (!$entries.Count -or $entries.Count -ne [regex]::Matches($book,'new\(\s*\d+\s*,\s*Figure\.').Count) { throw 'Could not parse the whole spell deck' }
+if (!$entries.Count) { throw 'Run --test-play --samples first' }
 $index = @{}
 $cards = foreach ($entry in $entries) {
-    $owner = [int]$entry.Groups[1].Value
-    $id = $entry.Groups[2].Value
-    $post = $posts[$entry.Groups[4].Value]
+    $owner = [int]$entry.Owner
+    $id = $entry.Id
+    $post = $posts[$entry.Post]
     if ($index.ContainsKey($id) -or !$post -or !$names[$owner]) { throw "Invalid card $id" }
     $index[$id] = $true
     $frames = foreach ($tick in $ticks) {
@@ -41,7 +40,8 @@ $cards = foreach ($entry in $entries) {
     [ordered]@{
         id = $id; name = $names[$owner]; key = $keys[$owner]
         py = if ($pinyin.Count -eq $names.Count) { $pinyin[$owner] } else { '' }
-        title = $entry.Groups[3].Value; post = $post; hint = $entry.Groups[5].Value; images = $frames
+        title = $entry.Name; post = $post; tier = $entry.Tier; aim = $entry.Targeting
+        hint = $entry.Hint; images = $frames
     }
 }
 $json = ConvertTo-Json -InputObject @($cards) -Depth 5 -Compress
@@ -110,6 +110,8 @@ dialog .row{padding:7px 4px 0}
 [hidden]{display:none!important}
 #empty{padding:30px 16px;text-align:center;color:var(--muted)}
 @media(max-width:1050px){main{gap:10px}.controls{gap:5px}.controls button{font-size:13px;padding:6px 9px}.frames{gap:3px}article{padding:0 10px 12px}}
+.facets{display:grid;grid-template-columns:1fr 1fr;padding:0 12px 9px;gap:8px}
+.facets select{width:100%;margin:0;padding:8px 4px}
 @media(max-width:830px){
 header{height:58px;gap:8px}header span{display:none}h1{font-size:18px}header small{font-size:12px}
 main{display:flex;flex-direction:column}article{order:-1}aside{height:370px}.meta{min-height:50px;gap:4px 10px}
@@ -128,6 +130,8 @@ footer{gap:5px}.controls>button{flex:1}h2{font-size:16px}#post{font-size:12px}
 <aside>
 <input id="find" type="search" aria-label="搜索人物或符卡" placeholder="姓名、拼音、英文名或符卡名" autocomplete="off">
 <select id="filter" aria-label="选择施法者"><option value="">全部施法者</option></select>
+<div class="facets"><select id="tier" aria-label="选择难度"><option value="">全部难度</option></select>
+<select id="aim" aria-label="选择狙击类型"><option value="">全部弹幕</option><option value="any">含狙击</option></select></div>
 <div class="row"><span id="count"></span><button id="reset">清空筛选</button></div>
 <nav id="list" aria-label="符卡列表"></nav>
 <p id="empty" hidden>没有符合条件的符卡</p>
@@ -153,12 +157,13 @@ const actors = [...new Set(cards.map(c=>c.name))];
 const frameButtons = [...$('frames').children];
 const number = n => String(n+1).padStart(2,'0');
 const simplify = str => str.normalize('NFKC').toLowerCase().replace(/[\s·「」]/g,'');
-let selected = cards.find(c=>c.id==='Wave') || cards[0], frame = 2, visible = cards;
+let selected = cards.find(c=>c.id==='Apollo13') || cards[0], frame = 2, visible = cards;
+for(const key of ['tier','aim']) for(const text of new Set(cards.map(c=>c[key]))) $(key).add(new Option(text,text));
 $('summary').textContent = actors.length+' 位施法者　/　'+cards.length+' 张符卡';
 for(const name of actors) $('filter').add(new Option(name,name));
 for(const [i,c] of cards.entries()){
     const b = c.button = document.createElement('button');
-    c.text = simplify([c.name,c.title,c.key,c.py,c.hint].join('|'));
+    c.text = simplify([c.name,c.title,c.key,c.py,c.hint,c.tier,c.aim].join('|'));
     for(const [tag,text] of [['i',number(i)],['b',c.name],['small',c.title]]){
         const el = document.createElement(tag); el.textContent = text; b.append(el);
     }
@@ -179,7 +184,7 @@ function selectCard(c){
     selected = c;
     for(const item of cards) item.button.setAttribute('aria-pressed',String(item===c));
     for(const key of ['title','post']) $(key).textContent = c[key];
-    $('who').textContent=c.name; $('note').textContent=c.hint;
+    $('who').textContent=c.name; $('note').textContent=c.tier+'　·　'+c.aim+'　·　'+c.hint;
     $('count').textContent='符卡 '+(visible.indexOf(c)+1)+' / '+visible.length;
     const list=$('list'), area=list.getBoundingClientRect(), rect=c.button.getBoundingClientRect();
     if(rect.top < area.top || rect.bottom > area.bottom) list.scrollTop += rect.top-area.top-(area.height-rect.height)/2;
@@ -188,7 +193,12 @@ function selectCard(c){
 }
 function apply(){
     const term=simplify($('find').value), owner=$('filter').value;
-    visible=cards.filter(c=>!(c.button.hidden=!!((owner && c.name!==owner) || !c.text.includes(term))));
+    const tier=$('tier').value, aim=$('aim').value;
+    visible=cards.filter(c=>{
+        const matchesAim=!aim || (aim==='any' ? c.aim!=='无狙击' : c.aim===aim);
+        c.button.hidden=!!((owner && c.name!==owner) || (tier && c.tier!==tier) || !matchesAim || !c.text.includes(term));
+        return !c.button.hidden;
+    });
     const none=visible.length===0;
     $('empty').hidden=!none;
     $('prev').disabled=$('next').disabled=visible.length<2;
@@ -198,15 +208,15 @@ function apply(){
 function move(step){
     if(visible.length) selectCard(visible[(visible.indexOf(selected)+step+visible.length)%visible.length]);
 }
-$('find').oninput=$('filter').onchange=apply;
-$('reset').onclick=()=>{ $('find').value=$('filter').value=''; apply() };
+$('find').oninput=$('filter').onchange=$('tier').onchange=$('aim').onchange=apply;
+$('reset').onclick=()=>{ $('find').value=$('filter').value=$('tier').value=$('aim').value=''; apply() };
 frameButtons.forEach((b,i)=>b.onclick=()=>showFrame(i));
 $('prev').onclick=()=>move(-1); $('next').onclick=()=>move(1);
 $('view').onclick=()=>{ $('zoom').showModal(); showFrame(frame) };
 $('large').onclick=$('close').onclick=()=>$('zoom').close();
 document.addEventListener('keydown',e=>{
     if(e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
-    if(e.target===$('filter')) return;
+    if(e.target.tagName==='SELECT') return;
     if(e.target===$('find')){
         if(e.key==='Enter') $('find').blur();
         if(!['ArrowUp','ArrowDown'].includes(e.key)) return;

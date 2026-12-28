@@ -35,7 +35,7 @@ sealed partial class Colony
             if (tokens.Length==3 && id<0) return "没找到这位来客，请输入 cast 查看名单";
             if (id>=0 && !SpellBook.CanCast(id)) return Roster.Names[id]+" 暂无符卡，可以参与躲避";
             return string.Join("\n", SpellBook.All.Where(card=>id<0 || id==card.Owner)
-                .Select(c=>$"{Roster.Names[c.Owner]}　{c.Name}　{c.Hint}"));
+                .Select(c=>$"{Roster.Names[c.Owner]}　{c.Name}　[{c.Tier}]　{c.Hint}"));
         }
         if (tokens.Length != 2) return SpellUsage;
         switch (tokens[1])

@@ -19,13 +19,13 @@ internal static class PlayArt
             return field.Card.Figure switch
             {
                 Figure.Barrier or Figure.Dolls => new(8,2,Shot.Talisman,c),
-                Figure.Stardust or Figure.Flag => new(5,2,Shot.Star,c),
-                Figure.Galaxy => new(10,3,Shot.Star,c),
+                Figure.Horizon or Figure.Flag => new(5,2,Shot.Star,c),
+                Figure.Asteroid => new(10,3,Shot.Star,c),
                 Figure.Darkness => new(6,2,Shot.Small,c),
                 Figure.Freeze or Figure.Winter => new(6,2,Shot.Crystal,c),
                 Figure.Rainbow => new(7,3,Shot.Scale,c),
                 Figure.Agni or Figure.Phoenix => new(8,3,Shot.Flame,c),
-                Figure.World or Figure.Luna => new(12,1,Shot.Knife,c),
+                Figure.World or Figure.DollKnives => new(12,1,Shot.Knife,c),
                 Figure.Scarlet or Figure.Ripples => new(8,3,Shot.Small,c),
                 Figure.Copies => new(4,1,Shot.Crystal,c),
                 Figure.Sword or Figure.Needle => new(6,1,Shot.Needle,c),
@@ -35,7 +35,7 @@ internal static class PlayArt
                 Figure.Memory => new(7,3,Shot.Rice,c),
                 Figure.BlackButterfly => new(8,2,Shot.Butterfly,c),
                 Figure.Vision => new(6,2,Shot.Rice,c),
-                Figure.Jar or Figure.Jewel => new(10,4,Shot.Small,c),
+                Figure.Apollo13 or Figure.Jewel => new(10,4,Shot.Small,c),
                 Figure.Leaves => new(5,2,Shot.Petal,c),
                 Figure.Sea or Figure.Umbrella => new(8,2,Shot.Scale,c),
                 Figure.Virtue => new(9,3,Shot.Talisman,c),
@@ -44,7 +44,7 @@ internal static class PlayArt
                 Figure.Id => new(7,2,Shot.Heart,c),
                 Figure.Recitation => new(7,2,Shot.Medium,c),
                 Figure.Constitution => new(17,1,Shot.Needle,c),
-                Figure.Dream => new(8,3,Shot.Petal,c),
+                Figure.Sorrow => new(8,3,Shot.Petal,c),
                 Figure.Hell => new(9,2,Shot.Small,c),
                 Figure.Apollo => new(6,2,Shot.Bubble,c),
                 _ => new(8,3,Shot.Small,c)
@@ -295,11 +295,12 @@ internal static class PlayArt
                     art.Sun(Point.Round(field.Caster), field.Tick, left);
                 else
                     art.Circle(Point.Round(field.Caster), field.Tick, left, seal);
-                for(int i=0;i<field.Familiars.Count;i++)
-                {
-                    var (pos,ink)=field.Familiars[i];
-                    art.Familiar(new((int)pos.X,(int)pos.Y), seal.Tone(ink));
-                }
+                if (field.Tick>=PlayField.Release-4 && left>36)
+                    for(int i=0;i<field.EmitterCount;i++)
+                    {
+                        var pos=field.Emitter(i);
+                        art.Familiar(new((int)pos.X,(int)pos.Y), seal.Tone(i));
+                    }
                 if (field.Card.Figure==Figure.Dolls && !field.Entering && left>36)
                     for (int i=0;i<8;i++)
                     {
@@ -609,7 +610,8 @@ internal static class PlayArt
                 Line(Offset(pivot,22,a),Offset(pivot,22,a+MathF.PI*.75f),accent,2);
             }
             Spark(pivot,12,Gold);
-            int names = Math.Clamp(Roster.Names[f.CasterId].Length*9+18,68,140);
+            string heading = $"{Roster.Names[f.CasterId]}  ·  {f.Card.Tier}";
+            int names = Math.Clamp(heading.Length*8+14,90,w/2-114);
             for (int side=-1;side<=1;side+=2)
             {
                 int a = mid+side*names;
@@ -620,7 +622,7 @@ internal static class PlayArt
             }
             using var caption = new Font("Microsoft YaHei UI",18,FontStyle.Bold,GraphicsUnit.Pixel);
             using var main = new Font("Microsoft YaHei UI",30,FontStyle.Bold,GraphicsUnit.Pixel);
-            Fitted(Roster.Names[f.CasterId],caption,Gold,mid-names+4,y+12,names*2-8,27);
+            Fitted(heading,caption,Gold,mid-names+4,y+12,names*2-8,27);
             Fitted(f.CardName,main,White,x+82,y+34,w-164,44);
         }
 

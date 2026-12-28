@@ -218,6 +218,7 @@ sealed partial class Colony
 
         using var image = new Bitmap(1152, 684);
         using var g = Graphics.FromImage(image);
+        var index = new List<object>();
         foreach (var card in SpellBook.All)
         {
             int id=card.Owner;
@@ -225,9 +226,12 @@ sealed partial class Colony
             var round = new PlayField(image.Width, image.Height, card, cast, 104, new PointF(115,490),
                 [new(102,175),new(259,512),new(532,393),new(890,563),new(1002,207)]);
             int peak = 0;
+            bool aimed=false, shared=false;
             while (!round.Done)
             {
                 round.Step();
+                if (!aimed) aimed=round.Bullets.Any(b=>b.TargetId>=0);
+                if (!shared) shared=round.Bullets.Any(b=>b.TargetId<0);
                 peak = Math.Max(peak,round.Bullets.Count);
                 if (round.Tick<PlayField.Release && round.Bullets.Count>0) throw new Exception("early shot "+card.Name);
                 if (round.Tick is 10 or 19 or 82 or 112 or 138 or 190)
@@ -239,7 +243,12 @@ sealed partial class Colony
                 }
             }
             check(peak>0 && round.Bullets.Count==0 && round.Marks.Count==0, $"telegraph, volleys and clear {card.Name} peak={peak}");
+            if (samples) index.Add(new {
+                Id=card.Figure.ToString(), card.Name, card.Owner, card.Tier, card.Hint,
+                Post=card.Post.ToString(), Targeting=aimed ? (shared ? "混合狙击" : "全狙击") : "无狙击"
+            });
         }
+        if (samples) File.WriteAllText("spell-index.json",System.Text.Json.JsonSerializer.Serialize(index));
         check(PlayField.ClosestSquared(new(-40,-1),new(35,-1))<=1.01f,"swept collision between two beats");
     }
 }
