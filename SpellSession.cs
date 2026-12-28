@@ -4,6 +4,7 @@ sealed partial class Colony
     // is casting. Only an explicit start command may turn the mode on.
     bool playEnabled;
     int spellCount, previousCaster = -1;
+    readonly Dictionary<int,SpellCard> lastCard = [];
     double nextSpell, spellLast, beatRemainder;
     readonly Random spellRandom = new();
     SpellStage? spell;
@@ -16,19 +17,24 @@ sealed partial class Colony
         string state = !playEnabled ? "玩闹已关闭" : !timer.Enabled ? "玩闹已暂停" : $"玩闹已开启 · 已发动 {spellCount} 次";
         if (spell == null) return $"{state}\n{lastRound ?? "还没有发动过符卡"}\n{SpellUsage}";
         var f = spell.Field;
-        return $"{state} · {Roster.Names[f.CasterId]}「{PlayField.Title(f.CasterId)}」 · 本次还剩 {(f.Duration-f.Tick)/10.0:0.0} 秒\n" + Score(f);
+        return $"{state} · {Roster.Names[f.CasterId]} {f.CardName} · 本次还剩 {(f.Duration-f.Tick)/10.0:0.0} 秒\n" + Score(f);
     }
     static string Score(PlayField f) => string.Join("\n", f.Runners.Select(r =>
         $"{Roster.Names[r.Id]}　擦弹 {r.Grazes} · 中弹 {r.Hits}"));
 
     string SpellCommand(string[] tokens)
     {
+        if (tokens.Length is 2 or 3 && tokens[1] is "list" or "名单")
+        {
+            int id = tokens.Length==3 ? Roster.Find(tokens[2]) : -1;
+            if (tokens.Length==3 && id<0) return "没找到这位来客，请输入 cast 查看名单";
+            if (id>=0 && !SpellBook.CanCast(id)) return Roster.Names[id]+" 暂无符卡，可以参与躲避";
+            return string.Join("\n", SpellBook.All.Where(card=>id<0 || id==card.Owner)
+                .Select(c=>$"{Roster.Names[c.Owner]}　{c.Name}　{c.Hint}"));
+        }
         if (tokens.Length != 2) return SpellUsage;
         switch (tokens[1])
         {
-            case "list": case "名单":
-                return string.Join("\n", Roster.Ids.Select(id =>
-                    $"{Roster.Names[id]}「{PlayField.Title(id)}」　{PlayField.Hint(id)}"));
             case "status": case "状态": return SpellStatus();
             case "stop": case "off": case "结束": case "关闭":
                 DisablePlay();
@@ -40,10 +46,11 @@ sealed partial class Colony
                     return "请至少留出 640 × 420 像素的工作区";
                 playEnabled = true;
                 previousCaster = -1;
+                lastCard.Clear();
                 spellCount = 0;
                 nextSpell = now + 2 + 5 * spellRandom.NextDouble();
                 tray.Text = Program.Edition + " · 玩闹中 · 单击来客簿 · Ctrl + Alt + P 关闭";
-                return "玩闹已开启 · 同屏至少两人时随机出招 · Ctrl + Alt + P 关闭";
+                return "玩闹已开启 · 同屏至少两人且有人带符卡时随机出招 · Ctrl + Alt + P 关闭";
             default: return SpellUsage;
         }
     }
@@ -67,8 +74,10 @@ sealed partial class Colony
                 g.All(p=>p.Free && p.F.State is not (Pose.Arrive or Pose.Toss or Pose.Fall)))
             .ToArray();
         if (groups.Length == 0) return;
-        var choices = groups.SelectMany(g=>g).Where(p=>p.Id != previousCaster).ToArray();
-        var caster = choices[spellRandom.Next(choices.Length)];
+        var choices = groups.SelectMany(g=>g).Where(p=>SpellBook.CanCast(p.Id)).ToList();
+        if (choices.Count == 0) return;
+        if (choices.Count > 1) choices.RemoveAll(p=>p.Id==previousCaster);
+        var caster = choices[spellRandom.Next(choices.Count)];
         var group = groups.Single(g=>g.Contains(caster));
         BeginSpell(group.Key, caster, group.ToArray());
         previousCaster = caster.Id;
@@ -82,7 +91,11 @@ sealed partial class Colony
         var homes = group.ToDictionary(p=>p.Id,
             p=>new PointF(p.Left + p.Width/2 - area.Left, p.Top + p.Height/2 - area.Top));
         var runners = group.Where(p=>p!=caster).Select(p=>p.Id).ToArray();
-        var field = new PlayField(area.Width, area.Height, caster.Id, runners, spellRandom.Next(),
+        var deck = SpellBook.For(caster.Id);
+        var card = deck.Length>1 && lastCard.TryGetValue(caster.Id, out var prev)
+            ? deck.First(c=>c!=prev) : deck[spellRandom.Next(deck.Length)];
+        lastCard[caster.Id] = card;
+        var field = new PlayField(area.Width, area.Height, card, runners, spellRandom.Next(),
             homes[caster.Id], runners.Select(id=>homes[id]).ToArray());
         // Keep the scenery and other screens in place. Capture each light
         // before hiding its owner because the owner hides its light as well.
@@ -124,7 +137,7 @@ sealed partial class Colony
     {
         if (spell == null) return;
         var field = spell.Field;
-        lastRound = $"上局 · {Roster.Names[field.CasterId]}「{PlayField.Title(field.CasterId)}」 · {(field.Done ? "完场" : "提前收场")}\n" + Score(field);
+        lastRound = $"上局 · {Roster.Names[field.CasterId]} {field.CardName} · {(field.Done ? "完场" : "提前收场")}\n" + Score(field);
         spell.Dispose();
         spell = null;
         foreach (var f in pausedWindows)
@@ -165,13 +178,20 @@ internal sealed class SpellStage : Glass
         PlayArt.Draw(g, field, size.Width, size.Height);
         int t = field.Tick, after = t - (field.Duration - 15);
         int who = field.CasterId;
+        if (field.Card.Figure==Figure.Copies && !field.Entering && after<0)
+            for(int i=1;i<=3;i++)
+            {
+                var clone=field.Mirror(i);
+                PaintActor(g,who,new(clone.X,clone.Y),Pose.Cruise,t+i*2,i==2);
+            }
         Pose cast = who switch
         {
             4 or 8 => Pose.Skill,
             10 => Pose.Trick,
             _ => Pose.Special
         };
-        Actor(who, field.Caster, after >= 0 ? Pose.Wave : cast, after >= 0 ? after : t, field.Caster.X > size.Width / 2);
+        Pose lead = field.Entering ? Pose.Cruise : t<PlayField.Release ? Pose.Flourish : after>=0 ? Pose.Wave : cast;
+        Actor(who, field.Caster, lead, after >= 0 ? after : t, field.Leftward);
         foreach (var r in field.Runners)
         {
             var v = r.Velocity;
@@ -184,12 +204,13 @@ internal sealed class SpellStage : Glass
                 : (Pose.Hover, t + r.Id % 17);
             Actor(r.Id, r.Center, pose, age, r.FaceLeft);
         }
+        PlayArt.Announce(g, field, size.Width, size.Height);
 
         // Move only guests who need clearance, then step everyone back to
         // their exact original locations after hit detection has stopped.
         void Actor(int id, PointF center, Pose pose, int age, bool left)
         {
-            if (homes != null && (t < 7 || after >= 0))
+            if (homes != null && ((id!=who && t < 7) || after >= 0))
             {
                 var home = homes[id];
                 float dx = home.X - center.X, dy = home.Y - center.Y;

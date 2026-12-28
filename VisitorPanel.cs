@@ -95,7 +95,7 @@ internal sealed class VisitorPanel : Form
 
     readonly Func<string,string> run;
     internal readonly record struct State(int Limit, bool Lively, Pose? Weather, bool Visible,
-        int? Caster, int[] Present, string? LastRound, bool Enabled, int Rounds);
+        int? Caster, int[] Present, string? LastRound, bool Enabled, int Rounds, string? Card);
     readonly Func<State> read;
     readonly Dictionary<string, Tile> settings = [];
     readonly Tile hideGuests, showGuests;
@@ -309,7 +309,7 @@ internal sealed class VisitorPanel : Form
 
     // Optional search aliases, in Roster order. Exact nicknames use the same
     // resolver as the console, and Chinese names and English keys always work.
-    static readonly string[] pinyin = """
+    internal static readonly string[] pinyin = """
         bolilingmeng wuyumolisha lumiya dayaojing qilunuo hongmeiling xiaoemo paqiuli shiliuyexiaoye leimiliya fulanduolu
         leidi cheng ailisi lilibai lunasa meilulan lilika hunpoyaomeng xixingsiyouyouzi bayunlan bayunzi
         yichuicuixiang ligelu misidiya shangbaizehuiyin yinfandi lingxian bayiyonglin penglaishanhuiye tengyuanmeihong
@@ -543,7 +543,7 @@ internal sealed class VisitorPanel : Form
         totals.TextAlign = ContentAlignment.MiddleRight;
         porch = Put(p, new Porch(), 18, 54, 644, 155);
         nowPlaying = Note(p, "", 18, 217, 644, 42, 18, Red, true);
-        Note(p, "同屏有两位或更多来客时，谁都可能突然亮出符卡，其他人会就地躲避。", 18, 261, 644, 30, 15);
+        Note(p, "有符卡的来客会飞到中央或中上方，宣告招式后，其他人开始躲避。", 18, 261, 644, 30, 15);
         Note(p, "收招后大家照常活动，随时还会再玩。新来客也会从桌面中央出现。", 18, 292, 644, 30, 15);
         Note(p, "Ctrl + Alt + P　开启后随时关闭", 18, 358, 298, 46, 14, Muted);
         scores = ButtonAt(p, "上局战报", 343, 358, 123, 46, () =>
@@ -572,8 +572,10 @@ internal sealed class VisitorPanel : Form
         totals.Text = $"在场 {present.Length} 人" + (s.Enabled ? $"　·　已发动 {s.Rounds} 次" : "");
         nowPlaying.Text = !s.Visible ? "角色已隐藏，点击「恢复显示」继续" :
             !s.Enabled ? "开启后，来客会自己决定何时出招" :
-            s.Caster is int id ? $"{Roster.Names[id]}「{PlayField.Title(id)}」" :
-            present.Length < 2 ? "等同屏凑齐两位来客，就能一起玩了" : "这会儿风平浪静，下一张符卡会是谁的？";
+            s.Caster is int id ? $"{Roster.Names[id]}　{s.Card}" :
+            present.Length < 2 ? "等同屏凑齐两位来客，就能一起玩了" :
+            !present.Any(SpellBook.CanCast) ? "这几位擅长躲弹，等一位带符卡的来客加入吧" :
+            "这会儿风平浪静，下一张符卡会是谁的？";
     }
     void MarkGuests(State state)
     {

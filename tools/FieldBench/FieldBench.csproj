@@ -8,5 +8,6 @@
   <ItemGroup>
     <Compile Include="../../PlayField.cs" Link="PlayField.cs" />
     <Compile Include="../../SpellBook.cs" Link="SpellBook.cs" />
+    <Compile Include="../../SpellPatterns.cs" Link="SpellPatterns.cs" />
   </ItemGroup>
 </Project>

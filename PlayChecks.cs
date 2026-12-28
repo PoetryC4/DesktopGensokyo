@@ -44,11 +44,12 @@ sealed partial class Colony
             if (!ready()) throw new Exception(Execute("status"));
         }
         DisableVillage();
-        check(PlayField.Casters.Distinct().Count()==8 && SpellBook.Count==Roster.Count &&
-            Execute("play list").Split('\n').Length==Roster.Count && Roster.Ids.Select(SpellBook.Accent).Distinct().Count()==90 &&
-            Roster.Ids.Select(PlayField.Title).Distinct().Count()==90 && Roster.Ids.All(id=>
-                PlayField.Casters.Contains(SpellBook.Pattern(id)) && PlayField.Hint(id).Length>0),
-            "all 90 guests have cards and valid patterns");
+        console.CheckCompletions(check,samples);
+        check(Execute("play list").Split('\n').Length==SpellBook.All.Length &&
+            SpellBook.All.All(c=>c.Owner>=0 && c.Owner<Roster.Count && c.Name.Contains('「') && c.Palette.Length>=4)
+            && Roster.Ids.All(id=>SpellBook.For(id).Length<=2)
+            && Execute("play list 紫").Contains("波与粒的境界")
+            && Execute("play list 大妖精").Contains("暂无符卡"), "0-2 researched spells per guest, list filter");
         var area = new Rectangle(0,0,1920,1040);
         int Edges(bool normal)
         {
@@ -126,18 +127,21 @@ sealed partial class Colony
         var entry = pets.Select(p=>(p.Id,p.Location,p.Remaining,p.F.State)).ToArray();
         double start = now;
         var lead = pets.Single(p=>p.Id==first.CasterId);
-        check(!PlayField.Casters.Contains(first.CasterId) && first.Runners.Count==5 && pets.All(p=>!p.Visible)
-            && first.Runners.Select(r=>r.Id).Append(first.CasterId).Order().SequenceEqual(invitedCast.Order()), "actual visitors, no original eight required");
+        check(SpellBook.CanCast(first.CasterId) && first.Runners.Count==5 && pets.All(p=>!p.Visible)
+            && first.Runners.Select(r=>r.Id).Append(first.CasterId).Order().SequenceEqual(invitedCast.Order()), "guests without a card dodge, only owners cast");
         check(Math.Abs(first.Caster.X+stage.Left-lead.Left-36)<2 &&
             Math.Abs(first.Caster.Y+stage.Top-lead.Top-44)<2, "uses current desktop position");
         stage.Update();
         var center = stage.PointToScreen(Point.Round(first.Caster));
         check(stage.Bounds == stage.Area && WindowFromPoint(center) != stage.Handle, "active work area and mouse passthrough");
         Execute("play start"); Execute("play start 495");
-        Run(82);
+        Run(12);
+        check(first.Caster.X==stage.Width/2f && first.Caster.Y>=158 && first.Bullets.Count==0,
+            "caster arrives at centre before declaration");
+        Run(70);
         OpenVisitors();
         Snapshot("playing");
-        check(Button("关闭玩闹").Enabled && Execute("play status").Contains(PlayField.Title(first.CasterId)), "panel shows current caster");
+        check(Button("关闭玩闹").Enabled && Execute("play status").Contains(first.CardName), "panel shows current spell");
         panel.Hide();
         Run(117);
         check(spell==stage && first.Tick==199 && now==start && spellCount==1, "no second cast within a volley");
@@ -166,6 +170,22 @@ sealed partial class Colony
         check(!playEnabled && spell==null && Button("上局战报").Enabled, "stop control and score");
         panel.Hide();
 
+        Group([3,6],true);
+        Until(()=>pets.Count==2 && pets.All(p=>p.Id is 3 or 6 && p.Idle));
+        Execute("play start");
+        Run(115);
+        check(playEnabled && spellCount==0 && spell==null && pets.Count==2,
+            "two non-casters continue their day without a substitute");
+        Group([3,21],true);
+        Until(()=>spell!=null);
+        var cardOne=spell!.Field.Card;
+        Run(200);
+        Until(()=>spell!=null,560);
+        check(spellCount==2 && cardOne.Owner==21 && spell!.Field.CasterId==21 &&
+            spell.Field.Card!=cardOne && spell.Field.Runners.Single().Id==3,
+            "the only eligible caster alternates cards after joining a waiting group");
+        Execute("play stop");
+
         Execute("limit 6"); Execute("fair demo shrine");
         Until(()=>day is FeastDay {Phase:2,Beat:>=10});
         var banquet = day!;
@@ -182,25 +202,27 @@ sealed partial class Colony
 
         using var image = new Bitmap(1152, 684);
         using var g = Graphics.FromImage(image);
-        foreach (var id in Roster.Ids)
+        foreach (var card in SpellBook.All)
         {
+            int id=card.Owner;
             int[] cast = new[]{0,1,10,8,19,88}.Where(k=>k!=id).Take(5).ToArray();
-            var round = new PlayField(image.Width, image.Height, id, cast, 104, new PointF(405,185),
+            var round = new PlayField(image.Width, image.Height, card, cast, 104, new PointF(115,490),
                 [new(102,175),new(259,512),new(532,393),new(890,563),new(1002,207)]);
             int peak = 0;
             while (!round.Done)
             {
                 round.Step();
                 peak = Math.Max(peak,round.Bullets.Count);
-                if (round.Tick is 10 or 82 or 112 or 190)
+                if (round.Tick<PlayField.Release && round.Bullets.Count>0) throw new Exception("early shot "+card.Name);
+                if (round.Tick is 10 or 19 or 82 or 112 or 138 or 190)
                 {
                     g.Clear(Color.FromArgb(40,48,71));
                     SpellStage.DrawRound(g,round,image.Size);
-                    if (samples && round.Tick==82 && (PlayField.Casters.Contains(id) || id==2))
-                        image.Save("spell-"+Roster.Keys[id]+".png",ImageFormat.Png);
+                    if (samples && round.Tick is 19 or 82 or 112 or 138)
+                        image.Save($"spell-{card.Figure}-{round.Tick}.png",ImageFormat.Png);
                 }
             }
-            check(peak>0 && round.Bullets.Count==0 && round.Marks.Count==0, "telegraph, volleys and clear "+Roster.Keys[id]);
+            check(peak>0 && round.Bullets.Count==0 && round.Marks.Count==0, $"telegraph, volleys and clear {card.Name} peak={peak}");
         }
         check(PlayField.ClosestSquared(new(-40,-1),new(35,-1))<=1.01f,"swept collision between two beats");
     }

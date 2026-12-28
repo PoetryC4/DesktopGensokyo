@@ -2,94 +2,281 @@ using System.Collections.Concurrent;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 
-/// <summary>Opaque pixel effects only. The stage owns the transparent key and paints the actors afterwards.</summary>
+/// <summary>Opaque pixel art on a colour-keyed window. Announce is painted above the actors.</summary>
 internal static class PlayArt
 {
     static Color Rgb(int rgb) => Color.FromArgb(unchecked((int)0xff000000) | rgb);
-    static readonly Color Ink = Rgb(0x292339), Paper = Rgb(0xfff2d6), Gold = Rgb(0xffcf74),
-        Scarlet = Rgb(0xb3393c), Mint = Rgb(0x8bf8db), White = Rgb(0xfffef8);
+    static readonly Color Ink = Rgb(0x241e36), Paper = Rgb(0xfff2d6), Gold = Rgb(0xffcf74),
+        Scarlet = Rgb(0xb3393c), Mint = Rgb(0x8bf8db), White = Rgb(0xfffef8), Plum = Rgb(0x443457);
 
-    sealed record Seal(int Sides, int Step, int Motif, int[] Colors)
+    // Each crest uses the same palette as the actual card, including its warnings.
+    readonly record struct Seal(int Sides, int Step, Shot Motif, int[] Colors)
     {
-        public Color Tone(int i) => Rgb(Colors[i & 3]);
+        public Color Tone(int i) => Rgb(Colors[i % Colors.Length]);
+        public static Seal For(PlayField field)
+        {
+            int[] c = field.Palette;
+            return field.Card.Figure switch
+            {
+                Figure.Barrier or Figure.Dolls => new(8,2,Shot.Talisman,c),
+                Figure.Stardust or Figure.Flag => new(5,2,Shot.Star,c),
+                Figure.Galaxy => new(10,3,Shot.Star,c),
+                Figure.Darkness => new(6,2,Shot.Small,c),
+                Figure.Freeze or Figure.Winter => new(6,2,Shot.Crystal,c),
+                Figure.Rainbow => new(7,3,Shot.Scale,c),
+                Figure.Agni or Figure.Phoenix => new(8,3,Shot.Flame,c),
+                Figure.World or Figure.Luna => new(12,1,Shot.Knife,c),
+                Figure.Scarlet or Figure.Ripples => new(8,3,Shot.Small,c),
+                Figure.Copies => new(4,1,Shot.Crystal,c),
+                Figure.Sword or Figure.Needle => new(6,1,Shot.Needle,c),
+                Figure.Resurrection => new(5,2,Shot.Butterfly,c),
+                Figure.Fox => new(9,4,Shot.Flame,c),
+                Figure.Wave or Figure.Memory => new(12,5,Shot.Rice,c),
+                Figure.BlackButterfly => new(8,2,Shot.Butterfly,c),
+                Figure.Vision => new(6,2,Shot.Rice,c),
+                Figure.Jar or Figure.Jewel => new(10,4,Shot.Small,c),
+                Figure.Leaves => new(5,2,Shot.Petal,c),
+                Figure.Sea or Figure.Umbrella => new(8,2,Shot.Scale,c),
+                Figure.Virtue => new(9,3,Shot.Talisman,c),
+                Figure.Hoop => new(3,1,Shot.Bubble,c),
+                Figure.Steps => new(6,2,Shot.Medium,c),
+                Figure.Id => new(7,2,Shot.Heart,c),
+                Figure.Recitation => new(7,2,Shot.Medium,c),
+                Figure.Constitution => new(17,1,Shot.Needle,c),
+                Figure.Dream => new(8,3,Shot.Petal,c),
+                Figure.Hell => new(9,2,Shot.Small,c),
+                Figure.Apollo => new(6,2,Shot.Bubble,c),
+                _ => new(8,3,Shot.Small,c)
+            };
+        }
     }
 
-    // Number of points, chord interval, orbiting motif, four tints shared by the spell and its warnings.
-    static readonly Dictionary<int, Seal> Seals = new()
+    // Original pixel masters. The arrow-type shots travel to the right.
+    // x shadow, o pigment, t half-light, + white, * gold. The one-pixel silhouette
+    // is added after rotation so even a narrow diagonal needle stays readable.
+    static readonly Dictionary<Shot, string[]> Masks = new()
     {
-        [0]  = new(8, 2, 2, [0xf53a50, 0x6299ff, 0xf79d30, 0xffc8ba]),
-        [1]  = new(5, 2, 3, [0xffbf2c, 0xaa72ff, 0xf6649d, 0x84efff]),
-        [4]  = new(6, 2, 4, [0x31cbff, 0x5478fb, 0x47e5cc, 0xc2faff]),
-        [8]  = new(12, 1, 5,[0x83c9ea, 0x7164d6, 0xe94764, 0xe7e8ff]),
-        [10] = new(8, 3, 1, [0xff3572, 0x9567ff, 0x38d6d0, 0xffcd58]),
-        [18] = new(4, 1, 7, [0x21c197, 0x60bdee, 0xb5ea60, 0xadffe3]),
-        [19] = new(5, 1, 6, [0xf781bb, 0xb172ec, 0x65c8ff, 0xffdeb9]),
-        [88] = new(9, 2, 0, [0xfe4642, 0xff9438, 0xfa51b4, 0xffeb89])
+        [Shot.Rice] = [
+            "....ooooo....",
+            "..ootttttoo..",
+            ".ot++++++tto.",
+            "ot+++++++++to",
+            ".ot++++++tto.",
+            "..xoottttoo..",
+            "....xxooo...."
+        ],
+        [Shot.Scale] = [
+            "ooo..........",
+            "xotoo........",
+            ".xtttoo......",
+            "..xt++too....",
+            "..ot++++too..",
+            "...ot+++++too",
+            "...ot++++++tt",
+            "...ot+++++too",
+            "..ot++++too..",
+            "..xt++too....",
+            ".xtttoo......",
+            "xotoo........",
+            "ooo.........."
+        ],
+        [Shot.Talisman] = [
+            "ooooooooooooooo",
+            "ottttttttttttto",
+            "o+ooo+o+ooo+++o",
+            "o+oto+o++o++o+o",
+            "o+ooo+o+ooooo+o",
+            "o+++++o++o++o+o",
+            "o+o+o+o++ooo++o",
+            "ottttttttttttto",
+            "xxxxxxxxxxxxxxx"
+        ],
+        [Shot.Knife] = [
+            "......oo...............",
+            "......toooo............",
+            "oooooo*ttttoooooooo....",
+            "ottttt*++++++++++++ttoo",
+            "xxxxxx*ttttttttttoooo..",
+            "......xoooooooo........",
+            "......xx..............."
+        ],
+        [Shot.Star] = [
+            ".......o.......",
+            "......oto......",
+            "......oto......",
+            ".....ot+to.....",
+            ".....ot+to.....",
+            "ooooot+++tooooo",
+            ".ottt+++++ttto.",
+            "..ot+++++++to..",
+            "...ot+++++to...",
+            "....t+++++t....",
+            "...ot++t++to...",
+            "...otttottto...",
+            "...otox.xoto...",
+            "..oox.....xoo..",
+            "..x.........x.."
+        ],
+        [Shot.Butterfly] = [
+            ".............ooooo.",
+            "...........oot++to.",
+            "..........ot+ottox.",
+            ".........ot+ttoox..",
+            "..oooo..ot++toox...",
+            ".ottttoot+tttox....",
+            ".ot+ot+totttto.....",
+            ".xotttttt+otx..o...",
+            "..xxoott++oo..o....",
+            ".....xxot+++oo.....",
+            "..xxoott++oo..o....",
+            ".xotttttt+otx..o...",
+            ".ot+ot+totttto.....",
+            ".ottttoot+tttox....",
+            "..oooo..ot++toox...",
+            ".........ot+ttoox..",
+            "..........ot+ottox.",
+            "...........oot++to.",
+            ".............ooooo."
+        ],
+        [Shot.Crystal] = [
+            "......o......",
+            "....ootoo....",
+            ".o.o.oto.o.o.",
+            ".too.oto.oot.",
+            "..otoo+ooto..",
+            ".ooott+ttooo.",
+            "ottt+++++ttto",
+            ".ooott+ttooo.",
+            "..otoo+ooto..",
+            ".too.oto.oot.",
+            ".o.o.oto.o.o.",
+            "....ootoo....",
+            "......o......"
+        ],
+        [Shot.Heart] = [
+            "...ooo...ooo...",
+            "..ottoo.ottoo..",
+            ".ot++ttottttto.",
+            "ot++++tt++++tto",
+            "ot+++++++++++to",
+            "ot+++++++++++to",
+            "ot+++++++++++to",
+            ".ot+++++++++to.",
+            "..ot+++++++to..",
+            "...ot+++++to...",
+            "....ot+++to....",
+            ".....ot+to.....",
+            "......oto......",
+            ".......o.......",
+            "..............."
+        ],
+        [Shot.Petal] = [
+            "...oo...oo...",
+            "..ottoootto..",
+            ".ot++tt++tto.",
+            ".ot++++++tto.",
+            "..ot++++tto..",
+            "..ot++++tto..",
+            "...ot++tto...",
+            "....ottox....",
+            ".....oxo....."
+        ],
+        [Shot.Flame] = [
+            ".........o.......",
+            "......ooootoo....",
+            ".....ottttttoo...",
+            ".oo.ott++++tto...",
+            "..oot++tt+++too..",
+            "....ot+ttt+++to..",
+            "ooottt++t+++++to.",
+            ".xoottt+++++++to.",
+            "...xottt+++++tto.",
+            ".....xootttttoo..",
+            "...oo.oxoooox....",
+            "......xxoo.......",
+            "........x........"
+        ],
+        [Shot.Needle] = [
+            "o....................",
+            "otoooooooooooo.......",
+            "ottttt++++++++++++tto",
+            "xooooooooooooo.......",
+            "x...................."
+        ]
     };
 
-    // Reuse the eight motifs, with each guest's own ink and a lighter
-    // secondary tint. Build these once rather than allocating per beat.
-    static readonly Seal[] GuestSeals = Roster.Ids.Select(id =>
-    {
-        var seal = Seals[SpellBook.Pattern(id)];
-        if (Seals.ContainsKey(id)) return seal;
-        int ink = SpellBook.Accent(id);
-        int light = ((ink & 0xfefefe) >> 1) + 0x7f7f7f;
-        return seal with { Colors = [ink, seal.Colors[1], light, seal.Colors[3]] };
-    }).ToArray();
-
-    // Hand-pixelled masters facing right. Ink, shade, colour and light are separate runs
-    // so one stamp can serve all four tints, with no interpolated or translucent pixels.
-    static readonly string[][] Masters =
-    [
-        [ "...###...", ".##ooo##.", ".#o++oo#.", "#o+++oox#", "#oo++oox#",
-          "#oooooxx#", ".#ooxxx#.", ".##xxx##.", "...###..." ],
-        [ "....###....", "..##o+o##..", ".#oo++++o#.", "#xxooooooo#",
-          ".#xxxxooo#.", "..##xxx##..", "....###...." ],
-        [ "###########", "#xxoooooox#", "#o++o+++oo#", "#o+ooo+o+o#",
-          "#o++o+++oo#", "#xxoooooox#", "###########" ],
-        [ ".....#.....", "....#o#....", "....#+#....", "####o+o####", "#oo+++++oo#",
-          ".#xo+++oo#.", "..#oo+ox#..", "..#ooxoo#..", ".#oo###oo#.", ".#x#...#x#.", ".##.....##." ],
-        [ ".....#.....", "..#.#o#.#..", ".#o##o##o#.", "..#o#+#o#..", ".###o+o###.",
-          "#oo+++++oo#", ".###o+o###.", "..#o#+#o#..", ".#o##o##o#.", "..#.#o#.#..", ".....#....." ],
-        [ "....###........", "....#o######...", "#####o#+++++##.", "#oxo#x#ooooooo#",
-          "#####x#xxxx###.", "....#o#####....", "....###........" ],
-        [ ".##......", "#oo###...", "#o+++o#..", "#o++++o#.", ".#o+++oo#",
-          "#o++oox#.", "#ooxxx#..", ".####....", "........." ],
-        [ ".##..........", "..#o#........", "...#oo#......", "....#o+#.....", "....#xo+#....",
-          ".....#oo+#...", ".....#o++#...", ".....#oo+#...", "....#xo+#....", "....#o+#.....",
-          "...#oo#......", "..#o#........", ".##.........." ]
-    ];
-    readonly record struct Stamp(int Style, int Radius, int Turn);
-    // At most eight shapes × six radii × sixteen headings. No cached GDI objects.
+    const int Turns = 32;
+    readonly record struct Stamp(Shot Shape, int Radius, int Turn);
     static readonly ConcurrentDictionary<Stamp, Rectangle[][]> Stamps = new();
+
+    static int NormalRadius(Shot s) => s switch
+    {
+        Shot.Pellet => 3, Shot.Rice or Shot.Needle => 4,
+        Shot.Crystal or Shot.Flame => 6,
+        Shot.Star or Shot.Butterfly or Shot.Heart => 7,
+        Shot.Medium => 9, Shot.Bubble => 12, Shot.Large => 15, _ => 5
+    };
+
+    static int Ball(Shot s, int x, int y, int r)
+    {
+        float d = MathF.Sqrt(x*x+y*y);
+        if (s == Shot.Bubble)
+        {
+            // A shell of light. Light passes between the core and the rim.
+            if (d > r + 2.2f) return -1;
+            if (d > r + 1) return (x+y)%2==0 ? 1 : -1;
+            if (d > r - .6f) return 2;
+            if (d > r - 1.7f) return 4;
+            if (d > r - 3.1f) return x+y<0 ? 3 : 2;
+            if (d > r*.55f) return -1;
+            if (d > r*.45f) return 2;
+            if (d > r*.34f) return 3;
+            return 4;
+        }
+        if (d > r-.15f) return -1;
+        if (s==Shot.Pellet) return d <= 1.35f ? 4 : 2;
+        if (s==Shot.Small) return d < r*.44f ? 4 : d < r*.61f ? 3 : x+y > r ? 1 : 2;
+        if (d > r - 1.1f) return x+y > 0 ? 1 : 2;
+        float u=x+.37f*r, v=y+.49f*r;
+        if (u*u+v*v <= r*r*.025f) return 4;
+        if (d > r*.62f) return x+y < -r && d > r*.79f ? 3 : 2;
+        float core = MathF.Sqrt(x*x+(y+.06f*r)*(y+.06f*r))/r;
+        return core<.45f ? 4 : core<.58f ? 3 : 2;
+    }
 
     static Rectangle[][] Bake(Stamp key)
     {
-        var art = Masters[key.Style];
-        float angle = key.Turn * MathF.Tau / 16, scale = 9f / (key.Radius * 2 + 1);
+        float angle = key.Turn * MathF.Tau / Turns;
+        float scale = NormalRadius(key.Shape) / (float)key.Radius;
         float c = MathF.Cos(angle) * scale, s = MathF.Sin(angle) * scale;
-        int halfW = art[0].Length / 2, halfH = art.Length / 2;
-        int bound = 2 * key.Radius + 2;
-        List<Rectangle>[] rows = [[], [], [], []];
-        for (int y = -bound; y <= bound; y++)
+        Masks.TryGetValue(key.Shape, out var mask);
+        int bound = mask==null ? key.Radius+4 :
+            (int)Math.Ceiling(double.Hypot(mask[0].Length,mask.Length)*.5/scale)+2;
+        int Pixel(int x,int y)
         {
-            int start = -bound, last = -1;
-            for (int x = -bound; x <= bound + 1; x++)
+            if (mask==null) return Ball(key.Shape,x,y,key.Radius);
+            int u = mask[0].Length / 2 + (int)MathF.Round(x * c + y * s);
+            int v = mask.Length / 2 + (int)MathF.Round(y * c - x * s);
+            return (uint)v < mask.Length && (uint)u < mask[v].Length ? "#xot+*".IndexOf(mask[v][u]) : -1;
+        }
+        List<Rectangle>[] rows = [[], [], [], [], [], []];
+        for (int y=-bound; y<=bound; y++)
+        {
+            int start=-bound,last=-1;
+            for (int x=-bound; x<=bound+1; x++)
             {
-                int u = halfW + (int)MathF.Round(x * c + y * s);
-                int v = halfH + (int)MathF.Round(y * c - x * s);
-                int layer = (uint)u < art[0].Length && (uint)v < art.Length ? "#xo+".IndexOf(art[v][u]) : -1;
-                if (layer == last) continue;
-                if (last >= 0) rows[last].Add(new(start, y, x - start, 1));
-                last = layer;
-                start = x;
+                int layer=Pixel(x,y);
+                if (layer<0 && (Pixel(x-1,y)>0 || Pixel(x+1,y)>0 || Pixel(x,y-1)>0 || Pixel(x,y+1)>0))
+                    layer=0;
+                if (layer==last) continue;
+                if (last>=0) rows[last].Add(new(start,y,x-start,1));
+                last=layer; start=x;
             }
         }
-        return rows.Select(row => row.ToArray()).ToArray();
+        return rows.Select(row=>row.ToArray()).ToArray();
     }
 
-    internal static void Draw(Graphics g, PlayField field, int width, int height)
+    public static void Draw(Graphics g, PlayField field, int width, int height)
     {
         var state = g.Save();
         try
@@ -98,12 +285,21 @@ internal static class PlayArt
             g.PixelOffsetMode = PixelOffsetMode.Default;
             g.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
             using var art = new Painter(g);
-            var seal = GuestSeals[field.CasterId];
+            var seal = Seal.For(field);
             int left = Math.Max(0, field.Duration - field.Tick);
             bool result = field.Done || left <= 15;
             if (!result)
             {
-                art.Circle(Point.Round(field.Caster), field.Tick, left, seal);
+                if (field.Card.Figure == Figure.Sun)
+                    art.Sun(Point.Round(field.Caster), field.Tick, left);
+                else
+                    art.Circle(Point.Round(field.Caster), field.Tick, left, seal);
+                if (field.Card.Figure==Figure.Dolls && !field.Entering && left>36)
+                    for (int i=0;i<8;i++)
+                    {
+                        var pos=field.Doll(i);
+                        art.Doll(new((int)pos.X,(int)pos.Y), seal.Tone(i%2));
+                    }
                 foreach (var mark in field.Marks)
                 {
                     // A warning at the release point would be hidden by the caster.
@@ -115,7 +311,22 @@ internal static class PlayArt
                 foreach (var runner in field.Runners)
                     art.Reaction(runner, field.Tick, width, height);
             }
-            art.Banner(field, width, left, result, seal.Tone(0));
+            if (field.Tick >= 28) art.Banner(field, width, left, result, Rgb(field.Accent));
+        }
+        finally { g.Restore(state); }
+    }
+
+    public static void Announce(Graphics g, PlayField field, int width, int height)
+    {
+        if (field.Tick is <12 or >=28) return;
+        var state=g.Save();
+        try
+        {
+            g.SmoothingMode=SmoothingMode.None;
+            g.PixelOffsetMode=PixelOffsetMode.Default;
+            g.TextRenderingHint=TextRenderingHint.SingleBitPerPixelGridFit;
+            using var art=new Painter(g);
+            art.Declare(field,width);
         }
         finally { g.Restore(state); }
     }
@@ -149,6 +360,21 @@ internal static class PlayArt
             g.DrawLine(pen, a, b);
         }
 
+        // Blue dress, white apron and a pair of red ribbons at each emitter.
+        public void Doll(Point p, Color color)
+        {
+            int x=p.X,y=p.Y;
+            Box(x-7,y-11,14,12,Ink);
+            Box(x-5,y-12,10,14,Ink);
+            Box(x-6,y-10,12,10,Rgb(0xffca60));
+            Box(x-4,y-7,8,6,Paper);
+            Box(x-3,y-6,2,3,Ink); Box(x+1,y-6,2,3,Ink);
+            Box(x-8,y-12,5,4,Rgb(0xff3851)); Box(x+3,y-12,5,4,Rgb(0xff3851));
+            Box(x-6,y,12,9,Ink); Box(x-9,y+5,18,6,Ink);
+            Box(x-5,y+1,10,7,color); Box(x-8,y+6,16,4,color);
+            Box(x-3,y+4,6,4,White); Box(x-7,y+8,14,2,Paper);
+        }
+
         void Spark(Point p, int r, Color color)
         {
             Box(p.X - 2, p.Y - 2, 5, 5, Ink);
@@ -160,50 +386,77 @@ internal static class PlayArt
         static Point Offset(Point p, float r, float a) =>
             new(p.X + (int)MathF.Round(MathF.Cos(a) * r), p.Y + (int)MathF.Round(MathF.Sin(a) * r));
 
-        void Print(Point p, int style, int radius, int turn, Color tone)
+        void Print(Point p, Shot style, int radius, int turn, Color tone)
         {
-            var layers = Stamps.GetOrAdd(new(style, Math.Clamp(radius, 4, 9), turn & 15), Bake);
-            g.TranslateTransform(p.X, p.Y);
-            for (int i = 0; i < layers.Length; i++)
+            int nominal = NormalRadius(style);
+            var key = new Stamp(style,Math.Clamp(radius, Math.Max(3,nominal-3), nominal+3),turn & (Turns-1));
+            var layers = Stamps.GetOrAdd(key, Bake);
+            g.TranslateTransform(p.X,p.Y);
+            for (int i=0; i<layers.Length; i++)
             {
-                if (layers[i].Length == 0) continue;
-                brush.Color = i switch
+                if (layers[i].Length==0) continue;
+                brush.Color=i switch
                 {
-                    0 => Ink, 1 => Color.FromArgb(tone.R * 2 / 3, tone.G / 2, tone.B * 2 / 3),
-                    2 => tone, _ => White
+                    0 => Ink,
+                    1 => Color.FromArgb(tone.R*2/3,tone.G/2,tone.B*2/3),
+                    2 => tone,
+                    3 => Color.FromArgb((tone.R+255)/2,(tone.G+255)/2,(tone.B+255)/2),
+                    4 => White, _ => Gold
                 };
-                g.FillRectangles(brush, layers[i]);
+                g.FillRectangles(brush,layers[i]);
             }
-            g.TranslateTransform(-p.X, -p.Y);
+            g.TranslateTransform(-p.X,-p.Y);
         }
 
         public void Bullet(PlayBullet b, int tick, int left, Color tone)
         {
             var p = Point.Round(b.Center);
-            int r = (int)MathF.Round(b.Radius);
-            if (left <= 20)
+            if (left<=20)
             {
-                int size = left - 15 + (b.ColorIndex & 1);
-                Spark(p, size, tone);
+                Spark(p,left-15+(b.ColorIndex&1),tone);
                 return;
             }
-            var v = b.Velocity;
-            var heading = v == PointF.Empty ? b.Heading : v; // Knives keep their aim during a time stop.
-            float angle = MathF.Atan2(heading.Y, heading.X);
+            var v = b.Velocity == PointF.Empty ? b.Heading : b.Velocity;
             int turn = b.Style switch
             {
-                0 or 4 => 0, 3 => tick / 4 + b.ColorIndex,
-                _ => (int)MathF.Round(angle * 16 / MathF.Tau)
+                Shot.Small or Shot.Large or Shot.Medium or Shot.Bubble or Shot.Pellet or Shot.Heart or Shot.Crystal => 0,
+                Shot.Star => tick/2+b.ColorIndex*3,
+                _ => (int)MathF.Round(MathF.Atan2(v.Y,v.X)*Turns/MathF.Tau)
             };
-            if (v.X * v.X + v.Y * v.Y >= 36)
+            Print(p,b.Style,(int)MathF.Round(b.Radius),turn,tone);
+        }
+
+        // A decorative corona behind the caster, below all live projectiles.
+        // Its stepped rim stays inside the same footprint as the regular crest.
+        public void Sun(Point p, int tick, int left)
+        {
+            int beat = tick / 2;
+            int radius = 48 - Math.Max(0, 12 - tick) * 2 - Math.Max(0, 21 - left) * 4;
+            Color fire = Rgb(0xff6721), hot = Rgb(0xffc327), light = Rgb(0xfff074);
+            for (int i=0; i<24; i++)
             {
-                var a = Offset(p, -r - 4, angle);
-                var z = Offset(p, -r - 8, angle);
-                Box(z.X, z.Y, 2, 2, tone);
-                Box(a.X - 1, a.Y - 1, 3, 3, tone);
-                Box(a.X, a.Y, 1, 1, White);
+                float a = (i + (beat % 96) * .25f) * MathF.Tau / 24;
+                int extent = radius + (i%3==0 ? 15 : 8) + (beat+i)%4;
+                var start = Offset(p,radius-4,a);
+                var tip = Offset(p,extent,a);
+                Line(start,tip,Ink,7);
+                Line(start,tip,fire,5);
+                Line(start,tip,light,2);
+                if (i%3==0) Spark(tip,4,Gold);
             }
-            Print(p, b.Style, r, turn, tone);
+            void Disc(int r, Color tone)
+            {
+                for (int y=-r; y<=r; y+=2)
+                {
+                    int half = (int)MathF.Sqrt(r*r-y*y);
+                    Box(p.X-half,p.Y+y,half*2+1,2,tone);
+                }
+            }
+            Disc(radius+4, Ink);
+            Disc(radius+2, fire);
+            Disc(radius, hot);
+            Disc(radius-4, light);
+            Disc(radius-8, White);
         }
 
         public void Circle(Point caster, int tick, int left, Seal seal)
@@ -227,10 +480,10 @@ internal static class PlayArt
                 var p = Offset(caster, radius + 5, a);
                 Line(p, Offset(caster, radius + 10, a), Ink, 3);
                 Line(p, Offset(caster, radius + 10, a), Paper);
-                if (seal.Motif == 5 && i % 3 != 0)
+                if (seal.Motif == Shot.Knife && i % 3 != 0)
                     Spark(Vertex(i), 3, seal.Tone(i));
                 else
-                    Print(Vertex(i), seal.Motif, 4, (int)MathF.Round((shift + i * span) * 16 / MathF.Tau), seal.Tone(i));
+                    Print(Vertex(i), seal.Motif, 4, (int)MathF.Round((shift + i * span) * Turns / MathF.Tau), seal.Tone(i));
             }
         }
 
@@ -292,6 +545,62 @@ internal static class PlayArt
             g.DrawString(text, face, brush, new RectangleF(x, y, w, h), center);
         }
 
+        void Fitted(string text, Font face, Color color, int x, int y, int w, int h)
+        {
+            float extent = g.MeasureString(text,face).Width;
+            if (extent <= w) { Text(text,face,color,x,y,w,h); return; }
+            using var smaller = new Font(face.FontFamily,face.Size*w/extent*.97f,face.Style,GraphicsUnit.Pixel);
+            Text(text,smaller,color,x,y,w,h);
+        }
+
+        public void Declare(PlayField f, int width)
+        {
+            // A folded navy streamer unfurls on two beats. Its tip slides
+            // back above the screen before the first pellets appear.
+            int w = Math.Min(width-32,Math.Clamp(width/2,556,718)) & ~1;
+            int x = (width-w)/2;
+            int y = f.Tick switch { 12=>-56,13=>-22,26=>-16,27=>-53,_=>8 };
+            int mid = width/2;
+            Color accent=Rgb(f.Accent);
+            for (int i=0;i<11;i++)
+            {
+                int inset = Math.Min(i,10-i)*4;
+                Box(x+inset,y+i*8,w-inset*2,8,Ink);
+                Box(x+inset+4,y+i*8,4,8,accent);
+                Box(x+w-inset-8,y+i*8,4,8,accent);
+            }
+            Box(x+12,y+3,w-24,2,Gold);
+            Box(x+12,y+83,w-24,2,Gold);
+            Box(x+24,y+8,w-48,72,Plum);
+            Box(x+28,y+11,w-56,66,Ink);
+            int badge = x+56;
+            Box(badge-22,y+22,44,44,Scarlet);
+
+            for (int i=0;i<4;i++)
+                Text("符卡宣言"[i].ToString(),title,Paper,badge-20+(i%2)*20,y+23+i/2*20,20,20);
+            int c = x+w-56;
+            var pivot = new Point(c,y+44);
+            for (int i=0; i<8; i++)
+            {
+                float a = MathF.Tau*i/8;
+                Line(Offset(pivot,22,a),Offset(pivot,22,a+MathF.PI*.75f),accent,2);
+            }
+            Spark(pivot,12,Gold);
+            int names = Math.Clamp(Roster.Names[f.CasterId].Length*9+18,68,140);
+            for (int side=-1;side<=1;side+=2)
+            {
+                int a = mid+side*names;
+                int b = mid+side*(w/2-101);
+                Line(new(a,y+27),new(b,y+27),Gold);
+                Spark(new(a,y+27),4,accent);
+                Spark(new(b,y+27),4,Gold);
+            }
+            using var caption = new Font("Microsoft YaHei UI",18,FontStyle.Bold,GraphicsUnit.Pixel);
+            using var main = new Font("Microsoft YaHei UI",30,FontStyle.Bold,GraphicsUnit.Pixel);
+            Fitted(Roster.Names[f.CasterId],caption,Gold,mid-names+4,y+12,names*2-8,27);
+            Fitted(f.CardName,main,White,x+82,y+34,w-164,44);
+        }
+
         public void Banner(PlayField field, int width, int left, bool result, Color tone)
         {
             int grazes = 0, hits = 0, clean = 0;
@@ -303,7 +612,7 @@ internal static class PlayArt
                 if (runner.Hits == 0) clean++;
                 if (best == null || runner.Grazes > best.Grazes) best = runner;
             }
-            int w = Math.Clamp(width - 12, 315, 392), x = (width - w) / 2;
+            int w = Math.Clamp(width - 12, 315, 436), x = (width - w) / 2;
             Box(x + 5, 4, w - 10, 56, Ink);
             Box(x, 9, w, 46, Ink);
             Box(x + 4, 8, w - 8, 25, Paper);
@@ -317,13 +626,13 @@ internal static class PlayArt
                 Box(u - 2, 50, 5, 7, Scarlet);
                 Spark(new(u, 20), 5, tone);
             }
-            string heading = $"{Roster.Names[field.CasterId].Split('·')[0]}「{PlayField.Title(field.CasterId)}」";
+            string heading = $"{Roster.Names[field.CasterId].Split('·')[0]}  {field.CardName}";
             if (result)
                 heading = best != null && best.Grazes > 0
                     ? $"擦弹最多   {Roster.Names[best.Id]} · {best.Grazes} 次"
                     : $"{Roster.Names[field.CasterId]}  收起了符卡";
             Text(result ? "报" : "符", title, White, x + 4, 8, 28, 25);
-            Text(heading, title, Ink, x + 32, 8, w - 109, 25);
+            Fitted(heading, title, Ink, x + 32, 8, w - 109, 25);
             Text($"{left / 10f:0.0} s", title, Ink, x + w - 77, 8, 73, 25);
             int split = w / 4;
             Text($"擦弹 {grazes}", small, Mint, x, 33, split, 21);

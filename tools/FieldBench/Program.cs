@@ -12,12 +12,12 @@ static void Check(bool ok, [CallerArgumentExpression(nameof(ok))] string? expres
 }
 
 Check(PlayField.ClosestSquared(new(-40, -1), new(35, -1)) <= 1.01f);
-int[] team = [ 2,3,5,6,7,9,11,12,13,14 ];
+int[] team = [ 3,6,12,14,15,16,17,22,23,24 ];
 int count = args.Length > 0 ? int.Parse(args[0]) : 12;
 int n = args.Length > 1 ? int.Parse(args[1]) : 5;
 // Warm up tiered JIT before the measured pass.
 for (int i = 0; i < 4; i++)
-    foreach (var caster in PlayField.Casters)
+    foreach (var caster in SpellBook.All)
     {
         var field = new PlayField(1366,768,caster,team[..n],9);
         while (!field.Done) field.Step();
@@ -28,7 +28,7 @@ foreach (var (w,h) in new[] { (1366,768), (1920,1040), (800,540), (3840,2112), (
     Console.WriteLine("id  flips peak   still hits graze  moved overlap   median/p95(us)    title");
     int allHits = 0, allStill = 0, allGrazes = 0;
     List<double> totalTimes = [];
-    foreach (var caster in PlayField.Casters)
+    foreach (var caster in SpellBook.All)
     {
         int peak = 0, hits = 0, grazes = 0, moved = 0, overlap = 0, flips = 0, still = 0;
         List<double> times = [];
@@ -49,12 +49,12 @@ foreach (var (w,h) in new[] { (1366,768), (1920,1040), (800,540), (3840,2112), (
                 replay?.Step();
                 peak = Math.Max(peak, f.Bullets.Count);
                 Check(f.Tick <= f.Duration);
-                if (f.Tick == 8) Check(f.Marks.Count > 0);
-                if (f.Tick == 14) Check(f.Bullets.Count > 0);
+                if (f.Tick == PlayField.Release-6) Check(f.Marks.Count > 0);
+                if (f.Tick == PlayField.Release) Check(f.Bullets.Count > 0);
                 if (f.Tick >= 185) Check(f.Bullets.Count == 0);
                 foreach (var b in f.Bullets)
                 {
-                    Check(b.Style >= 0 && b.Style <= 7 && b.ColorIndex >= 0 && b.ColorIndex <= 3);
+                    Check((uint)b.Style <= (uint)Shot.Needle && (uint)b.ColorIndex < caster.Palette.Length);
                     // Same swept shots + cooldown, no steering.
                     for (int i = 0; i < n; i++)
                     {
@@ -100,7 +100,7 @@ foreach (var (w,h) in new[] { (1366,768), (1920,1040), (800,540), (3840,2112), (
         allGrazes += grazes;
         totalTimes.AddRange(times);
         Check(overlap == 0);
-        Console.WriteLine($"{caster,2} {flips/count,5} {peak,4}  {still,6} {hits,4} {grazes,5} {100*moved/(n*times.Count),4}% {overlap,6}    {times[times.Count/2],6:F1} /{times[times.Count*95/100],6:F1}   {PlayField.Title(caster)}");
+        Console.WriteLine($"{caster.Owner,2} {flips/count,5} {peak,4}  {still,6} {hits,4} {grazes,5} {100*moved/(n*times.Count),4}% {overlap,6}    {times[times.Count/2],6:F1} /{times[times.Count*95/100],6:F1}   {caster.Name}");
     }
     totalTimes.Sort();
     Console.WriteLine($"Overall stationary={allStill} dodge={allHits} graze={allGrazes} p95={totalTimes[totalTimes.Count*95/100]:F1} us");

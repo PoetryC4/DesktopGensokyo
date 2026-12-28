@@ -74,7 +74,7 @@ sealed partial class Colony
     }
     VisitorPanel.State VisitorState() => new(limit, lively, climate.ManualWeather, timer.Enabled,
         spell?.Field.CasterId, pets.Where(p => p.Free && !p.F.HiddenCue).Select(p => p.Id).ToArray(),
-        lastRound, playEnabled, spellCount);
+        lastRound, playEnabled, spellCount, spell?.Field.CardName);
     void ToggleSpells()
     {
         if (playEnabled) DisablePlay();

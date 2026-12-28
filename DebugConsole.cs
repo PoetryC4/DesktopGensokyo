@@ -6,12 +6,39 @@ sealed class DebugConsole : Form
     static readonly Color Gold = Color.FromArgb(255, 214, 149);
     static readonly Color Paper = Color.FromArgb(247, 234, 216);
     readonly RichTextBox log = new();
-    readonly TextBox input = new();
+    readonly CommandBox input = new();
     readonly List<string> history = [];
     readonly Func<string, string> execute;
     int index;
     string draft = "";
     Point? drag;
+
+    // Let the IME own its composition, including Tab, Enter and Escape.
+    sealed class CommandBox : TextBox
+    {
+        internal bool Composing { get; private set; }
+        internal Action? Committed;
+        protected override void WndProc(ref Message m)
+        {
+            const int StartComposition = 0x10D, EndComposition = 0x10E;
+            if (m.Msg == StartComposition) Composing = true;
+            base.WndProc(ref m);
+            if (m.Msg == EndComposition)
+            {
+                Composing = false;
+                Committed?.Invoke();
+            }
+        }
+    }
+
+    CommandHints.Batch? batch;
+    int chosen = -1, hovered = -1;
+    bool editing;
+    const int Rows = 3, RowHeight = 26;
+    int Page => Math.Max(0,chosen)/Rows*Rows;
+    int VisibleRows => batch == null ? 0 : Math.Min(Rows,batch.Items.Length-Page);
+    int HintTop => 284 - VisibleRows*RowHeight;
+    int Px(int n) => (int)Math.Round(n*DeviceDpi/96d);
 
     public DebugConsole(Func<string, string> execute)
     {
@@ -41,6 +68,15 @@ sealed class DebugConsole : Form
         input.BorderStyle = BorderStyle.None;
         input.MaxLength = 200;
         input.KeyDown += CommandKey;
+        input.AccessibleName = "指令输入框，Tab 补全，Shift 加 Tab 上一项";
+        input.TextChanged += (_,_) => RefreshHints();
+        input.Committed = () => RefreshHints();
+        input.KeyUp += (_,e) =>
+        {
+            if (e.KeyCode is Keys.Left or Keys.Right or Keys.Home or Keys.End) RefreshHints();
+        };
+        input.MouseUp += (_,_) => RefreshHints();
+        VisibleChanged += (_,_) => { if (!Visible) Dismiss(); };
         var close = new Button
         {
             Text = "×",
@@ -57,11 +93,11 @@ sealed class DebugConsole : Form
         Controls.AddRange([log, input, close]);
         void LayoutPanel()
         {
-            int Px(int x) => (int)Math.Round(x * DeviceDpi / 96.0);
             ClientSize = new Size(Px(628), Px(374));
-            log.SetBounds(Px(22), Px(80), Px(584), Px(202));
+            log.SetBounds(Px(22), Px(80), Px(584), Px(HintTop-82));
             input.SetBounds(Px(53), Px(302), Px(544), Px(25));
             close.SetBounds(Px(578), Px(12), Px(36), Px(36));
+            Invalidate();
         }
         HandleCreated += (_, _) => LayoutPanel();
         Shown += (_, _) => LayoutPanel();
@@ -76,19 +112,23 @@ sealed class DebugConsole : Form
         };
         KeyDown += (_, e) =>
         {
-            if (e.KeyCode != Keys.Escape) return;
+            if (e.KeyCode != Keys.Escape || input.Composing) return;
             e.SuppressKeyPress = true;
-            Hide();
+            EscapeHints();
         };
         MouseDown += (_, e) =>
         {
             if (e.Button == MouseButtons.Left && e.Y < 62 * DeviceDpi / 96) drag = e.Location;
+            else if (e.Button == MouseButtons.Left && HintAt(e.Location) is int row)
+                Complete(row, clicked:true);
         };
         MouseMove += (_, e) =>
         {
             if (drag is Point offset && e.Button == MouseButtons.Left)
                 Location = Cursor.Position - new Size(offset);
+            else Hover(HintAt(e.Location) ?? -1);
         };
+        MouseLeave += (_,_) => Hover(-1);
         MouseUp += (_, _) => drag = null;
     }
 
@@ -118,19 +158,150 @@ sealed class DebugConsole : Form
         log.ScrollToCaret();
     }
 
+// Complete locally rather than using a global shortcut or a second, focusable window.
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (input.Focused && !input.Composing && (keyData == Keys.Tab || keyData == (Keys.Shift|Keys.Tab)))
+        {
+            Cycle(keyData.HasFlag(Keys.Shift) ? -1 : 1);
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg,keyData);
+    }
+
+    void SetLine(string text,int caret)
+    {
+        editing=true;
+        try
+        {
+            input.Text=text;
+            input.Select(caret,0);
+            input.ScrollToCaret();
+        }
+        finally { editing=false; }
+    }
+
+    void RefreshHints(bool explicitTab=false)
+    {
+        if (editing || input.Composing) return;
+        var text=input.Text;
+        int cursor=input.SelectionStart + input.SelectionLength;
+        var next=string.IsNullOrWhiteSpace(text) && !explicitTab ? null : CommandHints.Find(text,cursor);
+        batch=next is { Items.Length: >0 } ? next : null;
+        chosen=-1;
+        LayoutHints();
+    }
+
+    void Dismiss(bool restore=false)
+    {
+        if (batch==null) return;
+        if (restore && chosen>=0) SetLine(batch.Text,batch.Caret);
+        batch=null;
+        chosen=-1;
+        LayoutHints();
+    }
+
+    void EscapeHints()
+    {
+        if (batch != null) Dismiss(restore:true);
+        else Hide();
+    }
+
+    void Cycle(int direction)
+    {
+        if (batch==null || chosen<0 && batch.Caret!=input.SelectionStart+input.SelectionLength)
+            RefreshHints(explicitTab:true);
+        if (batch==null) return;
+        int count=batch.Items.Length;
+        int next=chosen<0 ? (direction<0 ? count-1 : 0) : (chosen+direction+count)%count;
+        Complete(next,clicked:false);
+    }
+
+    void Complete(int row,bool clicked)
+    {
+        if (batch==null || input.Composing) return;
+        var (text,caret)=batch.Apply(row);
+        if (text.Length>input.MaxLength) return;
+        input.Focus();
+        SetLine(text,caret);
+        if (clicked || batch.Items.Length==1)
+        {
+            Dismiss();
+            if (caret>0 && text[caret-1]==' ') RefreshHints();
+            return;
+        }
+        chosen=row;
+        LayoutHints();
+    }
+
+    void LayoutHints()
+    {
+        hovered=-1;
+        Cursor=Cursors.Default;
+        // Shrink the log rather than covering its most recent replies.
+        int h=Px(HintTop-82);
+        if (log.Height!=h)
+        {
+            log.Height=h;
+            if (log.SelectionStart+log.SelectionLength==log.TextLength) log.ScrollToCaret();
+        }
+        Invalidate();
+    }
+
+    int? HintAt(Point p)
+    {
+        if (batch==null || p.X<Px(19) || p.X>=Px(609) || p.Y<Px(HintTop) || p.Y>=Px(284)) return null;
+        for(int i=0;i<VisibleRows;i++)
+            if (p.Y<Px(HintTop+(i+1)*RowHeight)) return Page+i;
+        return null;
+    }
+
+    void Hover(int row)
+    {
+        if (hovered==row) return;
+        hovered=row;
+        Cursor=hovered>=0 ? Cursors.Hand : Cursors.Default;
+        Invalidate();
+    }
+
+    void DrawHints(Graphics g,Font note)
+    {
+        if (batch==null) return;
+        using var active=new SolidBrush(Color.FromArgb(86,53,88));
+        using var normal=new SolidBrush(Color.FromArgb(39,32,57));
+        using var gold=new SolidBrush(Gold);
+        using var pink=new SolidBrush(Pink);
+        using var paper=new SolidBrush(Paper);
+        using var word=new Font("Microsoft YaHei UI",13,FontStyle.Bold,GraphicsUnit.Pixel);
+        using var format=new StringFormat { LineAlignment=StringAlignment.Center, FormatFlags=StringFormatFlags.NoWrap,
+            Trimming=StringTrimming.EllipsisCharacter };
+        for(int i=0;i<VisibleRows;i++)
+        {
+            int n=Page+i, y=HintTop+i*RowHeight;
+            var item=batch.Items[n];
+            bool lit=n==chosen || n==hovered;
+            g.FillRectangle(lit?active:normal,19,y,590,RowHeight-1);
+            if (lit) g.FillRectangle(gold,19,y,3,RowHeight-1);
+            g.DrawString(n==chosen?"▶":(n+1).ToString(),note,lit?gold:pink,new RectangleF(27,y,28,RowHeight),format);
+            g.DrawString(item.Word,word,gold,new RectangleF(55,y,181,RowHeight),format);
+            g.DrawString(item.Note,note,paper,new RectangleF(244,y,353,RowHeight),format);
+        }
+    }
+
     void CommandKey(object? sender, KeyEventArgs e)
     {
-        if (e.KeyCode is not (Keys.Up or Keys.Down or Keys.Enter)) return;
+        if (input.Composing || e.KeyCode is not (Keys.Up or Keys.Down or Keys.Enter)) return;
         e.SuppressKeyPress = true;
+        Dismiss();
         if (e.KeyCode != Keys.Enter)
         {
             if (index == history.Count) draft = input.Text;
             index = Math.Clamp(index + (e.KeyCode == Keys.Up ? -1 : 1), 0, history.Count);
-            input.Text = index == history.Count ? draft : history[index];
-            input.SelectionStart = input.TextLength;
+            var line = index == history.Count ? draft : history[index];
+            SetLine(line,line.Length);
             return;
         }
-        var cmd = input.Text.Trim();
+        var cmd = CommandHints.Normalize(input.Text);
         if (cmd.Length == 0) return;
         if (history.Count == 0 || history[^1] != cmd) history.Add(cmd);
         if (history.Count > 100) history.RemoveAt(0);
@@ -144,6 +315,58 @@ sealed class DebugConsole : Form
             if (!IsDisposed && !string.IsNullOrEmpty(answer)) Print(answer, Paper);
         }
         catch (Exception ex) when (!IsDisposed) { Print(ex.Message, Gold); }
+    }
+
+// --test-play: isolate the input history and never send a live command.
+    internal void CheckCompletions(Action<bool,string> check,bool samples=false)
+    {
+        static CommandHints.Item[] Choices(string line) => CommandHints.Find(line,line.Length).Items;
+        check(Chase.Groups.All(c=>Choices("").Any(i=>i.Word==c.Command)), "group names from live catalog");
+        check(Choices("summon ").Length==Roster.Count && Choices("召唤 lingmeng").First().Word=="Reimu"
+            && Choices("play list 紫").First().Word=="八云紫" && Choices("summon 花妈").First().Word=="风见幽香",
+            "console English keys, pinyin, Chinese and aliases");
+        check(Choices("trace demo book ").All(i=>LostCatalog.All.Single(x=>x.Key=="book").Replies.Any(r=>r.Id==i.Person))
+            && Choices("trace demo book 帕秋莉 ").Single().Person==1 &&
+            Choices("chat 灵梦 ").All(i=>Teatime.Find(0,i.Person)!=null) &&
+            Choices("link 灵梦 ").Length==Roster.Count-1, "valid partners only");
+        check(Choices("play start ").Length==0 && Choices("fair demo shr").Single().Word=="shrine"
+            && Choices("act special ").Single().Word=="idle" && Choices("unknown ").Length==0,
+            "contextual subcommands and no caster selection");
+        check(CommandHints.Find("link rei  咲夜",8).Apply(0).Line=="link Reimu  咲夜" &&
+            CommandHints.Normalize(" 召唤　 灵梦  ")=="召唤 灵梦", "caret replacement preserves suffix and accepts IME spaces");
+
+        var sent=new List<string>();
+        using var test=new DebugConsole(command=>{sent.Add(command);return "OK";});
+        test.Toggle();
+        void Type(string line)
+        {
+            test.SetLine(line,line.Length);
+            test.RefreshHints();
+        }
+        Type("su");
+        test.Cycle(1);
+        check(test.input.Text=="summon", "Tab fills first command");
+        test.Cycle(1);test.Cycle(-1);
+        test.EscapeHints();
+        check(test.Visible && test.input.Text=="su" && test.batch==null, "Tab and Shift+Tab cycle, Escape restores draft");
+        Type("summo");test.Cycle(1);
+        check(test.input.Text=="summon " && test.batch?.Items.Length==Roster.Count, "unique command opens next argument");
+        Type("chat 灵梦 ");test.Cycle(1);
+        if(samples)
+        {
+            using var image=new Bitmap(test.Width,test.Height);
+            test.DrawToBitmap(image,test.ClientRectangle);
+            image.Save("console-hints.png",System.Drawing.Imaging.ImageFormat.Png);
+        }
+        check(sent.Count==0 && test.log.Bottom<test.Px(test.HintTop), "suggestions stay outside log and never execute");
+        test.CommandKey(null,new KeyEventArgs(Keys.Enter));
+        Type("play");
+        test.CommandKey(null,new KeyEventArgs(Keys.Up));
+        check(sent.Single()==test.input.Text && test.batch==null, "Enter executes exact command once, Up recalls it");
+        test.CommandKey(null,new KeyEventArgs(Keys.Down));
+        check(test.input.Text=="play", "Down returns to draft");
+        test.EscapeHints();
+        check(!test.Visible, "Escape closes after suggestions are dismissed");
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -176,7 +399,10 @@ sealed class DebugConsole : Form
         g.DrawString("桌上幻想乡   /   调试台", note, gold, 174, 24);
         g.DrawString("Ctrl + Alt + G", note, pink, 480, 24);
         g.DrawString("›", title, pink, 28, 298);
-        g.DrawString("Enter  执行       ↑ ↓  历史指令       Esc  收起", note, paper, 20, 343);
-        g.DrawString("幻想乡结界内", note, pink, 531, 343);
+        DrawHints(g,note);
+        g.DrawString("Tab  补全    Shift+Tab  上一项    Enter  执行    ↑ ↓  历史    Esc  " +
+            (batch==null ? "收起" : "取消候选"),note,paper,20,343);
+        string info = batch == null ? "幻想乡结界内" : chosen < 0 ? $"候选 {batch.Items.Length}" : $"{chosen+1} / {batch.Items.Length}";
+        g.DrawString(info,note,pink,606-g.MeasureString(info,note).Width,343);
     }
 }
