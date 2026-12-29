@@ -48,6 +48,7 @@ $cards = foreach ($entry in $entries) {
         variant = $id.StartsWith('Guest')
         recalled = if ($null -ne $entry.RecalledFrom) { $names[$entry.RecalledFrom] } else { '' }
         hint = $entry.Hint; images = $frames; ticks = $ticks
+        attack = $entry.AttackTicks; tail = $entry.TailTicks; duration = $entry.Duration
     }
 }
 $json = ConvertTo-Json -InputObject @($cards) -Depth 5 -Compress
@@ -195,7 +196,7 @@ function selectCard(c){
     selected = c;
     for(const item of cards) item.button.setAttribute('aria-pressed',String(item===c));
     for(const key of ['title','post']) $(key).textContent = c[key];
-    $('who').textContent=c.name; $('note').textContent=(c.recalled?'原使用者 '+c.recalled+'　·　':'')+c.tier+'　·　'+c.aim+'　·　'+c.hint;
+    $('who').textContent=c.name; $('note').textContent=(c.recalled?'原使用者 '+c.recalled+'　·　':'')+c.tier+'　·　'+c.aim+'　·　弹幕 '+((c.attack+c.tail)/10).toFixed(1)+' 秒　·　含进退场 '+(c.duration/10).toFixed(1)+' 秒　·　'+c.hint;
     $('count').textContent='符卡 '+(visible.indexOf(c)+1)+' / '+visible.length;
     const list=$('list'), area=list.getBoundingClientRect(), rect=c.button.getBoundingClientRect();
     if(rect.top < area.top || rect.bottom > area.bottom) list.scrollTop += rect.top-area.top-(area.height-rect.height)/2;

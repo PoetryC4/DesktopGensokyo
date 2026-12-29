@@ -88,14 +88,15 @@ internal sealed partial class PlayField
     // behind it, then break the outer rows before the inner ones.
     void MiddleBell(int t)
     {
-        int row=t%47;
+        // The next shell starts about 7.5 s after the last one.
+        int row=t%75;
         if(row>=25) return;
-        int side=(t/47%2==0 ? 1 : -1);
+        int side=(t/75%2==0 ? 1 : -1);
         for(int k=0;k<8;k++)
         {
             float a=phase+k*Tau/8+side*row*.104f;
             float scatter=Sin(k*33.1f+row*5.53f+phase);
-            int split=26-row/2;
+            int split=32-row/2;
             Fire(source,a,12+row*.12f,Small,(row/5)&1,side*.009f,
                 waitAt:split,then:Polar(a+scatter*.8f,10+scatter*4),size:3,releaseInk:2);
             if(row<22 && row%2==0)
@@ -113,7 +114,7 @@ internal sealed partial class PlayField
         int n=compact ? 17 : 29;
         if(t%2!=0) return;
         float y=.055f+.32f*Min(1,t/24f)+.018f*Sin(t*.075f);
-        float centre=.5f-.43f*Cos((t-16)*.074f);
+        float centre=.5f-.43f*Cos((t-26)*Tau/110);
         for(int i=0;i<n;i++)
         {
             float x=(i+.5f+.26f*Sin(3.2f*i+t))/n;
@@ -122,7 +123,7 @@ internal sealed partial class PlayField
             Fire(lip,Down,0,Small,2,hold:5,lifetime:5,size:2);
             if((i+t/2)%4==0)
                 Fire(lip,-Down+u*.56f,6+4*Abs(u),Small,2,gravity:.93f,lifetime:16);
-            if(t>=16 && Abs(x-centre)<.23f+.10f*u)
+            if(t>=26 && Abs(x-centre)<.23f+.10f*u)
                 Fire(lip,Down+u*.26f,9+u*4,Small,i%2,gravity:.37f,bloom:3,size:2);
         }
     }
@@ -139,12 +140,12 @@ internal sealed partial class PlayField
             Fire(At(x,0),Down+.28f*Sin(t*.07f)+.31f*Cos(w*5),11+4*Sin(w*3),
                 Rice,i&1,.006f*Cos(w),size:1);
         }
-        if(t<43) return;
+        if(t<52) return;
         for(int lane=0;lane<4;lane++)
         {
-            int launch=t-43-lane*4;
+            int launch=t-52-lane*4;
             int age=launch%17;
-            if(launch<0 || age>14) continue;
+            if(launch<0 || launch>=102 || age>14) continue;
             bool left=(lane+launch/17)%2==0;
             float u=phase+lane*2.5f+launch/17*4.4f;
             var edge=At(left?0:1,.35f+.24f*Sin(u));
@@ -161,15 +162,15 @@ internal sealed partial class PlayField
         // The gold feathers occur in pairs, the tight white ring overtakes
         // them, and each later burst catches up with more of the earlier one.
         int ways=compact?18:27;
-        int age=t%18;
-        if(age is 0 or 6 or 12)
+        int age=t%12;
+        if(age is 0 or 6)
         {
-            float start=phase+.07f*(t/18)+age*.019f;
+            float start=phase+.07f*(t/12)+age*.019f;
             for(int i=0;i<ways;i++)
             for(int side=-1;side<=1;side+=2)
                 Fire(source,start+i*Tau/ways+side*.017f,11+age*.16f,Scale,side>0?1:0,size:2);
         }
-        if(age==9 || t>=54 && age==16)
+        if(age==3 || t>=108 && age==9)
             Ring(source,compact?42:68,phase+t*.03f,20,Small,2);
     }
 
@@ -177,7 +178,7 @@ internal sealed partial class PlayField
     {
         // Stagger concentric stars at the origin. Each entire star travels
         // out as a rigid shape before its five strokes curl and separate.
-        int cycle=t/62, age=t%62, steps=compact?7:10;
+        int cycle=t/65, age=t%65, steps=compact?7:10;
         if(age>=steps*2) return;
         int band=age/steps;
         float radius=(band==0?93:68)*scale;
@@ -196,7 +197,7 @@ internal sealed partial class PlayField
                     path:tick=>{
                         float dt=tick+age;
                         float spread=Math.Clamp((dt-steps)/16,0,1);
-                        float curl=Max(0,dt-35);
+                        float curl=Max(0,dt-40);
                         return origin+reach*spread+v+turn*curl+Polar(p,curl*curl*.24f*scale);
                     });
             }
@@ -209,10 +210,11 @@ internal sealed partial class PlayField
         // angles bend downwards. Three rows cross, then open again.
         for(int side=-1;side<=1;side+=2)
         {
-            if(side>0 && t<8) continue;
+            int beat=t-(side<0?0:10);
+            if(beat<0 || beat>=175) continue;
             for(int i=-1;i<=1;i++)
             {
-                float a=Down+side*(1.27f+.44f*Cos(.136f*t)+i*.105f);
+                float a=Down+side*(1.18f-.51f*Cos(beat*Tau/35)+i*.105f);
                 Fire(source,a,15+i*1.6f,Rice,i+1,-side*.031f,gravity:.17f,size:4,lifetime:63);
             }
         }
@@ -222,20 +224,20 @@ internal sealed partial class PlayField
     {
         // Two successive bows start in the lower left, sweeping up.
         // The blue rays and a pair of compressed bubble clouds mark the claps.
-        int age=t%46;
+        int age=t%63;
         for(int k=0;k<3;k++)
         {
-            int j=age-k*11;
-            if(j<0 || j>=22) continue;
+            int j=age-k*21;
+            if(j<0 || j>=21) continue;
             float angle=1.98f+.094f*Max(0,j-5);
             for(int i=-2;i<=2;i++)
-                Beam(source,angle+i*.041f,j<5?0:.094f,3*scale,j,5,17,ink:k==2?4:3);
+                Beam(source,angle+i*.041f,j<5?0:.094f,3*scale,j,5,16,ink:k==2?4:3);
         }
         if(age<6)
             for(int i=-3;i<=3;i++)
                 Fire(source,-Down+i*.26f,9+age*1.1f,i%3==0?Bubble:Small,i&1,size:i%3==0?6:2);
-        if(age is not (15 or 18 or 34 or 37)) return;
-        foreach(var target in LockOn(t/46*2+(age>=34?1:0)))
+        if(age is not (16 or 19 or 37 or 40)) return;
+        foreach(var target in LockOn(t/63*2+(age>=37?1:0)))
         {
             float a=target.From(source);
             for(int i=-5;i<=5;i++)
@@ -256,7 +258,7 @@ internal sealed partial class PlayField
         {
             // Both jets double back around their crests. The emission
             // phase changes continuously, so the dotted loops travel too.
-            float wobble=.75f*i+.12f*t;
+            float wobble=.75f*i+t*Tau/52;
             float speed=side*(11+i*1.8f)*scale;
             float lift=7+1.7f*i;
             Fire(origin,0,0,Small,i%2,size:3,lifetime:48,path:age=>
@@ -267,7 +269,7 @@ internal sealed partial class PlayField
                 return origin+new Vector2(x,y);
             });
         }
-        if(t>=13 && t%2==1)
+        if(t>=21 && t%2==1)
         {
             int n=compact?10:16;
             for(int i=0;i<n;i++)
@@ -284,7 +286,7 @@ internal sealed partial class PlayField
     // against the round clock so every ring breaks on the same beat.
     void MiddleFever(int t)
     {
-        int age=t%40, cycle=t/40;
+        int age=t%63, cycle=t/63;
         if(age>12 || age%2!=0) return;
         for(int k=-1;k<=1;k++)
         {
@@ -301,7 +303,7 @@ internal sealed partial class PlayField
                 Fire(centre,a,0,Small,ink+((age/2)&1),size:2,lifetime:73,path:tick=>
                 {
                     float dt=tick+age;
-                    float split=Max(0,dt-18);
+                    float split=Max(0,dt-26);
                     return centre+Polar(a+side*(dt*.028f+.011f*split),
                         radius*Min(1,tick/6f)+split*driftSpeed);
                 });
@@ -309,57 +311,51 @@ internal sealed partial class PlayField
         }
     }
 
-    private Vector2 ashOrigin, previousAshOrigin;
+    private Vector2[] ashOrigins=[];
 
     void MiddleAsh(int t)
     {
-        // Grow the flowers on the path just traced by the six green balls.
-        // A branch turns red before its petals come loose as green grains.
-        int age=t%35;
-        if(age==0)
+        // Seeds arrive every 1.5 s. Several generations coexist, so new
+        // origins must not move the old branches or their falling grains.
+        const int interval=15, rounds=8, redAt=29, dropAt=45;
+        if(t==0) ashOrigins=new Vector2[rounds];
+        if(t%interval==0 && t/interval<rounds)
         {
-            previousAshOrigin=ashOrigin;
-            ashOrigin=source;
+            ashOrigins[t/interval]=source;
+            Fire(source,0,0,Bubble,0,bloom:3,size:14,lifetime:4);
         }
-        for(int row=6;row<=28;row+=2)
+        for(int wave=0;wave<rounds;wave++)
         {
-            int swell=4+row/8;
-            int launch=t-row-swell-20;
-            if(launch<0 || launch%35!=0) continue;
-            var start=launch/35==t/35?ashOrigin:previousAshOrigin;
-            for(int k=0;k<6;k++)
-            for(int side=-1;side<=1;side+=2)
-            {
-                float a=phase+launch/35*.72f+k*Tau/6;
-                float aim=a+side*(.78f+.24f*Sin(row));
-                var bloom=start+Polar(a,16*(row-4)*scale)+Polar(aim,swell*5*scale);
-                Fan(bloom,2,aim,1.1f,9,Small,0);
-            }
-        }
-        if(age<4)
-        {
-            if(age==0) Fire(ashOrigin,0,0,Bubble,0,bloom:3,size:14,lifetime:4);
-            return;
-        }
-        if(age>28 || age%2==1) return;
-        for(int i=0;i<6;i++)
-        {
-            float a=phase+t/35*.72f+i*Tau/6;
+            int age=t-wave*interval;
+            if(age<4) break;
+            var centre=ashOrigins[wave];
+            float heading=phase+wave*.72f;
             if(age==4)
             {
-                Fire(ashOrigin,a,16,Bubble,0,size:10);
+                Ring(centre,6,heading,16,Bubble,0,size:10);
                 continue;
             }
-            var tip=ashOrigin+Polar(a,16*(age-4)*scale);
-            for(int j=-1;j<=1;j+=2)
+            for(int row=7;row<=22;row+=3)
             {
-                float aim=a+j*(.78f+.24f*Sin(age));
-                int swell=4+age/8;
-                Fire(tip,aim,5,Blossom,1,waitAt:swell,hold:15,releaseInk:2,
-                    then:Vector2.Zero,lifetime:swell+20,size:4);
-                // A second, smaller bud fills in the stem.
-                if(!compact) Fire(tip,aim,2.5f,Blossom,3,waitAt:swell,hold:15,
-                    releaseInk:2,then:Vector2.Zero,lifetime:swell+20);
+                int swell=4+row/8;
+                if(age!=row && age!=row+swell+dropAt) continue;
+                for(int k=0;k<6;k++)
+                for(int side=-1;side<=1;side+=2)
+                {
+                    float a=heading+k*Tau/6;
+                    float aim=a+side*(.78f+.24f*Sin(row));
+                    var tip=centre+Polar(a,16*(row-4)*scale);
+                    if(age!=row)
+                    {
+                        var bloom=tip+Polar(aim,swell*5*scale);
+                        Fan(bloom,2,aim,1.1f,9,Small,0);
+                        continue;
+                    }
+                    Fire(tip,aim,5,Blossom,1,waitAt:swell,hold:redAt,releaseInk:2,
+                        then:Vector2.Zero,lifetime:swell+dropAt,size:4);
+                    if(!compact) Fire(tip,aim,2.5f,Blossom,3,waitAt:swell,hold:redAt,
+                        releaseInk:2,then:Vector2.Zero,lifetime:swell+dropAt);
+                }
             }
         }
     }
@@ -373,7 +369,7 @@ internal sealed partial class PlayField
             int n=compact?8:12;
             for(int j=0;j<n;j++)
             {
-                float a=phase+j*Tau/n+t*.074f;
+                float a=phase+j*Tau/n+t*Tau/87;
                 Fire(source,a-.85f,14,Flame,2,.031f,waitAt:13,then:Polar(a,15),size:4);
                 Fire(source,a-.92f,13,Small,3,.031f,waitAt:13,then:Polar(a-.07f,14));
             }
@@ -382,20 +378,20 @@ internal sealed partial class PlayField
         int count=compact?18:28;
         for(int i=0;i<count;i++)
         {
-            float a=phase+i*Tau/count+.15f*Sin(t*.22f);
+            float a=phase+i*Tau/count+.15f*Sin(t*Tau/29);
             Fire(source,a,15+Sin(i*3+t*.1f),Needle,i%6==0?1:0,-.006f,size:2);
         }
     }
 
     void MiddleFusion(int t)
     {
-        int age=t%36;
+        int age=t%50;
         // The white front clears the centre before any blue particles
         // appear. Neighbouring nuclei touch at first, then open a way out.
         if(age==0)
-            Ring(source,9,phase+t*.008f,19,SunOrb,0,size:Math.Clamp((int)(64*scale),39,71)-25);
-        if(age<9 || age>29) return;
-        int side=t/36%2==0?1:-1;
+            Ring(source,9,phase+t*.008f,14,SunOrb,0,size:Math.Clamp((int)(64*scale),39,71)-25);
+        if(age<20 || age>38) return;
+        int side=t/50%2==0?1:-1;
         for(int i=0;i<3;i++)
         for(int j=0;j<(compact?3:5);j++)
         {
@@ -422,8 +418,8 @@ internal sealed partial class PlayField
     {
         Vector2 Track(float beat)
         {
-            float u=beat*.042f;
-            return At(.5f-.326f*Sin(u)-.085f*Sin(u*2.3f),.49f-.235f*Cos(u*2));
+            float u=beat*Tau/168;
+            return At(.5f-.348f*Sin(u)+.072f*Sin(2*u),.49f-.245f*Cos(2*u));
         }
         MiddleTravel(Track(t));
         for(int j=0;j<3;j++)
@@ -434,7 +430,7 @@ internal sealed partial class PlayField
             var normal=new Vector2(-tangent.Y,tangent.X);
             for(int s=-1;s<=1;s+=2)
             {
-                float d=s*Sin(beat*.3927f);
+                float d=s*Sin(beat*Tau/21);
                 var at=centre+normal*(d*72*scale);
                 float a=Atan2(normal.Y,normal.X)+(s<0?PI:0)+d*.32f;
                 Fire(at,a,0,Small,s>0?0:1,hold:24,then:Polar(a,8+3*d),size:2);
@@ -447,21 +443,26 @@ internal sealed partial class PlayField
     {
         // Each arc rides the very same expanding circumference as its
         // sparse ring. The two colours move in opposite angular directions.
-        int gap=t<75?15:10;
-        if((t<75?t:t-75)%gap!=0) return;
-        int cycle=t<75?t/15:5+(t-75)/10;
+        // The recording changes width at ~26 and ~45 s. At ~64 s
+        // alternating rings come twice as often, with shorter flower arcs.
+        const int stageTicks=12*16;
+        int stage=t/stageTicks;
+        int gap=stage<3?16:8;
+        int age=t%stageTicks;
+        if(age%gap!=0) return;
+        int cycle=age/gap;
         int ink=cycle&1;
         float dir=ink==0?1:-1;
-        float span=.95f+.71f*(cycle%6);
+        float span=stage switch { 0=>.92f, 1=>2.24f, 2=>4.13f, _=>1.30f };
         float start=phase+dir*cycle*.59f;
         var centre=source;
         int flowers=(int)(span*(compact?15:21));
-        Ring(centre,compact?44:68,start,11,Small,ink,size:1);
+        Ring(centre,compact?44:68,start,14,Small,ink,size:1);
         for(int j=0;j<flowers;j++)
         {
             float a=start+span*j/flowers;
-            Fire(centre,a,11,Rosette,2+ink,size:5,lifetime:90,
-                path:tick=>centre+Polar(a+dir*.214f*tick,11*scale*tick));
+            Fire(centre,a,14,Rosette,2+ink,size:5,lifetime:90,
+                path:tick=>centre+Polar(a+dir*.214f*tick,14*scale*tick));
         }
     }
 
@@ -471,25 +472,36 @@ internal sealed partial class PlayField
 
     void MiddleGold(int t)
     {
-        int sweep=t/23, age=t%23;
+        // Six probes, a broad right-to-left sweep, two diverging fans
+        // below, then the same broad sweep in the opposite direction.
+        int sweep=t<16?0:t<54?1:t<77?2:3;
+        int start=sweep switch { 0=>0, 1=>16, 2=>54, _=>77 };
+        int age=t-start;
         if(age==0)
         {
             goldOrigin=source;
             Fire(goldOrigin,0,0,Medium,1,bloom:5,size:6,lifetime:5);
         }
-        int count=sweep==0?6:compact?13:19;
+        int count=sweep==0?6:sweep==2?(compact?16:24):(compact?24:36);
         for(int i=0;i<count;i++)
         {
-            float u=(i+.5f)/count;
-            int elapsed=age-(sweep==0?0:(int)(u*11));
-            if(elapsed<0 || elapsed>12) continue;
-            float angle=sweep==0?-Down+i*Tau/6:-(sweep-1)*Down+(1-2*u)*.94f;
+            float u=sweep==2?(i/2+.5f)*2/count:(i+.5f)/count;
+            int elapsed=age-(int)(u*(sweep==0?0:sweep==2?11:26));
+            if(elapsed<0 || elapsed>=12) continue;
+            float angle=sweep switch
+            {
+                0=>-Down+i*Tau/6,
+                1=>.78f-4.7f*u,
+                2=>Down+(i%2==0?1:-1)*1.57f*u,
+                _=>PI-.78f+4.7f*u
+            };
             var p=goldOrigin+Polar(angle,55*scale);
             var v=Polar(angle,1);
             float x=(v.X>0?width-p.X:p.X)/Max(.0001f,Abs(v.X));
             float y=(v.Y>0?height-p.Y:p.Y)/Max(.0001f,Abs(v.Y));
             float reach=Min(x,y);
             int travel=4+(int)Min(5,reach/(125*scale));
+            if(elapsed>=3+travel) continue;
             Beam(p,angle,0,4*scale,elapsed,3,travel,ink:i%2,
                 length:reach*Min(1,(elapsed+1)/(float)travel));
             if(elapsed==travel-1)
@@ -510,9 +522,9 @@ internal sealed partial class PlayField
         {
             int beat=t-side*7;
             if(beat<0) continue;
-            int age=beat%32;
+            int age=beat%30;
             if(age>19) continue;
-            bool rising=(beat/32)%2!=0;
+            bool rising=(beat/30)%2!=0;
             float x=side==0?.143f:.857f;
             var head=At(x,rising?1-age/17f:age/17f);
             if(age<=17)
@@ -532,26 +544,30 @@ internal sealed partial class PlayField
         }
         if(t%2==0)
         {
-            float x=.5f+.32f*Sin(t*.091f-1.09f);
+            float x=.5f+.32f*Sin(t*Tau/60-1.09f);
             for(int i=-3;i<=3;i++)
                 Fire(At(x,0)+new Vector2(i*16*scale,0),Down,16,Square,0,size:2);
         }
-        if(t%17<4)
-            Ring(source,compact?14:20,phase+.23f*(t/17),16,Rice,2,size:1);
+        if(t%15<4)
+            Ring(source,compact?14:20,phase+.23f*(t/15),16,Rice,2,size:1);
     }
 
     void MiddleUmbrella(int t)
     {
         // The white circle is a fixed luminous rim, not an outgoing salvo.
-        int age=t%21, n=compact?30:40;
+        // Shorten only the pause between flashes. Keep the lit phase
+        // readable and preserve the alternating half-spoke offset.
+        int gap=t<96?24:t<184?22:19;
+        int start=t<96?0:t<184?96:184;
+        int age=(t-start)%gap, n=compact?30:40;
         for(int i=0;i<n;i++)
         {
             float a=phase+i*Tau/n;
             var rim=source+Polar(a,106*scale);
-            if(t==0) Fire(rim,a,0,Medium,i%2==0?0:3,bloom:4,lifetime:132,size:4);
-            float aim=a+(t/21)*PI/n;
-            if(age<18)
-                Beam(source+Polar(aim+.5f,37*scale),aim,0,4*scale,age,12,6,ink:3);
+            if(t==0) Fire(rim,a,0,Medium,i%2==0?0:3,bloom:4,lifetime:260,size:4);
+            float aim=a+((t-start)/gap%2)*PI/n;
+            if(age<gap-1)
+                Beam(source+Polar(aim+.5f,37*scale),aim,0,4*scale,age,gap-9,8,ink:3);
         }
     }
 
@@ -559,22 +575,25 @@ internal sealed partial class PlayField
     {
         // A single diameter comes first. A perpendicular one joins it,
         // then the two luminous crosses peel apart and orbit the rice rings.
-        float heading=phase-.053f*t;
-        float radius=Min(1,Max(0,t-29)/33f)*(.31f+.08f*Sin(t*.094f));
-        var separation=Polar(.083f*t,radius*Min(width,height));
+        const float omega=-Tau/70;
+        float heading=phase+omega*t;
+        float radius=Min(1,Max(0,t-61)/38f)*(.31f+.08f*Sin(t*.094f));
+        var separation=Polar((t-61)*Tau/62,radius*Min(width,height));
         if(t==0) Fire(source,0,0,Medium,1,bloom:5,lifetime:5,size:6);
         for(int cross=0;cross<2;cross++)
         {
             var at=source+(cross==0?separation:-separation);
             for(int axis=0;axis<2;axis++)
             {
-                int age=t-(cross==0?13*axis:26);
+                // The crosses join at different times but finish the orbit together.
+                int start=cross==0?15*axis:55;
+                int age=t-start;
                 if(age<0) continue;
                 for(int k=0;k<2;k++)
-                    Beam(at,heading+axis*Down+k*PI,-.053f,13*scale,age,6,132,ink:axis);
+                    Beam(at,heading+axis*Down+k*PI,omega,13*scale,age,6,AttackTicks-start-6,ink:axis);
             }
         }
-        if(t>=27 && t%7==0)
+        if(t>=43 && t%7==0)
             Ring(source,compact?18:26,phase+t*.041f,12,Rice,2+(t/7)%2,size:2);
     }
 
@@ -582,8 +601,8 @@ internal sealed partial class PlayField
     {
         // Leave the old zigzag intact until the next one begins. Preserve
         // every joint during the transition from solid light to pearls.
-        const int gap=23;
-        for(int cycle=Math.Max(0,t/gap-1);cycle<=t/gap;cycle++)
+        const int gap=33;
+        for(int cycle=Math.Max(0,t/gap-1);cycle<=t/gap && cycle<6;cycle++)
         {
             int age=t-gap*cycle;
             if(age>gap+5) continue;
@@ -629,9 +648,15 @@ internal sealed partial class PlayField
     {
         // Each avenue splits into two interleaved walks to the neighbouring
         // avenues before it reforms. In the grid phase each side folds inward.
-        int level=t/44;
-        if(level>=3) return;
-        int age=t%22;
+        // Five 3.6 s vertical cycles, six horizontal cycles, then six
+        // 4.5 s grid rotations. Leave the last recombined lines visible.
+        int level=t<180?0:t<396?1:2;
+        int elapsed=t-(level==0?0:level==1?180:396);
+        int period=level==2?45:36;
+        int age=elapsed%period;
+        int split=level==2?15:12;
+        int travel=period-split;
+        int round=elapsed/period;
         for(int axis=0;axis<2;axis++)
         {
             if(level<2 && level!=axis) continue;
@@ -642,10 +667,10 @@ internal sealed partial class PlayField
             {
                 float x=i/(float)cells;
                 var p=vertical?At(x,0):At(0,x);
-                if(age<10)
-                    Beam(p,vertical?Down:0,0,5*scale,age,4,6,ink:0);
+                if(age<split)
+                    Beam(p,vertical?Down:0,0,5*scale,age,4,split-4,ink:0);
                 if(age==0 && t==0) Fire(p,Down,0,Small,0,bloom:4,lifetime:4);
-                if(age!=10) continue;
+                if(age!=split) continue;
                 for(int j=0;j<dots;j++)
                 {
                     float u=(j+.5f)/dots;
@@ -654,16 +679,16 @@ internal sealed partial class PlayField
                     var hop=vertical?At(sign/5f,0):At(0,sign/6f);
                     if(level<2)
                     {
-                        Fire(point,0,0,Small,0,lifetime:12,size:2,
-                            path:tick=>point+hop*(tick/12f));
+                        Fire(point,0,0,Small,0,lifetime:travel,size:2,
+                            path:tick=>point+hop*(tick*2f/travel));
                         continue;
                     }
                     // In the final lattice short arms pivot about their
                     // nearest junction, rebuilding the perpendicular row.
                     float xCell=point.X*5/width, yCell=point.Y*6/height;
                     float cx=Round(xCell), cy=Round(yCell);
-                    float speed=((int)(cx+cy)%2==0?1:-1)*Down/12;
-                    Fire(point,0,0,Small,0,lifetime:12,size:2,path:tick=>
+                    float speed=((int)(cx+cy+round)%2==0?1:-1)*Down/travel;
+                    Fire(point,0,0,Small,0,lifetime:travel,size:2,path:tick=>
                     {
                         var (s,c)=SinCos(tick*speed);
                         return At((cx+(xCell-cx)*c-(yCell-cy)*s)/5,
@@ -671,13 +696,16 @@ internal sealed partial class PlayField
                     });
                 }
             }
-            if(level==2 || age!=12) continue;
-            int lane=(2*t/22+1)%cells;
+            // The capsules enter after the first split. In the second
+            // phase they arrive in closer succession from the right edge.
+            if(level==2 || round==0) continue;
+            if(age!=4 && !(age==22 && round>=2) && !(level==1 && round>=3 && age==13)) continue;
+            int lane=(round*2+age/9)%cells;
             float centre=(lane+.5f)/cells;
             float direction=vertical?Down:PI;
             var start=vertical?At(centre,0):At(1,centre);
             for(int b=0;b<5;b++)
-                Fire(start,direction,28,Large,2,hold:b,bloom:4,size:10);
+                Fire(start,direction,vertical?29:36,Large,2,hold:b,bloom:4,size:10);
         }
     }
 
@@ -685,35 +713,44 @@ internal sealed partial class PlayField
     {
         // The first bow opens upwards in pairs. A second fan sweeps
         // across the ceiling. Falling grains trace where the tips passed.
-        int age=t%40;
-        int count=t<80?6:8;
-        for(int side=-1;side<=1;side+=2)
+        // The later bows overlap their predecessors. Near the end a
+        // returning fan also enters from the other side at the same time.
+        ReadOnlySpan<int> starts=[0,57,111,145,202,253,275,306,337,368,399,428,457,486];
+        for(int wave=0;wave<starts.Length;wave++)
         {
-            var bow=source+new Vector2(side*44,-48)*scale;
-            if(age==0) Fire(bow,-Down,0,Medium,0,size:5,bloom:4,lifetime:6);
-            for(int i=0;i<count;i++)
+            int age=t-starts[wave];
+            if(age<0) break;
+            if(age>48) continue;
+            int count=wave<3?6:wave<6?8:10;
+            for(int side=-1;side<=1;side+=2)
             {
-                int elapsed=age-2*i;
-                if(elapsed<0 || elapsed>18) continue;
-                float angle=-Down+side*(.06f+Max(0,elapsed-4)*.105f);
-                Beam(bow,angle,side*.105f,4*scale,elapsed,4,15,ink:i%2);
+                var bow=source+new Vector2(side*44,-48)*scale;
+                if(age==0) Fire(bow,-Down,0,Medium,0,size:5,bloom:4,lifetime:6);
+                for(int i=0;i<count;i++)
+                {
+                    int elapsed=age-2*i;
+                    if(elapsed<0 || elapsed>18) continue;
+                    float angle=-Down+side*(.06f+Max(0,elapsed-4)*.105f);
+                    Beam(bow,angle,side*.105f,4*scale,elapsed,4,15,ink:i%2);
+                }
             }
-        }
-        for(int i=0;i<count*2;i++)
-        {
-            int elapsed=age-15-i;
-            if(elapsed<0 || elapsed>=10) continue;
-            int sign=t/40%2==0?1:-1;
-            float x=(i+.5f)/(2*count);
-            var p=At(sign==1?x:1-x,0);
-            float a=Down-sign*(x-.5f)*1.2f;
-            float reach=height*(.30f+.055f*Sin(2.4f*i));
-            Beam(p,a,0,4*scale,elapsed,3,7,length:reach*Min(1,(elapsed+1)/6f),ink:0);
-            if(elapsed==6)
+            for(int pass=0;pass<(wave>=10?2:1);pass++)
+            for(int i=0;i<count*2;i++)
             {
-                var tip=p+Polar(a,reach);
-                Fire(tip,a,19,Arrow,0,size:2);
-                Fan(tip,compact?4:6,Down,.23f,12,Rice,2);
+                float x=(i+.5f)/(2*count);
+                int elapsed=age-15-(int)(x*25);
+                if(elapsed<0 || elapsed>=10) continue;
+                int sign=(wave+pass)%2==0?1:-1;
+                var p=At(sign==1?x:1-x,0);
+                float a=Down-sign*(x-.5f)*1.2f;
+                float reach=height*(.30f+.055f*Sin(2.4f*i));
+                Beam(p,a,0,4*scale,elapsed,3,7,length:reach*Min(1,(elapsed+1)/6f),ink:pass);
+                if(elapsed==6)
+                {
+                    var tip=p+Polar(a,reach);
+                    Fire(tip,a,19,Arrow,0,size:2);
+                    Fan(tip,compact?4:6,Down,.23f,12,Rice,2);
+                }
             }
         }
     }

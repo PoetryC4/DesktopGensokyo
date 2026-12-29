@@ -9,61 +9,61 @@ internal sealed partial class PlayField
     void PureHell(int t)
     {
         if(t%7==0) Ring(source,32,phase+t*.017f,11,Small,0);
-        if(t>=32 && t%2==0)
+        if(t>=115 && t%2==0)
             for(int k=0;k<6;k++)
             {
                 float a=phase+k*Tau/6-.089f*t;
                 Fire(source+Polar(a,34*scale),a,14,Small,1,.013f);
             }
-        if(t>=67 && (t-67)%13==0)
+        if(t>=216 && (t-216)%13==0)
             for(int side=-1;side<=1;side+=2)
             {
                 var p=source+new Vector2(side*Min(.35f*width,.51f*height),.05f*height);
                 Ring(p,42,side*t*.03f,18,Small,2);
             }
-        if(t>=104 && (t-104)%4==0) Ring(source,24,Down+PI/24,19,Rice,3);
+        if(t>=338 && (t-338)%4==0) Ring(source,24,Down+PI/24,19,Rice,3);
     }
 
     // A common red rice phase, then yellow spokes, a green fan and a blue
     // ring from different sisters. The rice resumes between coloured bursts.
     void FourOfAKind(int t)
     {
-        int age=t%54, cycle=t/54;
-        if(age<25 && age%6==0)
+        int age=(t+8)%76, cycle=(t+8)/76;
+        if((cycle==0 || age>=32) && t%8==0)
             for(int i=0;i<4;i++)
                 Ring(Mirror(i),32,phase+.21f*i+.012f*age,11,Rice,0);
-        if(age is >=25 and <33)
+        if(age is >=0 and <8 && cycle>0)
         {
             var from=Mirror(1+cycle%3);
             for(int j=0;j<7;j++) Fire(from,j*Tau/7+Down,20,Medium,1);
         }
-        if(age is 32 or 35 or 38)
+        if(cycle>0 && age is 10 or 13 or 16)
         {
             var from=Mirror(1+(cycle+1)%3);
             Snipe(from,cycle,13,.149f,15,Medium,2);
         }
-        if(age is 40 or 42 or 44)
+        if(cycle>0 && age is 20 or 22 or 24)
             Ring(Mirror(1+(cycle+2)%3),38,phase+.045f*age,16,Medium,3);
     }
 
     void PerfectFreeze(int t)
     {
-        int age=t%60;
-        if(age<20)
-            for(int j=0;j<15;j++)
+        int age=t%102;
+        if(age<30)
+            for(int j=0;j<11;j++)
             {
                 float angle=phase+j*2.4f+age*.53f;
                 float speed=9+(j*7+age*5)%16;
-                Fire(source,angle,speed,Small,(j+age)%5,waitAt:22-age,hold:20,
+                Fire(source,angle,speed,Small,(j+age)%5,waitAt:32-age,hold:33,
                     then:Polar(phase+j*1.3f-age,9+j%6));
             }
-        if(age==22)
+        if(age==32)
             foreach(var b in bullets) b.Recolor(5);
-        if(age is 26 or 29 or 32)
-            foreach(var target in LockOn(t/60))
-                for(int line=0;line<(age==29?10:11);line++)
+        if(age is 40 or 46 or 52)
+            foreach(var target in LockOn(t/102))
+                for(int line=0;line<(age==46?10:11);line++)
                     for(int depth=0;depth<3;depth++)
-                        Fire(source,target.From(source)+(line-(age==29?4.5f:5))*.18f,
+                        Fire(source,target.From(source)+(line-(age==46?4.5f:5))*.18f,
                             17+depth*2,Small,2,target:target.Id);
     }
 
@@ -83,7 +83,9 @@ internal sealed partial class PlayField
     // from both wings, at their current positions, after the head has passed.
     void PhoenixDive(int t)
     {
-        int age=t%32, volley=t/32;
+        // Each dive is followed by two more closely spaced wing beats.
+        int lap=t%94, wing=lap<40 ? 0 : lap<62 ? 1 : 2;
+        int age=lap-(wing==0 ? 0 : wing==1 ? 40 : 62), volley=3*(t/94)+wing;
         if(age==0) Ring(source,36,phase+volley*.23f,15,Scale,1,size:2);
         if(age<3 || age>16) return;
         foreach(var target in LockOn(volley))
@@ -119,10 +121,10 @@ internal sealed partial class PlayField
     // innermost shell is the first to leave its ring, then the other two.
     void ThreeSteps(int t)
     {
-        int age=t%65;
-        if(age is not (0 or 9 or 21)) return;
-        int step=age==0 ? 0 : age==9 ? 1 : 2;
-        bool alternate=t>=65;
+        int age=t%80;
+        if(age is not (0 or 13 or 34)) return;
+        int step=age==0 ? 0 : age==13 ? 1 : 2;
+        bool alternate=t>=80;
         int lanes=step switch { 0=>38, 1=>47, _=>alternate?28:43 };
         int depth=step==2 ? 3 : 5;
         var style=step<2 ? Crystal : alternate ? Large : Medium;
@@ -134,7 +136,7 @@ internal sealed partial class PlayField
             float end=(step+1)*height*.159f+(j-2)*7*scale+4*Sin(i*2.3f+j);
             int travel=6+step*2;
             Fire(source,theta,end/(travel*scale),style,ink,
-                waitAt:travel,hold:36+step*6-age-travel,
+                waitAt:travel,hold:53+step*7-age-travel,
                 then:Polar(theta,12+j*.8f+step*2));
         }
     }
@@ -183,22 +185,24 @@ internal sealed partial class PlayField
 
     void TunedResurrection(int t)
     {
-        int wave=t/45, age=t%45;
-        int rays=6+4*wave;
+        // 9 complete exchanges, then only the blue ring and the final light.
+        int wave=t/69, age=t%69;
+        int rays=6+2*wave;
         // A pair of concentric curtains follows each set of radial lights.
         // The lights multiply on each cycle, leaving a gap straight down.
-        if(age<24)
+        if(age<36)
             for(int i=0;i<rays;i++)
             {
                 float a=Down+(i+.5f)*Tau/rays;
                 var p=source+Polar(a,62*scale);
-                if(age==0)Fire(p,a,0,Medium,i%2==0?0:2,hold:21,bloom:5,lifetime:21);
-                Beam(p,a,0,3.5f*scale,age,8,13,ink:i%2==0?0:2);
+                if(age==0)Fire(p,a,0,Medium,i%2==0?0:2,hold:33,bloom:5,lifetime:33);
+                Beam(p,a,0,3.5f*scale,age,12,21,ink:i%2==0?0:2);
             }
-        int lanes=30+4*wave;
+        int lanes=30+2*wave;
         if(age<10 && age%2==0)
             Ring(source,lanes,phase+.12f*wave,16-age*.31f,Small,1);
-        if(age is >=14 and <=24 && age%2==0)
+        if(wave==9) return;
+        if(age is >=26 and <=36 && age%2==0)
         {
             for(int i=0;i<lanes;i++)
             {
@@ -208,28 +212,31 @@ internal sealed partial class PlayField
                     then:Polar(a+.17f*scatter,14+3*scatter));
             }
         }
-        if(age is 28 or 30)
-            Ring(source,24+wave*2,phase-.18f*wave+(age-28)*.052f,16,Bubble,3,size:4);
+        if(age is 53 or 56)
+            Ring(source,24+wave*2,phase-.18f*wave+(age-53)*.052f,16,Bubble,3,size:4);
     }
 
     void TunedRecitation(int t)
     {
-        int age=t<84 ? t : (t-84)%34;
+        bool reprise=t>=162;
+        int age=reprise ? t-162 : t;
+        int sustain=reprise ? 88 : 12;
         // The two pairs lie at different heights. Each keeps its lane from
         // the first warning through the last fading frame of the beam.
         for(int side=-1;side<=1;side+=2)
         for(int row=0;row<2;row++)
         {
             var p=At(.5f+side*(.142f+.109f*row),.21f+.21f*row);
-            if(age==0)Fire(p,Down,0,Large,1,hold:25,bloom:6,lifetime:25);
-            if(age<28)Beam(p,Down,0,11*scale,age,9+row*2,14,ink:1);
-            if(t<14)continue;
+            if(age==0)Fire(p,Down,0,Large,1,hold:sustain+21,bloom:6,lifetime:sustain+21);
+            int warning=(reprise ? 10 : 23)+row*2;
+            if(age<warning+sustain+3)Beam(p,Down,0,11*scale,age,warning,sustain,ink:1);
+            if(t<30)continue;
             float tilt=.59f*Sin(.122f*t+.69f*row);
             Fire(p,Down+side*(tilt+.21f),15,Scale,2,-side*.011f);
             if(t%2==0)Fire(p,Down-side*(tilt+.32f),14,Scale,0,side*.009f);
         }
-        if(t>=18 && (t-18)%13==0)Snipe(source,(t-18)/13,3,.55f,16,Bubble,1,8);
-        if(t>=42 && t%6==2)
+        if(t>=37 && (t-37)%13==0)Snipe(source,(t-37)/13,3,.55f,16,Bubble,1,8);
+        if(t>=86 && t%6==2)
             Ring(source,13,phase+.19f*t,12,Medium,3);
     }
 
@@ -237,7 +244,8 @@ internal sealed partial class PlayField
     {
         // The first ripple starts at the caster. Later rings originate at
         // small, unpredictable offsets and overlap as the intervals shrink.
-        ReadOnlySpan<int> beats=[0,20,37,52,65,77,88,98,107,115,122,129];
+        ReadOnlySpan<int> beats=[0,44,82,116,147,174,199,222,244,264,283,301,318,
+            334,349,363,376,388,399,409,418,426,433,440,446];
         for(int i=0;i<beats.Length;i++)
         {
             int delay=beats[i]-t;

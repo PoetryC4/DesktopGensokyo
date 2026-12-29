@@ -469,7 +469,7 @@ internal static partial class PlayArt
             if (!field.Scored)
             {
                 // Crest, emitters and fading shards use the cast clock only.
-                int left = PlayField.ResultTick + PlayField.ReturnBeats - field.Tick;
+                int left = field.ResultTick + PlayField.ReturnBeats - field.Tick;
                 if (field.Card.Figure == Figure.Barrier && !field.Entering)
                     art.Boundaries(field);
                 if (field.ClockStop>=0) art.StopDial(field);
@@ -479,7 +479,7 @@ internal static partial class PlayArt
                     art.Sun(Point.Round(field.Caster), field.Tick, left);
                 else
                     art.Circle(Point.Round(field.Caster), field.Tick, left, seal);
-                if (field.Tick>=PlayField.Release-4 && left>36)
+                if (field.Tick>=PlayField.Release-4 && field.Tick<PlayField.Release+field.AttackTicks)
                     for(int i=0;i<field.EmitterCount;i++)
                     {
                         var pos=field.Emitter(i);

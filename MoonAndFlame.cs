@@ -12,7 +12,7 @@ internal sealed partial class PlayField
         // Open from the upper crescent, extending the two horns downwards.
         // Keep each bearing constant so the cyan rice forms long dotted rays.
         const int spokes = 28;
-        int pairs = Math.Min(spokes / 2, 7 + t / 6);
+        int pairs = Math.Min(spokes / 2, 6 + t / 10);
         for (int i = -pairs; i < pairs; i++)
         {
             float bearing = -Down + (i + .5f) * Tau / spokes;
@@ -40,15 +40,16 @@ internal sealed partial class PlayField
         var sun = At(.5f, .5f);
         var (age, arms, speed, sweep) = t switch
         {
-            < 46 => (t,      3, 16f,  .144f),
-            < 92 => (t - 46, 4, 16f, -.144f),
-            <116 => (t - 92, 5, 25f,  .212f),
-            _    => (t -116, 3, 16f, -.144f)
+            < 48 => (t,      3, 16f,  .144f),
+            < 96 => (t - 48, 4, 16f, -.144f),
+            <120 => (t - 96, 5, 25f,  .212f),
+            <162 => (t -120, 3, 16f, -.144f),
+            _    => (t -162, 3, 19f,  .173f)
         };
         float heading = -.22f + (arms - 3) * .39f;
 
         // The third burst starts with a rapidly expanding solar rim.
-        if (t == 92)
+        if (t == 96)
             for (int i = 0; i < 32; i++)
                 Fire(sun, Tau * i / 32, 23, Medium, 0, bloom: 4);
 

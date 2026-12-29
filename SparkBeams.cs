@@ -91,12 +91,32 @@ internal sealed partial class PlayField
         previousRays[lane]=beam;
     }
 
+    // The first Last Word charge is visibly longer than the gaps between
+    // sweeps. Use real star bullets here so the gathered ring can unwind.
+    const int FinalIntro=54, FinalPeriod=69;
     void SparkPattern(int t,bool final)
     {
         // Three salvos. Each long telegraph fixes the directions of the rays.
         // Final sweeps through those bearings. Master holds them until release.
-        const int period=46, warning=10, sustain=26;
-        int age=t%period, volley=t/period;
+        const int warning=10, sustain=41;
+        int period=final ? FinalPeriod : 68;
+        if (final && t<FinalIntro)
+        {
+            if(t%3==0)
+            {
+                int row=t/3;
+                for(int i=0;i<12;i++)
+                {
+                    float a=phase+i*Tau/12+.103f*row;
+                    var p=source+Polar(a,(48+row*3.7f)*scale);
+                    Fire(p,a+.58f-.087f*row,11+row*.6f,Shot.Star,row%2,
+                        hold:FinalIntro-t,size:1,bloom:2);
+                }
+            }
+            return;
+        }
+        int clock=final ? t-FinalIntro : t;
+        int age=clock%period, volley=clock/period;
         int side=(volley%2==0 ? 1 : -1);
         if (age<warning+sustain+3)
         {
@@ -104,8 +124,8 @@ internal sealed partial class PlayField
             float radius=(final ? 133 : 88)*scale;
             foreach (var target in targets)
             {
-                float sweep=final ? side*.031f : 0;
-                float angle=target.From(source)+sweep*(Math.Clamp(age-warning,0,sustain-1)-8);
+                float sweep=final ? side*.020f : 0;
+                float angle=target.From(source)+sweep*(Math.Clamp(age-warning,0,sustain-1)-13);
                 Beam(source,angle,age>=warning ? sweep : 0,radius,age,warning,sustain,target:target.Id);
             }
         }
@@ -120,15 +140,15 @@ internal sealed partial class PlayField
 
         // Alternate red and blue rows. The rings gather until the cannon
         // contracts, then unwind together into long curling star trails.
-        if (age<=32 && age%2==0)
+        if (age<=48 && age%3==0)
         {
-            int row=age/2;
+            int row=age/3;
             for(int i=0;i<12;i++)
             {
                 float angle=phase+i*Tau/12+side*row*.107f;
                 var p=source+Polar(angle,(53+row*3.4f)*scale);
                 float course=angle+side*(.57f-.088f*row);
-                Fire(p,course,10+row*.71f,Shot.Star,row%2,hold:36-age,
+                Fire(p,course,10+row*.71f,Shot.Star,row%2,hold:51-age,
                     size:1,bloom:2);
             }
         }

@@ -98,7 +98,7 @@ internal static class EarlyPageant
     internal static void Draw(Graphics g,PlayField field)
     {
         int t=field.Tick-PlayField.Release;
-        if(t<0 || t>132) return;
+        if(t<0 || t>=field.AttackTicks) return;
         switch(field.Card.Figure)
         {
             case Figure.WhiteDolls:
@@ -107,10 +107,9 @@ internal static class EarlyPageant
                         if(b.Style==Shot.Doll) g.DrawLine(thread,field.Caster,b.Center);
                 break;
             case Figure.GuardianDance:
-                int beat=t%52;
-                if(beat>=48) break;
-                var p=field.DancePoint(beat);
-                var previous=field.DancePoint(Math.Max(0,beat-1));
+                if(t%100>=92) break;
+                var p=field.DancePoint(t);
+                var previous=field.DancePoint(t%100==0?t:t-1);
                 using(var pen=new Pen(Color.FromArgb(134,255,229,186),2))
                     g.DrawLine(pen,previous.X,previous.Y,p.X,p.Y);
                 Sprite(g,p,field.CasterId,t,p.X<previous.X);
@@ -126,8 +125,9 @@ internal static class EarlyPageant
                 }
                 break;
             case Figure.KarmicSlash:
-                int slash=t%36-20;
-                if(slash is <0 or >3) break;
+                int cut=t%70-54;
+                if(cut is <0 or >11) break;
+                int slash=cut/3;
                 var r=g.VisibleClipBounds;
                 using(var light=new Pen(Color.FromArgb(80,123,165,255),9))
                 using(var core=new Pen(Color.FromArgb(212,245,255,255),2))

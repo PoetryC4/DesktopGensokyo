@@ -10,6 +10,7 @@ internal static class EarlyChecks
         {
             var pool=recalled ? SpellBook.For(SpellBook.Satori) : SpellBook.All;
             var f=new PlayField(1366,768,pool.Single(c=>c.Figure==figure),[3,6,7,14,16],104);
+            Require(age<f.AttackTicks,figure,"scheduled phase missing from attack");
             while(f.Tick<PlayField.Release+age) f.Step();
             return f;
         }
@@ -39,13 +40,13 @@ internal static class EarlyChecks
         var frost=At(TableTurning,0);
         Require(frost.Bullets.Select(b=>b.Path[0]).Distinct().Count()==6 &&
             frost.Bullets.All(b=>b.Style==Scale),TableTurning,"displaced pivots");
-        var dance=At(GuardianDance,17);
+        var dance=At(GuardianDance,26);
         Require(dance.Bullets.Where(b=>b.ColorIndex==1).Any(b=>
-            Vector2.Distance(b.Path[0],dance.DancePoint(17))<16),GuardianDance,"moving emitter");
+            Vector2.Distance(b.Path[0],dance.DancePoint(26))<16),GuardianDance,"moving emitter");
 
         foreach(bool recall in new[]{false,true})
         {
-            var white=At(WhiteDolls,9,recall);
+            var white=At(WhiteDolls,14,recall);
             Require(white.Bullets.All(b=>b.Style==Doll) && white.Bullets.Any(b=>b.Pos!=b.Path[0]),
                 WhiteDolls,"moving puppets before any petals");
             var first=white.Bullets[0].Pos;
@@ -53,52 +54,69 @@ internal static class EarlyChecks
             var petals=white.Bullets.Where(b=>b.Style==Rice).ToArray();
             Require(petals.Length==18 && petals.All(b=>Close(b.Path[0],first) && b.TargetId<0),
                 WhiteDolls,"six three-grain petals must originate at first puppet");
-            while(white.Tick<PlayField.Release+35) white.Step();
+            while(white.Tick<PlayField.Release+57 && !white.Done) white.Step();
             Require(white.Bullets.Any(b=>b.Style==Rice && b.ColorIndex==1),WhiteDolls,"second colour");
         }
 
         var music=At(Stygian,9);
         Require(music.Bullets.Where(b=>b.Style==Needle).Select(b=>b.Path[0]).Distinct().Count()==2,
             Stygian,"two accompanying musicians");
-        var slash=At(KarmicSlash,22);
+        var slash=At(KarmicSlash,64);
         var balls=slash.Bullets.Select(b=>b.Pos).ToHashSet();
         slash.Step();
         Require(balls.Count>0 && slash.Bullets.All(b=>b.Style==Small && balls.Contains(b.Path[0])) &&
             slash.Bullets.Select(b=>b.Path[0]).Distinct().Count()==balls.Count,
             KarmicSlash,"break the surviving spheres at their actual positions");
-        Require(At(LifeAndDeath,100).Bullets.Select(b=>b.ColorIndex).Distinct().Count()==5,
-            LifeAndDeath,"five concurrent colours");
+        Require(At(LifeAndDeath,500).Bullets.Select(b=>b.ColorIndex).Distinct().Count()==6,
+            LifeAndDeath,"all six layers survive into the finale");
         var gate=At(DanmakuBarrier,4);
         Require(gate.Bullets.All(b=>Vector2.Distance(b.Pos,Center(gate))<Vector2.Distance(b.Path[0],Center(gate))),
             DanmakuBarrier,"inward walls");
-        var glow=At(FireflyNight,22);
+        var glow=At(FireflyNight,29);
         var chain=glow.Bullets.Select(b=>b.Pos).ToHashSet();
         glow.Step();
         var flies=glow.Bullets.Where(b=>b.Style==Rice).ToArray();
         Require(flies.Length>0 && flies.All(b=>chain.Contains(b.Path[0])) &&
-            At(FireflyNight,31).Bullets.All(b=>b.Style!=Pellet),FireflyNight,"breakup on the white arc");
-        Require(At(OwlCry,8).Bullets.All(b=>b.ColorIndex==0) && At(OwlCry,16).Bullets.Any(b=>b.ColorIndex==2),
+            At(FireflyNight,39).Bullets.All(b=>b.Style!=Pellet),FireflyNight,"breakup on the white arc");
+        Require(At(OwlCry,8).Bullets.All(b=>b.ColorIndex==0) && At(OwlCry,21).Bullets.Any(b=>b.ColorIndex==2),
             OwlCry,"blue overtakes red");
         var lattice=At(GensokyoLegend,10);
         Require(lattice.Beams.Select(b=>b.Origin).Distinct().Count()==3 &&
-            lattice.Bullets.All(b=>b.Style!=Small) && At(GensokyoLegend,18).Bullets.Any(b=>b.Style==Small),
+            lattice.Bullets.All(b=>b.Style!=Small) && At(GensokyoLegend,24).Bullets.Any(b=>b.Style==Small),
             GensokyoLegend,"laser lattice precedes red rings");
-        Require(At(DragonSeal,12).Bullets.All(b=>b.Style==Talisman) && At(DragonSeal,13).Bullets.Any(b=>b.Style==Small),
+        Require(At(DragonSeal,39).Bullets.All(b=>b.Style==Talisman) && At(DragonSeal,40).Bullets.Any(b=>b.Style==Small),
             DragonSeal,"white chase ring delayed");
         var cannon=At(DoubleSpark,12);
         Require(cannon.Beams.Count==2 && cannon.Beams.All(b=>b.WidthAt(0)>0 && b.TargetId<0) &&
-            cannon.Beams[0].Angle<cannon.Beams[1].Angle && At(DoubleSpark,36).Bullets.Any(b=>b.Style==Star),
+            cannon.Beams[0].Angle<cannon.Beams[1].Angle && At(DoubleSpark,67).Bullets.Any(b=>b.Style==Star),
             DoubleSpark,"simultaneous diverging rays and trailing stars");
-        Require(At(RisingGame,30).Bullets.Any(b=>b.ColorIndex<2 && b.Pos==b.Path[0]) &&
-            At(RisingGame,30).Bullets.Any(b=>b.Style==Bubble),RisingGame,"lattice survives red spiral");
-        var fan=At(BuddhistDiamond,14);
+        Require(At(RisingGame,40).Bullets.Any(b=>b.ColorIndex<2 && b.Pos==b.Path[0]) &&
+            At(RisingGame,40).Bullets.Any(b=>b.Style==Bubble),RisingGame,"lattice survives red spiral");
+        var fan=At(BuddhistDiamond,21);
         Require(fan.Beams.Count==22 && fan.Bullets.All(b=>b.Style==Medium) &&
-            At(BuddhistDiamond,22).Bullets.Any(b=>b.Style==Small),BuddhistDiamond,"two pearl fans first");
-        Require(At(RadiantWorld,110).Bullets.Select(b=>b.ColorIndex).Distinct().Count()==6,
+            At(BuddhistDiamond,37).Bullets.Any(b=>b.Style==Small),BuddhistDiamond,"two pearl fans first");
+        Require(At(RadiantWorld,215).Bullets.Select(b=>b.ColorIndex).Distinct().Count()==6,
             RadiantWorld,"six-colour finale");
         var bridge=At(ReturningBridge,9);
-        Require(bridge.Bullets.All(b=>b.PositionAt!=null) && At(ReturningBridge,54).Bullets.Any(b=>b.TargetId>=0),
+        Require(bridge.Bullets.All(b=>b.PositionAt!=null) && At(ReturningBridge,78).Bullets.Any(b=>b.TargetId>=0),
             ReturningBridge,"curved ribbons then aimed orbs");
+        // Check the far ends explicitly. The old 13-second cutoff
+        // stopped these spells before the last passage could be played.
+        Require(At(GuardianDance,175).Bullets.Any(b=>b.ColorIndex==3),GuardianDance,"return trip");
+        Require(At(WhiteDolls,145,true).Bullets.Any(b=>b.Style==Doll && b.ColorIndex==1),
+            WhiteDolls,"recalled second red passage");
+        Require(At(Stygian,205).Bullets.Any(b=>b.ColorIndex==7),Stygian,"pink finale");
+        Require(At(KarmicSlash,205).Bullets.All(b=>b.Style!=Bubble),KarmicSlash,"third cut");
+        var lastGate=At(DanmakuBarrier,613);
+        Require(lastGate.Bullets.Count>=7*108 &&
+            lastGate.AttackTicks+lastGate.TailTicks>613+65,DanmakuBarrier,"last closure can finish");
+        var third=At(DoubleSpark,173);
+        Require(third.Beams.Count==2 && third.Beams[0].Angle>cannon.Beams[0].Angle,
+            DoubleSpark,"third salvo comes back across the middle");
+        Require(At(BuddhistDiamond,143).Beams.All(b=>b.WidthAt(0)>0),BuddhistDiamond,"fifth flash");
+        Require(At(ReturningBridge,153).Bullets.Any(b=>b.TargetId>=0 && b.Style==Bubble),
+            ReturningBridge,"final aimed orb");
+
         Console.WriteLine("19 early-deck patterns and recalled puppet origins OK");
     }
 }

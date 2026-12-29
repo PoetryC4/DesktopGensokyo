@@ -66,7 +66,7 @@ internal sealed partial class PlayField
     void LateCherrySnow(int t)
     {
         // 花心和飘散的碎樱共用发射点，换向时上一阵落花仍在飞行。
-        int n=t/23, beat=t%23;
+        int n=t/27, beat=t%27;
         float hand=(n&1)==0?1:-1;
         float sweep=phase+n*.317f+hand*(beat*.052f+.061f*Sin(beat*.34f));
         if(beat%2!=0 || beat>18) return;
@@ -82,10 +82,11 @@ internal sealed partial class PlayField
     }
 
     // 同一条轨迹控制声场边缘和内部的反射。先在圆里折返，圆心移动时再收窄。
+    internal const int EchoPeriod=66, EchoBurst=42;
     private Vector2 echoOrigin;
     internal (Vector2 Center,float Radius) EchoDisk(int cycle,int beat)
     {
-        float u=Math.Clamp((beat-10)/16f,0,1);
+        float u=Math.Clamp((beat-18)/(float)(EchoBurst-18),0,1);
         float r=Min(height*.25f,194*scale)*(1-.82f*u*u);
         var end=At(.5f+.08f*Sin(phase+cycle*2.6f),cycle%2==0?.13f:.83f);
         return (Vector2.Lerp(echoOrigin,end,u*u),r);
@@ -93,23 +94,23 @@ internal sealed partial class PlayField
 
     void LateChargedYahoo(int t)
     {
-        int cycle=t/45, beat=t%45;
+        int cycle=t/EchoPeriod, beat=t%EchoPeriod;
         if(beat==0) echoOrigin=source;
-        if(beat<=12 && beat%3==0)
+        if(beat<=24 && beat%4==0)
         {
             for(int i=0;i<24;i++)
             {
-                float a=phase+i*Tau/24+beat*.23f;
-                Fire(echoOrigin,a,16,Scale,beat%2==0?0:2,size:1,lifetime:26-beat,
+                float a=phase+i*Tau/24+beat*.21f;
+                Fire(echoOrigin,a,16,Scale,beat%8==0?0:2,size:1,lifetime:EchoBurst-beat,
                     path:age=>
                     {
                         var disk=EchoDisk(cycle,beat+age);
-                        float ray=1-Abs(age%16-8)/8f;
+                        float ray=1-Abs(age%19-9.5f)/9.5f;
                         return disk.Center+Polar(a+age*.026f,disk.Radius*ray);
                     });
             }
         }
-        if(beat!=26) return;
+        if(beat!=EchoBurst) return;
         var (mouth,radius)=EchoDisk(cycle,beat);
         foreach(var target in LockOn(cycle))
         {
@@ -126,13 +127,13 @@ internal sealed partial class PlayField
 
     void LatePoisonMurder(int t)
     {
-        int claw=t/32, beat=t%32;
-        if(beat>=12) return;
+        int claw=t/55, beat=t%55;
+        if(beat>=15) return;
         // 两排爪尖各走一条锯齿。每齿从两侧长到齿尖，再回到底部。
         for(int side=-1;side<=1;side+=2)
         for(int i=0;i<9;i++)
         {
-            float u=beat/12f;
+            float u=beat/15f;
             float tip=1-Abs(2*u-1);
             float a=Down+claw*.31f+Tau*(i+side*(u+.14f))/9;
             float radius=72+tip*117;
@@ -140,7 +141,7 @@ internal sealed partial class PlayField
             var vertex=Polar(a,radius*scale);
             float exit=a+side*(.65f-.99f*u);
             var velocity=Polar(exit,(10+beat%3*2)*scale);
-            int split=17-beat;
+            int split=23-beat;
             Fire(origin,a,13,Crystal,side>0?1:0,size:1,bloom:2,path:age=>
                 origin+vertex*Min(1,age/(float)split)+velocity*Max(0,age-split));
         }
@@ -148,8 +149,8 @@ internal sealed partial class PlayField
 
     void LateGagouji(int t)
     {
-        int turn=t/26, beat=t%26;
-        if(beat>=18) return;
+        int turn=t/20, beat=t%20;
+        if(beat>=25) return;
         int sign=turn%2==0?1:-1;
         for(int i=0;i<20;i++)
         {
@@ -168,7 +169,7 @@ internal sealed partial class PlayField
     void LateBanquet(int t)
     {
         // 珠链从结心穿出，绕三叶的外缘回卷。蓝方符逐层接替红线。
-        if(t<109)
+        if(t<210)
         {
             var knot=At(.5f,.61f);
             for(int i=0;i<3;i++)
@@ -176,7 +177,10 @@ internal sealed partial class PlayField
             {
                 float start=t+j*.5f;
                 float bearing=i*Tau/3-Down+start*.027f;
-                Fire(knot,bearing,16,Rice,j,size:1,bloom:2,lifetime:77,path:age=>
+                // 末段沿既有的三叶轨迹换成蓝色，老线先行离场。
+                int recolor=Math.Max(1,209-t+i*6);
+                Fire(knot,bearing,16,Rice,j,size:1,bloom:2,waitAt:recolor,releaseInk:j+2,
+                    lifetime:77,path:age=>
                 {
                     float u=age-(start-t);
                     float radius=75+u*2;
@@ -185,8 +189,8 @@ internal sealed partial class PlayField
                 });
             }
         }
-        if(t<21 || t%4!=1) return;
-        int count=6+2*(t/31);
+        if(t<44 || t%4!=0) return;
+        int count=6+2*(t/54)+(t>=207?6:0);
         for(int i=0;i<count;i++)
         {
             float a=phase+i*Tau/count-t*.053f;
@@ -196,38 +200,61 @@ internal sealed partial class PlayField
 
     void LateTanukiChanges(int t)
     {
-        // 十段依次换阵，空拍让队尾先通过。兽从两侧分流，鸟走弯线，纸人上下对行。
-        int act=Math.Min(t/13,9);
-        if(t%13>=10 && act!=9) return;
-        if(t%2==0 && act is not (3 or 6))
+        // 录像中有三次布阵，每次先用红光移到新的发射位，再拉开兽列。
+        // 各段长短按换阵点取整，末段让三种队伍同时走完。
+        int round=t<220?0:t<440?1:2;
+        int beat=t-220*round;
+        if(beat==0)
         {
-            bool cross=act is 1 or 4 or 7 or 9;
+            for(int side=-1;side<=1;side+=2)
+            for(int dir=-round;dir<=round;dir++)
+            {
+                var start=source;
+                var end=At(.5f+side*.34f,.5f+dir*.212f);
+                Fire(start,side==1?0:PI,16,Medium,1,bloom:17,lifetime:17,
+                    path:age=>Vector2.Lerp(start,end,age/17f));
+            }
+        }
+        if(beat<17) return;
+        int act=t switch
+        {
+            <83=>0, <157=>1, <220=>2, <299=>3, <370=>4,
+            <440=>5, <517=>6, <575=>7, <633=>8, _=>9
+        };
+        int walk=beat-17;
+        int step=walk%39;
+        bool cross=step>=14 && step<29;
+        // 切换前给上一批留出退场时间。
+        if((beat>=173 && round<2) || step>=32) return;
+        if(step%2==0)
+        {
             for(int side=-1;side<=1;side+=2)
             for(int dir=-1;dir<=1;dir+=2)
             {
-                var p=cross?At(.5f+side*.47f,.5f-dir*.47f):At(.5f+side*.34f,.5f);
+                float offset=act<2?.34f:.34f+.041f*Sin(walk*.11f);
+                var p=cross?At(.5f+side*.47f,.5f-dir*.47f):At(.5f+side*offset,.5f);
                 float a=cross?Atan2(dir*height,-side*width):dir*Down;
-                Fire(p,a,cross?22:16,Beast,0,size:1,bloom:2);
+                Fire(p,a,cross?24:16,Beast,0,size:1,bloom:2,lifetime:64);
             }
         }
-        if(act>=3 && act!=5 && t%2==1)
+        if(round>=1 && step%2==1 && (step<16 || act>=4))
         {
             for(int side=-1;side<=1;side+=2)
             {
-                int direction=side;
-                var p=At(.5f-side*.48f,act%2==0?.27f:.73f);
-                Fire(p,side>0?0:PI,18,Bird,1,bloom:2,path:age=>
-                    p+new Vector2(direction*age*19,(act%2==0?1:-1)*101*Sin(age*.155f))*scale);
+                int direction=side, sign=act%2==0?1:-1;
+                var p=At(.5f-side*.48f,sign==1?.27f:.73f);
+                Fire(p,side>0?0:PI,18,Bird,1,bloom:2,lifetime:64,path:age=>
+                    p+new Vector2(direction*age*22,sign*101*Sin(age*.155f))*scale);
             }
         }
-        if(act>=6 && t%5==0)
+        if(round==2 && walk%5==0)
         {
-            int lanes=act==9?7:4;
+            int lanes=act-3;
             for(int i=0;i<lanes;i++)
             for(int dir=-1;dir<=1;dir+=2)
             {
                 float x=(i+.5f+dir*.22f+.14f*Sin(act+i))/lanes;
-                Fire(At(x,dir==1?.01f:.99f),dir*Down,13,PaperMan,dir==1?2:3,bloom:2);
+                Fire(At(x,dir==1?.01f:.99f),dir*Down,15,PaperMan,dir==1?2:3,bloom:2);
             }
         }
     }
@@ -235,7 +262,8 @@ internal sealed partial class PlayField
     // 辉针城
     void LateTidalScale(int t)
     {
-        int wave=t/15, beat=t%15;
+        if(t%80>=60) return;
+        int wave=t/80*4+t%80/15, beat=t%80%15;
         int side=(wave/4)%2==0?1:-1;
         var start=At(.5f-.19f*side,.34f);
         // 四色鳞片沿同一条浪脊前进。各鳞片抵达卷曲的浪尖才从圆弧上松开。
@@ -260,7 +288,7 @@ internal sealed partial class PlayField
     internal Vector2 NinthHeadAt(int index,int beat)
     {
         int column=index-4;
-        float u=Math.Clamp(beat/10f,0,1);
+        float u=Math.Clamp(beat/16f,0,1);
         var end=At(.5f+column*.101f,Abs(column) switch
         {
             4=>.5f, 3=>.23f, 2=>.176f, 1=>.15f, _=>.13f
@@ -271,24 +299,24 @@ internal sealed partial class PlayField
     void LateNinthHead(int t)
     {
         // 七个高位飞头、两个低位飞头。每对光束夹着锁定点穿过，不在交点截断。
-        int pulse=(t-10)%24;
+        int pulse=(t-16)%20;
         for(int i=0;i<9;i++)
         {
             var head=NinthHeadAt(i,t);
             if(t==0)
             {
                 int index=i;
-                Fire(head,-Down,12,Small,2,bloom:4,lifetime:10,path:age=>NinthHeadAt(index,age));
+                Fire(head,-Down,12,Small,2,bloom:4,lifetime:16,path:age=>NinthHeadAt(index,age));
             }
-            if(t<10) continue;
-            if(pulse==0 && t%48==10)
+            if(t<16) continue;
+            if(pulse==0)
                 for(int j=0;j<6;j++)
                 {
                     float a=phase+Tau*j/6+i*.33f+t*.02f;
                     Fire(head,a,3.4f,Small,2,waitAt:8,then:Polar(a,10),bloom:2);
                 }
-            if(pulse>=22) continue;
-            foreach(var target in LockOn((t-10)/24))
+            if(pulse>=18) continue;
+            foreach(var target in LockOn((t-16)/20))
             {
                 float bearing=target.From(head);
                 float distance=Vector2.Distance(head,target.Position);
@@ -297,10 +325,10 @@ internal sealed partial class PlayField
                 {
                     float a=bearing+side*slit;
                     // 先指向目标，再让有限长的激光脉冲飞过锁定点。
-                    float speed=Max(distance/9,23*scale);
-                    float start=Max(0,pulse-10)*speed;
-                    float length=pulse<5?distance:Min(6,pulse-4)*speed;
-                    Beam(head+Polar(a,start),a,0,2.7f*scale,pulse,5,17,
+                    float speed=Max(distance/7,25*scale);
+                    float start=Max(0,pulse-8)*speed;
+                    float length=pulse<4?distance:Min(5,pulse-3)*speed;
+                    Beam(head+Polar(a,start),a,0,2.7f*scale,pulse,4,14,
                         target:target.Id,length:length,ink:0);
                 }
             }
@@ -309,17 +337,27 @@ internal sealed partial class PlayField
 
     void LateFullMoonHowl(int t)
     {
-        int beat=t%46;
-        if(beat>=10) return;
+        const int period=66, inhale=18;
+        int beat=t%period;
+        // 残珠离场时先吸回一圈冷光。蓄力的雾不伤人，下一次咆哮才往外冲。
+        if(beat==period-inhale && t+inhale<AttackTicks)
+        {
+            for(int i=0;i<24;i++)
+            {
+                float a=i*Tau/24;
+                Fire(source+Polar(a,7*inhale*scale),a+PI,7,Bubble,i%2,bloom:inhale,lifetime:inhale);
+            }
+        }
+        if(beat>=12) return;
         for(int i=0;i<23;i++)
         {
             float a=phase+Tau*i/23+beat*.17f;
             float v=14+Sin(i*4.53f+beat*3.71f)*3;
             // 雾团自身会消散，雾里藏着的小珠才是第二波。小珠提前冲出月晕。
-            Fire(source,a,v,beat%3==0?Bubble:Medium,beat%2,bloom:4,lifetime:19-beat);
+            Fire(source,a,v,beat%3==0?Bubble:Medium,beat%2,bloom:4,lifetime:27-beat);
             if((i+beat)%2==0)
-                Fire(source,a,v,Small,2+i%2,waitAt:11-beat,
-                    then:Polar(a+.21f*Sin(i),21+i%4),bloom:10-beat,size:1,lifetime:52);
+                Fire(source,a,v,Small,2+i%2,waitAt:17-beat,
+                    then:Polar(a+.21f*Sin(i),19+i%4),bloom:16-beat,size:1,lifetime:62);
         }
     }
 
@@ -328,15 +366,15 @@ internal sealed partial class PlayField
         // 同一根弦上的小珠走相同的曲线，拨弦时左右相差半个周期。
         for(int side=-1;side<=1;side+=2)
         {
-            int pulse=t+(side>0?16:0), beat=pulse%32;
-            if(beat>24) continue;
-            int dir=side, group=pulse/32;
+            int pulse=t-(side>0?21:0), beat=pulse%42;
+            if(pulse<0 || pulse>=168 || beat>23) continue;
+            int dir=side, group=pulse/42;
             float shift=phase+group*1.87f;
             for(int i=0;i<4;i++)
             {
                 float lane=.28f+i*.048f+.025f*Cos(i+shift);
                 float speed=13.5f+(i%2)*2;
-                float arc=.23f+group*.043f-.018f*i;
+                float arc=.23f+group*.075f-.018f*i;
                 var p=At(.5f+side*lane,.995f);
                 Fire(p,-Down,speed,Small,(i+group)%3,bloom:2,path:age=>
                 {
@@ -352,7 +390,7 @@ internal sealed partial class PlayField
     {
         if(t%3!=0) return;
         // 倒箭从两肩射出。逐箭根据穿越顶边的时间和位置，衔接脚下第二程。
-        int wave=t/21;
+        int wave=t/39;
         for(int side=-1;side<=1;side+=2)
         for(int i=0;i<7;i++)
         {
@@ -371,7 +409,7 @@ internal sealed partial class PlayField
 
     void LateSevenIssun(int t)
     {
-        if(t%26==0)
+        if(t%25==0)
         {
             for(int i=0;i<7;i++)
             for(int row=0;row<2;row++)
@@ -383,10 +421,11 @@ internal sealed partial class PlayField
         }
         // 历次加入的大玉不撤走，连同最初的七色双弧一起换向。
         ReadOnlySpan<int> colors=[3,2,5,0];
+        ReadOnlySpan<int> entries=[17,48,186,234];
         for(int i=0;i<colors.Length;i++)
         {
-            int age=t-12-i*29;
-            if(age<0 || age%22!=0) continue;
+            int age=t-entries[i];
+            if(age<0 || age%24!=0) continue;
             float hand=i%2==0?1:-1;
             Ring(source,12,phase+hand*(age*.039f+i*1.3f),11+i,Large,colors[i],-hand*.005f);
         }
@@ -400,11 +439,11 @@ internal sealed partial class PlayField
     void LateSpiritDrum(int t)
     {
         // 一面鼓的七个落点依次敲响。后半轮四面夹击。
-        for(int cycle=0;cycle<=4;cycle++)
+        for(int cycle=0;cycle<=5;cycle++)
         for(int edge=0;edge<4;edge++)
         {
-            if(cycle<4 && cycle!=edge) continue;
-            int beat=t-cycle*24;
+            if(cycle<5 && edge!=Math.Max(0,cycle-1)) continue;
+            int beat=t-(cycle switch {0=>0,1=>35,2=>76,3=>91,4=>106,_=>120});
             if(beat<0 || beat>36) continue;
             for(int i=0;i<7;i++)
             {
@@ -431,22 +470,22 @@ internal sealed partial class PlayField
 
     void LateSticking(int t)
     {
-        int group=t/36, beat=t%36;
+        int group=t/56, beat=t%56;
         int side=group%2==0?1:-1;
         float direction=side==1?PI:0;
-        // 先大玉、后细珠、再大玉，三列从同一侧敲入，再换手。
-        if(beat is 0 or 19)
+        // 一侧连敲三排大玉，两次细珠夹在鼓点之间，再换手。
+        if(beat is 0 or 19 or 40)
             for(int i=0;i<10;i++)
             {
                 float wobble=Cos(phase+beat*.22f+i*1.05f);
                 var p=At(.5f+side*.485f,(i+.5f+.17f*wobble)/10);
                 Fire(p,direction,21+3*wobble,Large,1,side*.002f,bloom:2);
             }
-        if(beat!=8) return;
+        if(beat is not (8 or 29)) return;
         for(int i=0;i<27;i++)
         {
             float y=(i+.5f)/27;
-            float bend=phase+group*1.72f+y*15;
+            float bend=phase+group*1.72f+y*15+beat*.1f;
             var p=At(.5f+side*.49f,y);
             Fire(p,direction,18,Small,0,bloom:3,path:age=>
                 p-new Vector2(side*(18*age+57*Sin(bend+age*.105f)*Min(1,age*.16f)),0)*scale);
@@ -456,11 +495,11 @@ internal sealed partial class PlayField
     // 绀珠传
     void LateEagleShot(int t)
     {
-        int wave=t/48, beat=t%48;
-        if(beat==0 || beat==4)
+        int wave=t/75, beat=t%75;
+        if(beat is 0 or 8)
             for(int i=0;i<32;i++)
-                Fire(source,phase+i*Tau/32+beat*.22f,16,Bubble,2,bloom:4,lifetime:13);
-        if(beat is 16 or 24)
+                Fire(source,phase+i*Tau/32+beat*.22f,12,Bubble,2,bloom:4,lifetime:21);
+        if(beat is 20 or 32)
             Ring(source,31,phase+t*.09f,13,Scale,1);
         if(beat>=18) return;
         // 烟团包住第一截弹道。鳞片在同一圈顶点上向两侧折弯，交织出星芒。
@@ -468,18 +507,18 @@ internal sealed partial class PlayField
         {
             float a=phase+wave*.24f+Tau*i/10;
             for(int side=-1;side<=1;side+=2)
-                Fire(source,a,14,Scale,0,waitAt:10,then:Polar(a+side*1.55f,16),
-                    bloom:9,lifetime:63);
+                Fire(source,a,11,Scale,0,waitAt:14,then:Polar(a+side*1.55f,14),
+                    bloom:13,lifetime:78);
         }
     }
 
     void LateSeptember(int t)
     {
-        if(t%46!=0) return;
+        if(t%77!=0) return;
         // 每朵花由六个独立小环组成。从施术者身边推出花冠，脱落时沿小环半径四散。
         for(int i=0;i<10;i++)
         {
-            float bearing=phase+t/46*.24f+Tau*i/10;
+            float bearing=phase+t/77*.24f+Tau*i/10;
             var start=source;
             var stem=Polar(bearing,208*scale);
             for(int j=0;j<6;j++)
@@ -489,16 +528,16 @@ internal sealed partial class PlayField
                 float a=Tau*k/7+petal;
                 var offset=(Polar(petal,36)+Polar(a,16))*scale;
                 var exit=Polar(a+.19f*Sin(i*4.14f+k),(7+(j+k*3+i)%6)*scale);
-                int release=16+(i+k)%3;
-                Fire(start,bearing,14,Small,j,size:1,bloom:8,lifetime:65,path:age=>
-                    start+stem*Min(1,age/13f)+offset*Min(1,age/11f)+exit*Max(0,age-release));
+                int release=20+(i+k)%3;
+                Fire(start,bearing,14,Small,j,size:1,bloom:10,lifetime:77,path:age=>
+                    start+stem*Min(1,age/17f)+offset*Min(1,age/14f)+exit*Max(0,age-release));
             }
         }
     }
 
     void LateIndigoDream(int t)
     {
-        int beat=t%58;
+        int beat=t%90;
         var start=source;
         if(beat<25)
         {
@@ -508,7 +547,7 @@ internal sealed partial class PlayField
                 float u=(beat+k/6f)/25;
                 float a=-u*Tau;
                 float r=(105+46*u)/Max(Abs(Cos(a)),Abs(Sin(a)));
-                int split=29-beat;
+                int split=32-beat;
                 var exit=Polar(a-.56f+Sin(a*4)*.47f,11*scale);
                 Vector2 AtAge(int age)
                 {
@@ -519,15 +558,15 @@ internal sealed partial class PlayField
                 Fire(AtAge(0),a,4,Dream,0,bloom:2,path:AtAge);
             }
         }
-        if(beat is <21 or >=46) return;
+        if(beat is <27 or >=54) return;
         for(int k=0;k<7;k++)
         {
             // 粉色线头一边绕大环、一边自转，并非同时出现的多路放射弹。
-            float u=(beat-21+k/7f)/25;
+            float u=(beat-27+k/7f)/27;
             float b=Down+Tau*u;
             float a=Tau*7*u;
             var p=start+(Polar(b,141)+Polar(a,47))*scale;
-            Fire(p,b,4,Dream,1,waitAt:48-beat,then:Polar(a+b,10),bloom:2);
+            Fire(p,b,4,Dream,1,waitAt:56-beat,then:Polar(a+b,10),bloom:2);
         }
     }
 
@@ -567,7 +606,9 @@ internal sealed partial class PlayField
     const int LilyFlight=10;
     void LateKillingLily(int t)
     {
-        ReadOnlySpan<int> launches = [0,16,32,48,68,99,115];
+        int cycle=t/116;
+        t%=116;
+        ReadOnlySpan<int> launches = [0,16,32,48,72];
         for (int i=0;i<launches.Length;i++)
         {
             int age=t-launches[i];
@@ -583,8 +624,8 @@ internal sealed partial class PlayField
             }
             else
             {
-                float offset=i switch { 0=>.91f, 1=>.16f, 2=>.29f, 3=>.89f, 5=>.12f, _=>.85f };
-                float x=(Seed&1)==0 ? offset : 1-offset;
+                float offset=i switch { 0=>.91f, 1=>.16f, 2=>.29f, _=>.89f };
+                float x=((Seed+cycle)&1)==0 ? offset : 1-offset;
                 LilySeed(At(x,1),-Vector2.UnitY,age,false);
             }
         }
@@ -664,7 +705,7 @@ internal sealed partial class PlayField
         if (row>=ColdRows) { row=0; group++; }
         int fired=group*ColdGroup+row*ColdStep;
         float arrival=fired-launch;
-        if (fired<0 || fired>Min(132,Tick-Release) || arrival>4 || radius<1) return false;
+        if (fired<0 || fired>Min(AttackTicks-1,Tick-Release) || arrival>4 || radius<1) return false;
         float pitch=Tau/ColdLanes;
         float lane=Round((Atan2(home.Y,home.X)-Down)*2/pitch);
         float shift=(((int)lane+row)&1)==0 ? .25f : -.25f;
@@ -677,18 +718,20 @@ internal sealed partial class PlayField
 
     void LateLunarImpact(int t)
     {
-        const int first=17, traverse=18;
+        const int first=25, traverse=25, interval=90;
         // 月球在上下边界间反复折返；撞击下沿时只有上沿发星，撞击上沿时反之。
         for(int moon=0;moon<4;moon++)
         {
-            int age=t-31*moon;
+            int launch=interval*moon, age=t-launch;
             if(age<0) break;
             if(age==0)
             {
                 var start=source;
                 float dx=(moon%2==0?1:-1)*(13+3*moon)*scale;
                 const int radius=49;
-                Fire(start,Down,17,Moon,0,size:radius-ShotSizes.Radius(Moon),bloom:3,lifetime:150,path:k=>
+                // 每个月球都留到本轮最后一次实际触边。随后只让星潮飞行。
+                int last=first+(AttackTicks-launch-first)/traverse*traverse;
+                Fire(start,Down,17,Moon,0,size:radius-ShotSizes.Radius(Moon),bloom:3,lifetime:last,path:k=>
                 {
                     float w=width-2*radius;
                     float x=width-radius-Abs(Abs(start.X-radius+dx*k)%(2*w)-w);

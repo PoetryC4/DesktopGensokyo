@@ -164,9 +164,15 @@ internal sealed partial class PlayField
     public bool Leftward => Entering ? start.X > perch.X : drift < 0;
     public int Seed { get; }
     public int Tick { get; private set; }
-    // Keep the entire barrage on the old clock. Only the curtain call grows.
-    internal const int ClearTick=180, ResultTick=ClearTick+5, ReactionBeats=24, MaxDelay=3,
-        ReturnTick=ResultTick+ReactionBeats+MaxDelay, ReturnBeats=15;
+    // The spell owns its attack and travel time. Only entrance, fade,
+    // reactions and the return home share a clock across all cards.
+    private readonly SpellTiming timing;
+    internal const int FadeBeats=5, ReactionBeats=24, MaxDelay=3, ReturnBeats=15;
+    internal int AttackTicks => timing.AttackTicks;
+    internal int TailTicks => timing.TailTicks;
+    internal int ClearTick => Release + AttackTicks + TailTicks;
+    internal int ResultTick => ClearTick + FadeBeats;
+    internal int ReturnTick => ResultTick + ReactionBeats + MaxDelay;
     public int Duration => ReturnTick+ReturnBeats;
     public RoundMood CasterResult { get; private set; }
     public bool Scored => Tick>=ResultTick;
@@ -201,6 +207,7 @@ internal sealed partial class PlayField
         PointF? origin = null, PointF[]? positions = null)
     {
         Card = card;
+        timing = SpellTiming.For(card.Figure);
         if (dodgerIds.Length > 64) throw new ArgumentOutOfRangeException(nameof(dodgerIds));
         if (positions != null && positions.Length != dodgerIds.Length)
             throw new ArgumentException("每个躲避者需要一个起点", nameof(positions));
@@ -325,8 +332,8 @@ internal sealed partial class PlayField
             return;
         }
 
-        if (Tick>=Release && drift!=0 && (Tick-Release)%2==0 &&
-            (Card.Figure!=Figure.FinalSpark || (Tick-Release)%46>=38))
+        if (Tick>=Release && Tick<Release+AttackTicks && drift!=0 && (Tick-Release)%2==0 &&
+            (Card.Figure!=Figure.FinalSpark || Tick-Release>=FinalIntro && (Tick-Release-FinalIntro)%FinalPeriod>=54))
         {
             // Two-beat steps, with a hard turn at the ends. Don't cut
             // through somebody dodging in front of the caster.

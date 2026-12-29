@@ -7,14 +7,14 @@ internal static partial class SpellBook
     private static SpellCard[] EarlyCards() =>
     [
         new(9,Figure.ScarletGensokyo,"「红色的幻想乡」",Post.Roving,"紫大玉先展开外轮，红色小玉从团簇里旋开，前一波未尽下一波再起",[Red,Rose,Purple,0x912ef0]),
-        new(10,Figure.FragileWing,"咒弹「易碎之翼」",Post.Roving,"沿卷曲的彩带向目标落下，轨迹上留下的七色米弹依次脱离",[Red,Amber,Yellow,Green,Aqua,Blue,Purple]),
+        new(10,Figure.FragileWing,"咒弹「易碎之翼」",Post.Roving,"卷曲的彩带追向目标，展开成扇后再次收束，七色米弹依次脱离",[Red,Amber,Yellow,Green,Aqua,Blue,Purple]),
         new(10,Figure.BarrageHeart,"「弹幕的心脏」",Post.High,"成对的红色心核向外分离，反向弯曲的粉色弹链在瓣间交错",[Red,0xff99d2,Rose,White]),
         new(11,Figure.TableTurning,"怪符「桌灵转」",Post.Roving,"霜蓝鳞弹从偏心小涡向外卷，前后两圈交替换向",[Blue,0x8196ff,White,Sky]),
         new(12,Figure.GuardianDance,"童符「护法天童乱舞」",Post.High,"分身沿折线疾行，蓝、红、黄鳞弹沿路展开，回中绽开橙色螺旋",[Blue,Red,Yellow,Amber]),
         new(13,Figure.WhiteDolls,"白符「白垩的俄罗斯人偶」",Post.High,"方阵中飞出小人偶，沿弧线依次定点，放出成束的蓝白、红白六瓣花",[0x7687ff,Red,White,0xa8a6dc]),
-        new(15,Figure.Stygian,"骚葬「幽冥河畔」",Post.High,"主旋律先展开八股旋流，色调由金转紫，两侧副机穿插交叉光针",[Yellow,0xccee64,Green,Aqua,Sky,0x9497ff,0xec88ff]),
+        new(15,Figure.Stygian,"骚葬「幽冥河畔」",Post.High,"主旋律先展开八股旋流，色调由金转紫，两侧副机穿插交叉光针",[Yellow,0xccee64,Green,Aqua,Sky,0x9497ff,0xec88ff,0xff98b6]),
         new(18,Figure.KarmicSlash,"狱神剑「业风神闪斩」",Post.High,"上方半灵铺开多重蓝玉弧，横斩过后每颗大玉从原位碎成红紫珠群",[0x5248ff,0xbd45ff,Rose,Red]),
-        new(21,Figure.LifeAndDeath,"结界「生与死的境界」",Post.High,"蓝米旋出，紫珠排成短列，成对红玉套环，末段金青两股从两侧卷出",[0x8885ee,0xca77ec,Red,Yellow,Aqua]),
+        new(21,Figure.LifeAndDeath,"结界「生与死的境界」",Post.High,"蓝米旋出，紫珠排成短列，成对红玉套环，深蓝扇加密，末段金青两股从两侧卷出",[0x8885ee,0xca77ec,Red,Yellow,Aqua,0x544bff]),
         new(21,Figure.DanmakuBarrier,"紫奥义「弹幕结界」",Post.Center,"蓝紫两色分段向内收拢，弧墙、碎段和交错长环逐幕变换",[0x7775ff,0xe540ff,Sky,Rose]),
         new(23,Figure.FireflyNight,"隐虫「永夜蛰居」",Post.High,"白点卷成弧链，先后在弧上分解为青黄两色的萤火",[White,0xcbff58,0x76ffab,Yellow]),
         new(24,Figure.OwlCry,"声符「木菟的咆哮」",Post.Roving,"两道红色声波沿圆周逐段闭合，外层变蓝，前后波心错位",[Red,0xfe778c,Blue,Sky]),
@@ -58,7 +58,8 @@ internal sealed partial class PlayField
 
     void EarlyScarlet(int t)
     {
-        int wave=t/26, beat=t%26;
+        // The waves start at 0, 3.3, 6.7, 10, 13.3 and 16.7 seconds.
+        int wave=(3*t+1)/100, beat=t-(wave*100+1)/3;
         float axis=phase+wave*1.89f;
         if (beat is 0 or 2)
             Ring(source,18,axis+.03f*beat,23-beat,Bubble,2+beat/2,size:6);
@@ -77,7 +78,29 @@ internal sealed partial class PlayField
     Vector2 wingOrigin;
     void EarlyWing(int t)
     {
-        int wave=t/32, beat=t%32;
+        // A narrow aimed ribbon opens into a shared fan, then
+        // returns to the original chase for the closing pair.
+        if(t is >=90 and <143)
+        {
+            int age=t-90;
+            if(age>=25) return;
+            var pivot=perch;
+            for(int i=0;i<9;i++)
+            {
+                float axis=phase+i*Tau/9;
+                for(int n=0;n<2;n++)
+                {
+                    float u=age+n*.5f;
+                    var p=pivot+(Polar(axis,14*u)+Polar(axis+Down,Sin(u*.49f)*Min(45,5*u)))*scale;
+                    float a=axis+.46f*Sin(u*.38f);
+                    Fire(p,a,0,Rice,i+age+n,hold:9,
+                        then:Polar(a+1.3f*Sin(i*2.08f+u),11+3*Cos(i+u)));
+                }
+            }
+            return;
+        }
+        int wave=t<90?t/30:3+(t-143)/34;
+        int beat=t<90?t%30:(t-143)%34;
         if (beat==0)
         {
             wingOrigin=source;
@@ -122,11 +145,11 @@ internal sealed partial class PlayField
     {
         // In the recording each tip is a pair. The lobes open, cross the
         // neighbouring trails and leave a clean split down the middle.
-        int age=t%42, wave=t/42;
-        if(age is >=8 and <21 && age%2==0)
+        int age=t<100?t:t-100, wave=t<100?0:1;
+        if(age is >=16 and <55 && age%3==1)
         {
-            float a=wave*.53f+age*.17f;
-            Ring(source,18,a,11+age*.17f,Rice,1,spin:.026f);
+            float a=wave*.53f+age*.099f;
+            Ring(source,18,a,8+age*.072f,Rice,1,spin:.026f);
         }
         if (age!=0) return;
         int arms=wave%2==0?6:8;
@@ -137,20 +160,20 @@ internal sealed partial class PlayField
             float a=Down+i*Tau/arms, hand=side;
             Vector2 Trail(float beats)
             {
-                float reach=beats*17;
-                float spread=Min(1,beats/8f)*(19+74*(1-Cos(beats*.245f)));
+                float reach=beats*8.6f;
+                float spread=Min(1,beats/16f)*(19+74*(1-Cos(beats*.1225f)));
                 return center+(Polar(a,reach)+Polar(a+hand*Down,spread))*scale;
             }
             Fire(center,a,0,Heart,0,size:4,path:k=>Trail(k));
             for(int j=1;j<=16;j++)
             {
-                float lag=j*.80f;
+                float lag=j*1.60f;
                 Fire(center,a,0,Rice,1,size:1,path:k=>
                 {
                     float d=Max(0,k-lag);
                     // The chain stays attached initially, then fans out.
-                    float free=Max(0,k-24);
-                    return Trail(d)+Polar(a+hand*.82f,free*scale*(2+3*Sin(lag)));
+                    float free=Max(0,k-48);
+                    return Trail(d)+Polar(a+hand*.82f,free*scale*(1+1.5f*Sin(lag*.5f)));
                 });
             }
         }
@@ -158,40 +181,45 @@ internal sealed partial class PlayField
 
     void EarlyFrost(int t)
     {
-        int age=t%23, wave=t/23;
-        if (age>=17) return;
+        int wave=t/87*2+(t%87>=44?1:0);
+        int age=t%87-(wave%2==0?0:44);
+        if (age>=27) return;
         int side=wave%2==0?1:-1;
         // Each whorl starts at its own displaced pivot. The following
         // whorl turns against it while the older scales continue outward.
         var pivot=source+Polar(phase+wave*2.40f,52*scale);
         for(int i=0;i<6;i++)
         {
-            float a=phase+i*Tau/6+side*age*.155f;
+            float a=phase+i*Tau/6+side*age*.119f;
             var p=pivot+Polar(a,39*scale);
-            Ring(p,3,a+.59f*side,12+2*Sin(age*.33f),Scale,i%2,side*.012f);
+            Ring(p,3,a+.59f*side,13+2*Sin(age*.26f),Scale,i%2,side*.012f);
         }
     }
 
     // Extended positions are reserved for the moving afterimage. Keeping
     // the caster's own centre in its safe band preserves runner clearance.
-    internal Vector2 DancePoint(float t)
+    internal Vector2 DancePoint(int t)
     {
-        ReadOnlySpan<Vector2> points=[new(.5f,.26f),new(.86f,.22f),new(.13f,.83f),
-            new(.82f,.80f),new(.14f,.27f),new(.5f,.51f),new(.5f,.26f)];
-        int phaseIndex=Math.Clamp((int)t/8,0,5);
-        Vector2 p=Vector2.Lerp(points[phaseIndex],points[phaseIndex+1],
-            Math.Clamp((t-phaseIndex*8)/8,0,1));
-        return At(p.X,p.Y);
+        // A short dash, a stop at the wall, then the next diagonal.
+        // The second pass comes back across the same work area.
+        ReadOnlySpan<int> beats=[0,6,16,22,34,43,50,58,68,83,92];
+        ReadOnlySpan<Vector2> points=[new(.82f,.24f),new(.85f,.22f),new(.12f,.82f),
+            new(.16f,.80f),new(.14f,.22f),new(.14f,.82f),new(.82f,.45f),new(.15f,.34f),
+            new(.50f,.39f),new(.50f,.39f),new(.50f,.25f)];
+        int age=t%100, i=0;
+        while(i<beats.Length-2 && age>=beats[i+1]) i++;
+        var p=Vector2.Lerp(points[i],points[i+1],
+            Math.Clamp((age-beats[i])/(float)(beats[i+1]-beats[i]),0,1));
+        return At(t>=100?1-p.X:p.X,p.Y);
     }
     void EarlyDance(int t)
     {
-        int age=t%52;
-        var p=DancePoint(age);
-        if (age<40)
+        int age=t%100;
+        var p=DancePoint(t);
+        if(age is <18 or >=22 and <38 or >=43 and <62)
         {
-            int color=age<16 ? 0 : age<26 ? 1 : 2;
+            int color=age<18?0:age<38?1:2;
             float axis=phase+age*.38f;
-            // Start outside the silhouette so the moving dancer remains visible.
             for(int i=0;i<10;i++)
             {
                 float a=axis+i*Tau/10;
@@ -199,20 +227,19 @@ internal sealed partial class PlayField
                 if(age%2==0) Fire(p+Polar(a+.10f,15),a+.1f,12,Scale,color);
             }
         }
-        else if (age<47)
-            Ring(DancePoint(40),16,phase+(age-40)*.12f,10+(age-40)*1.7f,Scale,3);
+        else if(age is >=70 and <83)
+            Ring(p,12,phase+(age-70)*.12f,10+(age-70)*.84f,Scale,3);
     }
 
     void EarlyDolls(int t)
     {
         // Square seals travel out from Alice before the puppets fire.
         // The next colour starts at the opposite side of the work area.
-        int wave=t/25, beat=t%25, row=wave%2;
-        if (wave>=5) return;
+        int wave=t/42, beat=t%42, row=wave%2;
         for (int i=0;i<10;i++)
         {
-            int age=beat-i;
-            if (age<0 || age>16) continue;
+            int age=beat-2*i;
+            if (age<0 || age>21) continue;
             float x=(i+.6f)/10.2f;
             if (row!=0) x=1-x;
             float y=.25f+.09f*Sin(x*Tau*1.1f+wave*1.5f)+.21f*Square(i/9f)+.126f*(i%2);
@@ -221,17 +248,17 @@ internal sealed partial class PlayField
             {
                 var origin=source;
                 float bend=(row==0?-1:1)*Min(90*scale,height*.12f);
-                Fire(origin,0,0,Shot.Doll,row,lifetime:16,size:3,path:k=>
+                Fire(origin,0,0,Shot.Doll,row,lifetime:21,size:3,path:k=>
                 {
-                    float u=Min(1,k/8f);
+                    float u=Min(1,k/12f);
                     return Vector2.Lerp(origin,p,u)+new Vector2(0,bend*4*u*(1-u));
                 });
             }
-            if (age==10 || age==13 && i%2==0)
+            if (age==15 || age==19 && i%2==0)
             {
                 // Three grains form a tight petal, not three concentric
                 // wheels. Vary the petal's direction for each new doll.
-                float axis=phase+wave*.31f+i*.67f+(age-10)*.053f;
+                float axis=phase+wave*.31f+i*.67f+(age-15)*.043f;
                 for(int n=-1;n<=1;n++)
                     Ring(p,6,axis+n*.047f,12+n*.7f,Rice,row,size:1);
             }
@@ -247,11 +274,13 @@ internal sealed partial class PlayField
 
     void EarlyStygian(int t)
     {
-        int ink=Math.Min(6,t/19);
+        int ink=t switch { <38=>0, <62=>1, <89=>2, <119=>3, <139=>4, <163=>5, <190=>6, _=>7 };
         // Eight straight spokes first, then eight curved ones. The two
         // accompanying sisters keep playing through each colour change.
-        int u=Math.Max(0,t-4);
-        float angle=.112f*u+.52f*Sin(u*.132f);
+        // Each passage reverses the turn, without resetting the
+        // orientation when the palette steps to the next colour.
+        int u=Math.Max(0,t-5);
+        float angle=1.72f*(1-Cos(u*.074f));
         Ring(source,8,angle,15,Rice,ink,size:1);
         Ring(source,8,angle+.040f,12,Rice,ink,size:1);
         if(t%14==9)
@@ -267,11 +296,17 @@ internal sealed partial class PlayField
 
     void EarlySlash(int t)
     {
-        int age=t%36, wave=t/36;
+        int age=t%70, wave=t/70;
         var point=At(wave%2==0?.72f:.28f,.04f);
-        if (age is 0 or 7 or 14)
-            Ring(point,32,phase+.27f*wave+age*.041f,16,Bubble,0,size:7);
-        if (age!=23) return;
+        if (age is 0 or 12 or 24 or 36 or 48)
+            for(int i=0;i<32;i++)
+            {
+                float a=phase+.27f*wave+age*.024f+i*Tau/32;
+                // The rings freeze together while the horizontal cuts
+                // are visible. Only the surviving pearls can shatter.
+                Fire(point,a,10,Bubble,0,waitAt:50-age,hold:11,size:7);
+            }
+        if (age!=65) return;
         // Cut only the blue spheres which actually survived on screen.
         // Do not invent an independent shard ring around a fixed radius.
         int n=0;
@@ -282,9 +317,9 @@ internal sealed partial class PlayField
             var p=b.Pos;
             bullets.RemoveAt(i);
             int ink=p.X<point.X ? 1 : 3;
-            for (int j=0;j<7;j++)
+            for (int j=0;j<6;j++)
             {
-                float a=phase+n*2.39f+j*Tau/7;
+                float a=phase+n*2.39f+j*Tau/6;
                 Fire(p,a,9+4*Sin(n*1.61f+j),Small,ink,bloom:2,size:1);
             }
             n++;
@@ -297,18 +332,22 @@ internal sealed partial class PlayField
         // share a radius, while the late streams curl in opposite hands.
         if(t%2==0)
             Ring(source,12,phase+.018f*t,13,Rice,0);
-        if(t>=22 && (t-22)%11 is 0 or 1 or 2)
-            Ring(source,28,phase-.073f*((t-22)/11),13,Small,1);
-        if(t>=42 && (t-42)%14==0)
+        if(t>=95 && (t-95)%16 is 0 or 1 or 2)
+            Ring(source,28,phase-.073f*((t-95)/16),13,Small,1);
+        if(t>=170 && (t-170)%18==0)
             for(int side=-1;side<=1;side+=2)
                 Ring(source,16,phase-.027f*t+side*.044f,16,Bubble,2,size:5);
-        if(t>=77)
+        // A tighter indigo fan winds up before the two broad, brightly
+        // coloured fans join the older layers in the last twenty seconds.
+        if(t>=264 && t%2==0)
+            Fan(source,5,phase-.125f*t,.083f,13,Rice,5);
+        if(t>=366)
         {
-            float a=phase+t*.133f;
+            float a=phase+t*.065f;
             for(int j=-2;j<=2;j++)
             {
                 Fire(source,a+.112f*j,16,Medium,3);
-                if(t>=96) Fire(source,a+PI+.112f*j,16,Medium,4);
+                if(t>=455) Fire(source,a+PI+.112f*j,16,Medium,4);
             }
         }
     }
@@ -317,9 +356,14 @@ internal sealed partial class PlayField
     {
         // Five closures, not five copies of a wavy ring. Early arcs leave
         // broad doors. Short shutters follow, then long interlocking walls.
-        int stage=t/27, age=t%27;
-        if (age%6!=0 || age>18) return;
-        int ring=age/6;
+        ReadOnlySpan<int> starts=[0,130,260,400,550];
+        int stage=0;
+        while(stage<4 && t>=starts[stage+1]) stage++;
+        int age=t-starts[stage];
+        int gap=stage==4?9:12;
+        int lastLaunch=stage switch { 0 or 1=>72, 2=>84, 3=>96, _=>63 };
+        if(age>lastLaunch || age%gap!=0) return;
+        int ring=age/gap;
         int gates=stage switch { 0=>4, 1=>6, 2=>18, 3=>14, _=>2 };
         int dots=Math.Max(5,108/gates);
         float radius=Min(width*.48f,height*.465f);
@@ -339,14 +383,23 @@ internal sealed partial class PlayField
                     1=>.43f*u*sign,
                     2=>.22f*sign,
                     3=>.31f*sign+.13f*Sin(u*Tau),
-                    _=>.49f*u
+                    _=>.82f*u
                 };
                 var p=center+Polar(a,radius);
-                int travel=24;
+                int travel=stage==4?66:59;
+                float slant=stage switch
+                {
+                    0=>0,
+                    1=>u*.21f*sign,
+                    2=>.06f*Sin(gate*3.12f+ring),
+                    3=>.11f*Cos(a*3+ring),
+                    _=>.18f*Sin(a*2+ring*.72f)
+                };
                 Fire(p,a+PI,0,Scale,(gate+ring)%2,bloom:3,lifetime:travel,path:k=>
                 {
                     float f=k/(float)travel;
-                    return center+Polar(a+f*bend,radius*(1-f*.84f));
+                    float reach=1-f*.84f+slant*Sin(PI*f);
+                    return center+Polar(a+f*bend,radius*reach);
                 });
             }
         }
@@ -354,29 +407,29 @@ internal sealed partial class PlayField
 
     void EarlyFireflies(int t)
     {
-        int age=t%35, wave=t/35;
-        if(age<16)
+        int age=t%50, wave=t/50;
+        if(age<19)
         {
             for(int i=0;i<8;i++)
             for(int j=0;j<2;j++)
             {
                 float u=age+.5f*j;
                 float a=phase+(i/2)*Tau/4-u*.085f+wave*.41f+(i%2)*.12f;
-                float r=(25-u)*(i%2==0?16:10)*scale;
+                float r=(31-u)*(i%2==0?14:9)*scale;
                 var origin=source;
                 Fire(origin,a,0,Pellet,0,size:1,path:k=>
                 {
-                    float f=Min(1,k/(25-u));
+                    float f=Min(1,k/(31-u));
                     return origin+Polar(a+(1-f)*.68f,r*f);
                 });
             }
         }
-        if (age<23) return;
+        if (age<30 || age>39) return;
         // Start the breakup at successive points of the spiral, emitting
         // actual green or yellow grains at each white point's last location.
         for (int i=bullets.Count-1;i>=0;i--)
         {
-            if (bullets[i].Style!=Pellet || age<31 && (i+wave)%4!=age%4) continue;
+            if (bullets[i].Style!=Pellet || age<39 && (i+wave)%4!=age%4) continue;
             var p=bullets[i].Pos;
             bullets.RemoveAt(i);
             float a=Atan2(p.Y-source.Y,p.X-source.X)+Sin(i*2.37f+age)*1.14f;
@@ -388,17 +441,18 @@ internal sealed partial class PlayField
     {
         // Roll two concentric arcs closed from one edge, then release the
         // paired scales in opposite tangential directions as the rings expand.
-        int wave=t/22, age=t%22;
-        if (age>=12) return;
+        int wave=t/65*2+(t%65>=33?1:0);
+        int age=t%65-(wave%2==0?0:33);
+        if (age>=15) return;
         var center=perch+Polar(wave*2.4f,Min(72*scale,height*.12f));
         for(int row=0;row<2;row++)
-        for(int i=0;i<5;i++)
+        for(int i=0;i<4;i++)
         {
-            int index=age*5+i;
+            int index=age*4+i;
             float a=PI-index*Tau/60;
             float radius=(row==0?172:111)*scale;
             var p=center+Polar(a,radius);
-            int wait=12-age;
+            int wait=19-age;
             Fire(p,a,0,Scale,0,hold:wait,then:Polar(a+.22f,12));
             Fire(p,a,0,Scale,0,hold:wait+age/3,then:Polar(a-.28f,16),releaseInk:2);
         }
@@ -406,30 +460,35 @@ internal sealed partial class PlayField
 
     void EarlyLegend(int t)
     {
-        int age=t%38, wave=t/38;
         // The rays initially coincide. The Y junctions point up and
         // diagonally down, with a separate horizontal line below them.
         for(int node=-1;node<=1;node++)
         {
             var p=source+new Vector2(node*201,node==0 ? 174 : 0)*scale;
-            if(age==0) Fire(p,0,0,Large,3,hold:33,bloom:5,lifetime:33);
-            if(age>=34) continue;
+            if(t==0) Fire(p,0,0,Large,3,hold:AttackTicks,bloom:5,lifetime:AttackTicks);
             int arms=node==0?2:3;
             for(int i=0;i<arms;i++)
             {
                 float a=(node==0?0:-Down)+i*Tau/arms;
-                if(age==0)
+                if(t==0)
                     Fire(p+Polar(a+PI,48*scale),0,0,Medium,3,hold:16,bloom:3,lifetime:16);
                 for(int j=-1;j<=1;j++)
                 {
-                    float rate=(wave%2==0?1:-1)*(.004f*node+.021f*j);
-                    float turn=Math.Clamp(age-12,0,17)*rate;
-                    Beam(p,a+turn,age is >=12 and <29?rate:0,2.7f*scale,age,8,23,ink:1);
+                    // The junctions never restart between red pulses.
+                    // After the initial split, sweep each fan as one.
+                    int run=Math.Max(0,t-17);
+                    float hand=node==0?1:-node;
+                    float split=.31f*j*Min(1,run/14f);
+                    float turn=hand*run*.018f+split;
+                    float rate=t<17?0:hand*.018f+(run<14?.31f*j/14:0);
+                    Beam(p,a+turn,rate,2.7f*scale,t,9,AttackTicks-12,ink:1);
                 }
             }
         }
-        if(age is 16 or 18 or 20)
-            Ring(source,44,phase+.29f*wave+.028f*age,20-(age-16)*.75f,Small,0,size:1);
+        if(t<22) return;
+        int age=(t-22)%16, wave=(t-22)/16;
+        if(age is 0 or 2 or 4)
+            Ring(source,44,phase+.29f*wave+.028f*age,20-age*.75f,Small,0,size:1);
     }
 
     void EarlyDragon(int t)
@@ -442,8 +501,9 @@ internal sealed partial class PlayField
         }
         // The first red wheel gets a head start. Closely spaced white
         // fronts run through it before separating into red/gold beads.
-        int age=t%25;
-        if(age is 13 or 15 or 17)
+        if(t<40) return;
+        int age=(t-40)%20;
+        if(age is 0 or 2 or 4)
             for(int i=0;i<52;i++)
             {
                 float a=phase+i*Tau/52+t*.013f;
@@ -454,21 +514,21 @@ internal sealed partial class PlayField
 
     void EarlyDouble(int t)
     {
-        int age=t%44, wave=t/44;
-        float axis=Down+.20f*Sin(wave*PI*.5f);
-        if(age<34 && wave<3)
+        int age=t%80, wave=t/80;
+        float axis=Down+(wave switch { 0=>0, 1=>-.36f, _=>.19f });
+        if(age<59)
             for(int side=-1;side<=1;side+=2)
-                Beam(source,axis+side*.175f,0,119*scale,age,8,23);
+                Beam(source,axis+side*.175f,0,119*scale,age,7,49);
         // Both barrels share the same ignition. The stars begin later
         // and keep pouring out while the two light columns collapse.
-        if(age%4==0 && wave<3)
+        if(t%6==0)
         {
-            int row=age/4;
-            Fire(source,0,0,Large,row%4,hold:4,lifetime:4,size:9);
+            int row=t/6;
+            Fire(source,0,0,Large,row%4,hold:6,lifetime:6,size:9);
         }
-        if(t>=10 && t%3==1)
+        if(t>=15 && t%3==0)
         {
-            int row=(t-10)/3;
+            int row=(t-15)/3;
             Ring(source,24,phase+row*.068f,13+row%3,Star,row%4,size:2);
         }
     }
@@ -477,20 +537,20 @@ internal sealed partial class PlayField
     {
         // The blue lattice rekindles in place. Brighten neighbouring
         // rows at different times instead of dropping the whole board.
-        int age=t%42;
-        if(age<13 && t<126)
+        int age=t%25;
+        if(age<13)
         {
             int row=age-6;
             for(int col=-7;col<=7;col++)
             {
                 if(Abs(col)+Abs(row)>9 || (col+row+14)%6==0) continue;
                 var p=At(.5f+col*.036f+.018f*(row&1),.634f+row*.045f);
-                int ink=(col+row+t/42)&1;
-                Fire(p,0,0,Small,ink,hold:37,bloom:6,lifetime:37,size:1);
+                int ink=(col+row+t/25)&1;
+                Fire(p,0,0,Small,ink,hold:23,bloom:4,lifetime:23,size:1);
             }
         }
-        if(t<17 || (t-17)%2!=0) return;
-        int n=(t-17)/2;
+        if(t<33 || (t-33)%2!=0) return;
+        int n=(t-33)/2;
         for(int i=0;i<9;i++)
         {
             float a=phase+.205f*n+i*Tau/9;
@@ -502,26 +562,28 @@ internal sealed partial class PlayField
 
     void EarlyDiamond(int t)
     {
-        if(t>=132) return;
-        int age=t%44;
+        // The pearls persist. Their beams blink in five passages,
+        // without rebuilding the two semicircles or silencing the red rain.
         for(int row=0;row<2;row++)
         {
             int half=row==0?4:6;
-            int step=age-4*row;
+            int step=t-5*row;
             if(step<0) continue;
             for(int i=-half;i<=half;i++)
             {
                 float a=Down+i*Down/half;
                 var p=source+Polar(a,(row==0?115:195)*scale);
-                if(step==0) Fire(p,a,0,Medium,row,bloom:5,hold:38,lifetime:38);
-                // Outer beams radiate through the row of pearls while
-                // the inner beams bracket the gaps on alternating waves.
-                float bias=row==0?.083f*Cos(t/44*PI):0;
-                if(step<33)
-                    Beam(p,a+bias,0,3.3f*scale,step,10,20,moon:true,ink:row);
+                if(step==0)
+                    Fire(p,a,0,Medium,row,bloom:5,hold:AttackTicks-t,lifetime:AttackTicks-t);
+                if(t<10) continue;
+                int wave=(t-10)/30, age=(t-10)%30;
+                if(wave>=5) continue;
+                float bias=row==0?.083f*(wave%2==0?1:-1):0;
+                int warmup=wave==0?7+row*2:5+row*2;
+                Beam(p,a+bias,0,3.3f*scale,age,warmup,20,moon:true,ink:row);
             }
         }
-        if(age>=21 && age%3==0)
+        if(t>=34 && (t-34)%3==0)
             for(int j=0;j<14;j++)
             {
                 float a=phase+j*Tau/14+.41f*Sin(j*1.24f+t*.2f);
@@ -532,10 +594,14 @@ internal sealed partial class PlayField
     void EarlyRadiance(int t)
     {
         ReadOnlySpan<Shot> shapes=[Small,Medium,Scale,Star,Rice,Talisman];
-        int section=t/17;
-        if(t%17==0 || section>=6 && t%4==0)
-            Fire(source,0,0,Large,section<6?section:t/4%6,
-                hold:section<6?17:4,lifetime:section<6?17:4,size:10);
+        ReadOnlySpan<int> starts=[0,42,66,98,135,162,201];
+        int section=0;
+        while(section<6 && t>=starts[section+1]) section++;
+        if(section<6 && t==starts[section] || section==6 && (t-201)%4==0)
+        {
+            int life=section<6?starts[section+1]-t:Math.Min(4,AttackTicks-t);
+            Fire(source,0,0,Large,section<6?section:t/4%6,hold:life,lifetime:life,size:10);
+        }
         if(t%2!=0)return;
         int n=section<6?16:24;
         for(int i=0;i<n;i++)
@@ -549,8 +615,25 @@ internal sealed partial class PlayField
 
     void EarlyBridge(int t)
     {
-        int age=t%35, wave=t/35;
-        if(age<18)
+        // The long opening petals fragment. Smaller, shorter arcs now
+        // continue to spin behind them as the aimed orbs begin to arrive.
+        if(t>=44)
+        {
+            int beat=(t-44)%12, turn=(t-44)/12;
+            if(beat<8)
+                for(int i=0;i<16;i++)
+                {
+                    int side=i%2==0?1:-1;
+                    float angle=Down+i*Tau/16+turn*.19f+side*beat*.051f;
+                    Fire(source,angle,14,beat==0?Small:Rice,i%2,spin:side*.038f,
+                        waitAt:13,then:Polar(angle+side*.13f,17),size:1);
+                }
+            if(t>=78 && (t-78)%25==0)
+                Snipe(source,(t-78)/25,1,0,15,Bubble,2,7);
+            return;
+        }
+        int wave=t/19, age=t%19;
+        if(wave<2 && age<18)
             for(int i=0;i<8;i++)
             for(int side=-1;side<=1;side+=2)
             {
@@ -568,6 +651,5 @@ internal sealed partial class PlayField
                     return center+Polar(a+hand*bend,(k*16+free*(2-segment))*scale);
                 });
             }
-        if(wave>0 && age==19) Snipe(source,wave,1,0,14,Bubble,2,4);
     }
 }

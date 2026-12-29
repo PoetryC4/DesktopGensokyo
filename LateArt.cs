@@ -6,13 +6,14 @@ internal static class LateArt
     internal static void Stage(Graphics g, PlayField field)
     {
         int beat=field.Tick-PlayField.Release;
-        if(beat<0 || field.Tick>=PlayField.ClearTick) return;
+        if(beat<0 || field.Tick>=field.ClearTick) return;
         switch(field.Card.Figure)
         {
             case Figure.ChargedYahoo:
             {
-                if(beat%45>=26 || beat>=135) break;
-                var (center,r)=field.EchoDisk(beat/45,beat%45);
+                int age=beat%PlayField.EchoPeriod;
+                if(age>=PlayField.EchoBurst || beat>=field.AttackTicks) break;
+                var (center,r)=field.EchoDisk(beat/PlayField.EchoPeriod,age+1);
                 int x=(int)center.X, y=(int)center.Y, radius=(int)r;
                 using var tint=new SolidBrush(Color.FromArgb(27,75,226,255));
                 using var rim=new Pen(Color.FromArgb(187,115,244,255),2);
@@ -29,6 +30,7 @@ internal static class LateArt
             case Figure.NinthHead:
             {
                 // 借用赤蛮奇待机帧的发饰、面孔与围巾，避开肩膀下方的衣裙。
+                if(beat>=field.AttackTicks) break;
                 var head=Sprites.Frame(74,Pose.Stand,0,false);
                 int size=(int)Math.Clamp(32*field.PixelScale,24,48);
                 var state=g.Save();

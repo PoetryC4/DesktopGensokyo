@@ -11,13 +11,16 @@ internal sealed partial class PlayField
 
     void Duplex(int t)
     {
-        var pending=sealReturns ??= new List<SealReturn>?[133];
+        var pending=sealReturns ??= new List<SealReturn>?[AttackTicks + TailTicks];
         if (pending[t] is { } arrivals)
         {
             foreach (var seal in arrivals)
                 Fire(seal.Start,seal.Angle,seal.Speed,Shot.Talisman,seal.Ink,lifetime:seal.Lifetime);
             pending[t]=null;
         }
+
+        // No fresh volley during the tail. Complete both jumps of every seal.
+        if (t>=AttackTicks) return;
 
         // One turn in two seconds. Subdivide each beat so the two opposing
         // arms read as continuous strings of paper, even near the corners.

@@ -96,7 +96,7 @@ static class PlacementChecks
         {
             var ids=Enumerable.Range(1,9).Select(i=>(i+card.Owner)%90).ToArray();
             var f=new PlayField(1366,768,card,ids,407);
-            while(f.Tick<PlayField.ResultTick-1) f.Step();
+            while(f.Tick<f.ResultTick-1) f.Step();
             Require(f.CasterResult==RoundMood.None && f.Runners.All(r=>r.Result==RoundMood.None),"early result");
             f.Step();
             var snapshot=f.Runners.Select(r=>(r.Pos,r.Hits,r.Grazes,r.Result,r.ReactionDelay)).ToArray();
@@ -130,7 +130,7 @@ static class PlacementChecks
             SpellBook.For(7).Select(s=>s.Figure).SequenceEqual([Figure.Selene,Figure.RoyalFlare]),"EX deck");
         foreach(var id in new[]{Figure.MasterSpark,Figure.FinalSpark})
         {
-            var f=At(id,0);
+            var f=At(id,id==Figure.FinalSpark ? 54 : 0);
             var bearings=f.Beams.ToArray();
             Require(bearings.Length==3 && bearings.All(b=>b.WidthAt(0)==0),"aim before firing");
             for(int t=1;t<=18;t++)
@@ -171,12 +171,12 @@ static class PlacementChecks
         for(int i=0;i<10;i++) firstStop.Step();
         Require(firstStop.Bullets.Count==knives.Count && knives.All(p=>p.Key.Pos==p.Value) &&
             knives.Keys.Any(b=>b.ColorIndex==2),"knife turn duplicated or missing");
-        var shells=At(Figure.Steps,33);
+        var shells=At(Figure.Steps,50);
         Require(shells.Bullets.Select(b=>b.ColorIndex).Distinct().Count()==3 &&
             shells.Bullets.All(b=>b.Velocity==PointF.Empty),"three shells must stop together");
         for(int i=0;i<5;i++) shells.Step();
         Require(shells.Bullets.All(b=>(b.ColorIndex==0)==(b.Velocity!=PointF.Empty)),"first shell must move alone");
-        var frost=At(Figure.Freeze,22);
+        var frost=At(Figure.Freeze,32);
         Require(frost.Bullets.Any() && frost.Bullets.All(b=>b.ColorIndex==5 && b.Velocity==PointF.Empty),
             "freeze must whiten existing ice");
         var clock=At(Figure.DollKnives,58);
@@ -296,7 +296,7 @@ static class PlacementChecks
         f.Step();
         if(f.Beams[0].Origin!=seed.Pos || f.Beams[0].WidthAt(0)!=0)
             throw new InvalidOperationException("flower must open at the impact point");
-        while(f.Tick<PlayField.Release+86) f.Step();
+        while(f.Tick<PlayField.Release+90) f.Step();
         if(f.Beams.Count!=125 || f.Beams.Any(b=>!float.IsFinite(b.Length)) ||
             f.Beams.Count(b=>b.Origin.Y==0 && b.Axis.Y>.999f)!=3 ||
             !f.Beams.Any(b=>b.Origin.X==0 && b.Axis.X>.999f) ||

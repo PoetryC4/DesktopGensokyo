@@ -27,13 +27,12 @@ internal sealed partial class PlayField
     // Killing Doll. Stagger the spokes by launch time to draw a pinwheel.
     // Their common stop and release times are absolute within this volley.
     const int KnifePeriod=44, FreezeAt=14, ResumeAt=26;
-    internal int ClockStop => Card.Figure==Figure.DollKnives && Tick-Release is >=0 and <3*KnifePeriod
+    internal int ClockStop => Card.Figure==Figure.DollKnives && Tick>=Release && Tick-Release<AttackTicks
         && (Tick-Release)%KnifePeriod is >=FreezeAt and <ResumeAt ? (Tick-Release)%KnifePeriod-FreezeAt : -1;
     void KillingDoll(int t)
     {
         const int period=KnifePeriod, freeze=FreezeAt, resume=ResumeAt;
         int volley = t / period, age = t % period;
-        if (volley >= 3) return;
         // Freeze survivors too, without resetting their colour or direction.
         if (age==freeze)
             foreach (var knife in bullets) knife.HoldOlderThan(freeze,resume-freeze);

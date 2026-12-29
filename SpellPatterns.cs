@@ -71,9 +71,9 @@ internal sealed partial class PlayField
     void Pattern(int t)
     {
         if (t<0) { Mark(source,-t); return; }
-        if (t>132)
+        if (t>=AttackTicks)
         {
-            if(Card.Figure==Figure.KillingLily) LateKillingLily(t);
+            if (Card.Figure==Figure.Barrier) Duplex(t);
             return;
         }
         var c=source;
@@ -116,13 +116,13 @@ internal sealed partial class PlayField
                 KillingDoll(t);
                 break;
             case Figure.Scarlet:
-                int sweep=t/31, age=t%31;
+                int sweep=t/26, age=t%26; // three pairs of clockwise and counter-clockwise sweeps
                 int lead=sweep%2==0?5:3;
                 if(age<lead*2 && age%2==0)
                     foreach(var target in LockOn(sweep))
                         ScarletShot(target.From(c),target.Id);
-                else if(age>=lead*2 && age<lead*2+17)
-                    ScarletShot(Down+(age-lead*2)*Tau/17*(lead==5?1:-1),-1);
+                else if(age>=lead*2 && age<lead*2+16)
+                    ScarletShot(Down+(age-lead*2)*Tau/16*(lead==5?1:-1),-1);
                 break;
             case Figure.Resurrection:
                 TunedResurrection(t);
@@ -180,10 +180,10 @@ internal sealed partial class PlayField
         }
     }
 
-    internal int EmitterCount => Card.Figure==Figure.Fox ? Math.Clamp(2+2*((Tick-Release)/3),2,12) : 0;
+    internal int EmitterCount => Card.Figure==Figure.Fox ? Math.Clamp(2+2*((Tick-Release)/5),2,12) : 0;
     internal Vector2 Emitter(int i)
     {
-        float age=Max(0,Tick-Release-(i/2)*3);
+        float age=Max(0,Tick-Release-(i/2)*5);
         int side=(i&1)==0 ? -1 : 1;
         float wave=age*.041f+(i/2)*1.07f;
         var post=At(.5f+side*(.24f+.158f*Cos(wave)),.39f+.207f*Sin(wave*1.12f));

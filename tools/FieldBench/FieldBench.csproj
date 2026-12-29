@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../PlayField.cs" Link="PlayField.cs" />
+    <Compile Include="../../SpellTiming.cs" Link="SpellTiming.cs" />
     <Compile Include="../../SpellBook.cs" Link="SpellBook.cs" />
     <Compile Include="../../SpellRetuned.cs" Link="SpellRetuned.cs" />
     <Compile Include="../../SpellEarly.cs" Link="SpellEarly.cs" />

@@ -4,6 +4,7 @@ using System.Text;
 using System.Runtime.CompilerServices;
 
 Console.OutputEncoding = Encoding.UTF8;
+if (args.Contains("--timing")) { TimingChecks.Run(); return; }
 if (args.Contains("--roam")) { PlacementChecks.Run(); return; }
 
 static void Check(bool ok, [CallerArgumentExpression(nameof(ok))] string? expression = null)
@@ -59,7 +60,7 @@ foreach (var (w,h) in new[] { (1366,768), (1920,1040), (800,540), (3840,2112), (
                     // Same swept shots + cooldown, no steering.
                     for (int i = 0; i < n; i++)
                     {
-                        if (f.Tick >= PlayField.ClearTick || f.Tick < ready[i]) continue;
+                        if (f.Tick >= f.ClearTick || f.Tick < ready[i]) continue;
                         float d = PlayField.ClosestSquared(homes[i] - b.Path[0], homes[i] - b.Pos);
                         if (d <= MathF.Pow(PlayField.HitRadius + b.Radius,2))
                         {

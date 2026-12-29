@@ -124,8 +124,8 @@ sealed partial class Colony
             var result=pose==Pose.Cheer ? RoundMood.Cheer : RoundMood.Winded;
             for(int delay=0;delay<=PlayField.MaxDelay;delay++)
             {
-                var beats=Enumerable.Range(PlayField.ResultTick,PlayField.ReturnTick-PlayField.ResultTick)
-                    .Select(t=>SpellStage.ResultPose(result,t-PlayField.ResultTick-delay));
+                var beats=Enumerable.Range(0,PlayField.ReactionBeats+PlayField.MaxDelay)
+                    .Select(t=>SpellStage.ResultPose(result,t-delay));
                 check(beats.Where(b=>b.pose==pose).Select(b=>b.age).SequenceEqual(Enumerable.Range(0,PlayField.ReactionBeats)),
                     $"{pose} finishes before return with delay {delay}");
             }
@@ -135,6 +135,7 @@ sealed partial class Colony
             && Roster.Ids.All(id=>SpellBook.For(id).All(c=>c.Owner==id))
             && Execute("play list 觉").Split('\n').Length==SpellBook.All.Length
             && Execute("play list 觉").Contains("想起「杀意的百合」")
+            && Execute("play list 纯狐").Contains("弹幕 43.1 秒")
             && Execute("play list 梅露兰").Contains("幽冥河畔")
             && Execute("play list 紫").Contains("波与粒的境界")
             && Execute("play list 大妖精").Contains("暂无符卡"), "spellbook, recall pool and shared guest list");
@@ -239,7 +240,7 @@ sealed partial class Colony
         Snapshot("playing");
         check(Button("关闭玩闹").Enabled && Execute("play status").Contains(first.CardName), "panel shows current spell");
         panel.Hide();
-        Run(PlayField.ResultTick-first.Tick-1);
+        Run(first.ResultTick-first.Tick-1);
         check(!first.Scored && first.CasterResult==RoundMood.None && first.Runners.All(r=>r.Result==RoundMood.None),
             "no early celebration during dispersal");
         Run(1);
@@ -363,25 +364,42 @@ sealed partial class Colony
             bool aimed=false, shared=false;
             int[] ticks=card.Figure switch
             {
-                Figure.MasterSpark => [19,39,48,69],
-                Figure.FinalSpark => [19,45,58,81],
+                Figure.MasterSpark => [19,39,59,146],
+                Figure.FinalSpark => [19,64,109,246],
                 Figure.Moonlight => [19,36,46,55],
                 Figure.DollKnives => [19,43,51,62],
                 Figure.RoyalFlare => [19,47,92,138],
-                Figure.Selene => [19,45,82,119],
-                Figure.Recitation => [19,46,96,141],
-                Figure.Resurrection => [19,46,86,133],
-                Figure.KillingLily => [19,35,49,116],
-                Figure.ShiveringStar => [19,45,68,102],
-                Figure.Steps => [19,45,63,128],
-                Figure.WhiteDolls => [19,36,44,70],
-                Figure.KarmicSlash => [19,49,52,57],
-                Figure.FireflyNight => [19,50,55,60],
-                Figure.TanukiChanges => [19,43,94,148],
-                Figure.LunarImpact => [19,49,89,121],
-                Figure.DoubleSpark => [19,45,56,68],
-                _ => [19,82,112,138]
+                Figure.Selene => [19,45,106,155],
+                Figure.Recitation => [19,58,146,233],
+                Figure.Resurrection => [19,52,276,677],
+                Figure.Ripples => [19,61,269,472],
+                Figure.Copies => [19,75,110,276],
+                Figure.Hell => [19,86,279,421],
+                Figure.KillingLily => [19,35,49,120],
+                Figure.ShiveringStar => [19,45,68,215],
+                Figure.Steps => [19,63,80,159],
+                Figure.Freeze => [19,55,81,102],
+                Figure.WhiteDolls => [19,41,49,91],
+                Figure.KarmicSlash => [19,69,94,104],
+                Figure.FireflyNight => [19,35,75,114],
+                Figure.DoubleSpark => [19,51,104,146],
+                Figure.LifeAndDeath => [19,141,330,537],
+                Figure.DanmakuBarrier => [19,95,385,646],
+                Figure.RadiantWorld => [19,60,178,249],
+                Figure.TanukiChanges => [19,93,391,615],
+                Figure.LunarImpact => [19,74,225,375],
+                Figure.SevenIssun => [19,74,185,289],
+                Figure.Banquet => [19,71,142,211],
+                Figure.ChargedYahoo => [19,59,84,128],
+                Figure.SubterraneanRose => [19,107,440,670],
+                Figure.HeianDream => [19,117,322,510],
+                Figure.Yorimasa => [19,92,288,480],
+                Figure.Fox => [19,74,112,154],
+                _ => [19, PlayField.Release+round.AttackTicks/4, PlayField.Release+round.AttackTicks/2,
+                    PlayField.Release+round.AttackTicks*9/10]
             };
+            if (!ticks.SequenceEqual(ticks.Distinct().Order()) || ticks[^1]>=round.ClearTick)
+                throw new Exception("invalid sample schedule "+card.Name);
             while (!round.Done)
             {
                 round.Step();
@@ -390,7 +408,7 @@ sealed partial class Colony
                 peak = Math.Max(peak,round.Bullets.Count);
                 if (round.Tick<PlayField.Release && round.Bullets.Count>0) throw new Exception("early shot "+card.Name);
                 bool preview=ticks.Contains(round.Tick);
-                if (round.Tick is 10 or 190 or 197 or 210 or 217 || preview)
+                if (round.Tick==10 || (round.Tick-round.ResultTick) is 5 or 12 or 25 or 32 || preview)
                 {
                     g.Clear(Color.FromArgb(40,48,71));
                     SpellStage.DrawRound(g,round,image.Size);
@@ -400,7 +418,7 @@ sealed partial class Colony
             }
             check(peak>0 && round.Bullets.Count==0 && round.Marks.Count==0 && round.Beams.Count==0, $"telegraph, volleys and clear {card.Name} peak={peak}");
             if (samples) (variant ? variants : index).Add(new {
-                Id=sampleId, card.Name, card.Owner, card.Tier, card.Hint, Ticks=ticks, card.RecalledFrom,
+                Id=sampleId, card.Name, card.Owner, card.Tier, card.Hint, Ticks=ticks, round.AttackTicks, round.TailTicks, round.Duration, card.RecalledFrom,
                 Post=card.Post.ToString(), Targeting=aimed ? (shared ? "混合狙击" : "全狙击") : "无狙击"
             });
         }

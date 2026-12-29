@@ -53,7 +53,8 @@ sealed partial class Colony
             {
                 string who = c.RecalledFrom is int from ? $"古明地觉（{Roster.Names[from]}）"
                     : id<0 && c.Figure==Figure.Stygian ? "普莉兹姆利巴三姐妹" : Roster.Names[c.Owner];
-                return $"{who}　{c.Name}　[{c.Tier}]　{c.Hint}";
+                var timing=SpellTiming.For(c.Figure);
+                return $"{who}　{c.Name}　[{c.Tier}]　弹幕 {(timing.AttackTicks+timing.TailTicks)/10.0:0.0} 秒　{c.Hint}";
             }));
             return id>=0 ? list : list + $"\n古明地觉　想起 · 随机再现以上 {catalog.Length} 张中的一张";
         }
@@ -244,7 +245,7 @@ internal sealed class SpellStage : Form
     internal static void DrawRound(Graphics g, PlayField field, Size size, IReadOnlyDictionary<int, PointF>? homes = null)
     {
         PlayArt.Draw(g, field, size.Width, size.Height);
-        int t = field.Tick, after = t - PlayField.ReturnTick;
+        int t = field.Tick, after = t - field.ReturnTick;
         int who = field.CasterId;
         if (field.Card.Figure==Figure.Copies && !field.Entering && !field.Scored)
             for(int i=1;i<=3;i++)
@@ -278,7 +279,7 @@ internal sealed class SpellStage : Form
         {
             if (field.Scored)
             {
-                int elapsed=t-PlayField.ResultTick-delay;
+                int elapsed=t-field.ResultTick-delay;
                 (pose,age)=ResultPose(result,elapsed);
                 if (pose is Pose.Cheer or Pose.Winded)
                 {
