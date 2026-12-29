@@ -10,7 +10,7 @@ sealed partial class Colony
     SpellStage? spell;
     Glass[] pausedWindows = [];
     string? lastRound;
-    const string SpellUsage = "play start 开启持续玩闹 · play stop 关闭 · play status 状态 · play list 符卡簿";
+    const string SpellUsage = "play start 开启持续玩闹 · play stop 关闭 · play status 状态 · play list 符卡簿\nplay cast 角色 [符卡名] 单次试放 · play cancel 收招";
 
     string SpellStatus()
     {
@@ -19,8 +19,10 @@ sealed partial class Colony
         {
             if (playEnabled && timer.Enabled)
                 state += $" · 本次来访尚可出招 {ReadyCasters} 人";
-            return $"{state}\n{lastRound ?? "还没有发动过符卡"}\n{SpellUsage}";
+            var report = trialReport == null ? lastRound : trialReport + (lastRound == null ? "" : "\n" + lastRound);
+            return $"{state}\n{report ?? "还没有发动过符卡"}\n{SpellUsage}";
         }
+        if (TryingCard) state = playEnabled ? "试放中 · 自动玩闹暂停" : "试放中";
         var f = spell.Field;
         return $"{state} · {Roster.Names[f.CasterId]} {f.CardName} · 本次还剩 {(f.Duration-f.Tick)/10.0:0.0} 秒\n" + Score(f);
     }
@@ -40,9 +42,10 @@ sealed partial class Colony
 
     string SpellCommand(string[] tokens)
     {
+        if (tokens.Length >= 2 && tokens[1] is "cast" or "试放") return CastOnce(tokens);
         if (tokens.Length is 2 or 3 && tokens[1] is "list" or "名单")
         {
-            int id = tokens.Length==3 ? Roster.Find(tokens[2]) : -1;
+            int id = tokens.Length==3 ? SpellBook.FindCaster(tokens[2]) : -1;
             if (tokens.Length==3 && id<0) return "没找到这位来客，请输入 cast 查看名单";
             if (id>=0 && !SpellBook.CanCast(id)) return Roster.Names[id]+" 暂无符卡，可以参与躲避";
             var catalog = id<0 ? SpellBook.All : SpellBook.For(id);
@@ -58,6 +61,7 @@ sealed partial class Colony
         switch (tokens[1])
         {
             case "status": case "状态": return SpellStatus();
+            case "cancel": case "收招": return CancelTrial();
             case "stop": case "off": case "结束": case "关闭":
                 DisablePlay();
                 return "玩闹已关闭，来客恢复日常出场方式";
@@ -102,28 +106,39 @@ sealed partial class Colony
         if (choices.Count > 1) choices.RemoveAll(p=>p.Id==previousCaster);
         var caster = choices[spellRandom.Next(choices.Count)];
         var group = groups.Single(g=>g.Contains(caster));
-        BeginSpell(group.Key, caster, group.ToArray());
+        var card = SpellBook.Draw(caster.Id, lastCard.GetValueOrDefault(caster.Id), spellRandom);
+        BeginSpell(group.Key, card, group.ToArray());
         caster.HasCastThisVisit = true;
-        lastCard[caster.Id] = spell!.Field.Card;
+        lastCard[caster.Id] = card;
         previousCaster = caster.Id;
         spellCount++;
     }
 
-    void BeginSpell(Rectangle area, Pet caster, Pet[] group)
+    void BeginSpell(Rectangle area, SpellCard card, Pet[] group, bool trial = false)
     {
         // Use the visible body centres, including authored offsets. Never
         // transfer a guest from another monitor or rearrange the daily cast.
         var homes = group.ToDictionary(p=>p.Id,
             p=>new PointF(p.Left + p.Width/2 - area.Left, p.Top + p.Height/2 - area.Top));
-        var runners = group.Where(p=>p!=caster).Select(p=>p.Id).ToArray();
-        var card = SpellBook.Draw(caster.Id, lastCard.GetValueOrDefault(caster.Id), spellRandom);
-        var field = new PlayField(area.Width, area.Height, card, runners, spellRandom.Next(),
-            homes[caster.Id], runners.Select(id=>homes[id]).ToArray());
+        if (trial)
+        {
+            // Temporary actors only exist inside the click-through canvas.
+            // Keep regular visitors, their timeouts and any reserved seats intact.
+            homes.TryAdd(card.Owner, new PointF(40, area.Height * .32f));
+            if (homes.Count == 1)
+            {
+                int guest = Roster.Ids.First(id => id != card.Owner && pets.All(p => p.Id != id));
+                homes.Add(guest, new PointF(area.Width - 40, area.Height * .75f));
+            }
+        }
+        var runners = homes.Keys.Where(id=>id!=card.Owner).ToArray();
+        var field = new PlayField(area.Width, area.Height, card, runners, (trial ? trialRandom : spellRandom).Next(),
+            homes[card.Owner], runners.Select(id=>homes[id]).ToArray());
         // Keep the scenery and other screens in place. Capture each light
         // before hiding its owner because the owner hides its light as well.
         pausedWindows = group.Cast<Glass>().Concat(group.Select(p=>p.Light).OfType<LightWindow>()
             .Where(w=>w.Visible)).ToArray();
-        spell = new SpellStage(area, field, homes);
+        spell = new SpellStage(area, field, homes, trial);
         try
         {
             foreach (var f in pausedWindows) f.Hide();
@@ -135,7 +150,8 @@ sealed partial class Colony
         }
         catch
         {
-            DisablePlay();
+            if (trial) EndSpell();
+            else DisablePlay();
             throw;
         }
     }
@@ -159,7 +175,10 @@ sealed partial class Colony
     {
         if (spell == null) return;
         var field = spell.Field;
-        lastRound = $"上局 · {Roster.Names[field.CasterId]} {field.CardName} · {(field.Scored ? "完场" : "提前收场")}\n" + Score(field);
+        bool trial = TryingCard;
+        string report = $"{Roster.Names[field.CasterId]} {field.CardName} · {(field.Scored ? "完场" : "提前收场")}\n" + Score(field);
+        if (trial) trialReport = "上次试放 · " + report;
+        else { lastRound = "上局 · " + report; trialReport = null; }
         spell.Dispose();
         spell = null;
         foreach (var f in pausedWindows)
@@ -167,7 +186,7 @@ sealed partial class Colony
         pausedWindows = [];
         // A natural finish ends the card, not the mode. Roll a fresh
         // interval each time and let the daily world run between casts.
-        if (playEnabled) nextSpell = now + 10 + 36 * spellRandom.NextDouble();
+        if (playEnabled && !trial) nextSpell = now + 10 + 36 * spellRandom.NextDouble();
         // A supporting window may have moved during play. Re-scan before
         // the first normal simulation tick, without advancing the daily clock.
         scanTime = 0;
@@ -179,12 +198,13 @@ sealed partial class Colony
 // daily state machines nor the users' windows move to the play positions.
 internal sealed class SpellStage : Form
 {
+    internal bool Trial { get; }
     internal PlayField Field { get; }
     internal Rectangle Area { get; }
     readonly IReadOnlyDictionary<int, PointF> homes;
     SpellSurface? surface;
 
-    internal SpellStage(Rectangle area, PlayField field, IReadOnlyDictionary<int, PointF> homes)
+    internal SpellStage(Rectangle area, PlayField field, IReadOnlyDictionary<int, PointF> homes, bool trial)
     {
         AutoScaleMode=AutoScaleMode.None;
         FormBorderStyle=FormBorderStyle.None;
@@ -193,6 +213,7 @@ internal sealed class SpellStage : Form
         TopMost=true;
         Area = Bounds = area;
         Field = field;
+        Trial = trial;
         this.homes = homes;
     }
     protected override bool ShowWithoutActivation => true;

@@ -69,7 +69,7 @@ sealed partial class Colony
     }
     internal string Execute(string input)
     {
-        var tokens = input.Trim().ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var tokens = input.Trim().ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         string arg = tokens.ElementAtOrDefault(1) ?? "";
         var command = tokens.FirstOrDefault();
         if (command is "panel" or "来客簿") { OpenVisitors(); return "来客簿 · Ctrl + Alt + H"; }
@@ -85,6 +85,7 @@ sealed partial class Colony
         {
             case "help": case "帮助": return """
                 panel  来客簿    play start  开启持续玩闹    play stop  关闭玩闹    play status  状态    play list  符卡簿
+                play cast 芙兰 495  单次试放（可省略卡名）    play cancel  结束试放
                 fair demo shrine  周末品酒宴    fair today  今日活动    fair list  岁时历
                 fauna demo cat  铃铛三花    fauna book  物候手帐    fauna list  出没偏好
                 shop start dango  摆摊    shop guest 灵梦  预留    shop restock  补货    shop ledger  账本

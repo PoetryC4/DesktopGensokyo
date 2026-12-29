@@ -76,10 +76,12 @@ sealed partial class Colony
     }
     VisitorPanel.State VisitorState() => new(limit, lively, climate.ManualWeather, timer.Enabled,
         spell?.Field.CasterId, pets.Where(p => p.Free && !p.F.HiddenCue).Select(p => p.Id).ToArray(),
-        lastRound, playEnabled, spellCount, spell?.Field.CardName, ReadyCasters);
+        trialReport ?? lastRound, playEnabled, spellCount, spell?.Field.CardName, ReadyCasters,
+        spell is {Trial:true,Field:var field} ? [field.CasterId, .. field.Runners.Select(r=>r.Id)] : null);
     void ToggleSpells()
     {
-        if (playEnabled) DisablePlay();
+        if (TryingCard) CancelTrial();
+        else if (playEnabled) DisablePlay();
         else OpenVisitors(true); // Opening the panel never enables spontaneous spells.
     }
     void CloseVisitors()

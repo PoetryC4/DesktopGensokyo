@@ -103,7 +103,7 @@ sealed class DebugConsole : Form
         Shown += (_, _) => LayoutPanel();
         DpiChanged += (_, _) => BeginInvoke((Action)LayoutPanel);
         Print("博丽神社　memory 往事　incident 异变　ledge 窗沿　help 指令", Gold);
-        Print("panel 来客簿    ·    play start 开启玩闹    ·    play stop 关闭    ·    status\n", Pink);
+        Print("panel 来客簿　play start 开启玩闹　play stop 关闭　试放示例 play cast 芙兰 495\n", Pink);
         FormClosing += (_, e) =>
         {
             if (e.CloseReason != CloseReason.UserClosing) return;
@@ -331,7 +331,21 @@ sealed class DebugConsole : Form
             Choices("link 灵梦 ").Length==Roster.Count-1, "valid partners only");
         check(Choices("play start ").Length==0 && Choices("fair demo shr").Single().Word=="shrine"
             && Choices("act special ").Single().Word=="idle" && Choices("unknown ").Length==0,
-            "contextual subcommands and no caster selection");
+            "contextual subcommands and no caster selection for automatic play");
+        check(Choices("play cas").Single().Word=="cast" && Choices("玩闹 收").Single().Word=="收招"
+            && Choices("play cancel ").Length==0 && Choices("play cast ").Select(i=>i.Person)
+                .SequenceEqual(Roster.Ids.Where(SpellBook.CanCast)) && Choices("play cast 大妖精 ").Length==0,
+            "manual casting suggests only eligible guests and supports cancellation");
+        check(Choices("play cast 芙兰 495").Single().Word=="QED「495年的波纹」"
+            && Choices("play cast molisha 火花").Length==3
+            && Choices("玩闹 试放 觉 杀意").Single() is { Word:"想起「杀意的百合」" } lily && lily.Note.Contains("纯狐")
+            && Choices("play cast 觉 ").Length==SpellBook.All.Length,
+            "manual casting matches short names, pinyin, ambiguous keywords and recalled spells");
+        const string multi = "play cast  雷鼓　Alternate Sti";
+        check(CommandHints.Find(multi,multi.Length).Apply(0).Line=="play cast  雷鼓　六鼓「Alternate Sticking」"
+            && CommandHints.Find(multi,multi.IndexOf(" Sti",StringComparison.Ordinal)).Apply(0).Line
+                =="play cast  雷鼓　六鼓「Alternate Sticking」",
+            "multiword spell completion replaces the whole title and preserves spaces before it");
         check(CommandHints.Find("link rei  咲夜",8).Apply(0).Line=="link Reimu  咲夜" &&
             CommandHints.Normalize(" 召唤　 灵梦  ")=="召唤 灵梦", "caret replacement preserves suffix and accepts IME spaces");
 
@@ -351,6 +365,9 @@ sealed class DebugConsole : Form
         check(test.Visible && test.input.Text=="su" && test.batch==null, "Tab and Shift+Tab cycle, Escape restores draft");
         Type("summo");test.Cycle(1);
         check(test.input.Text=="summon " && test.batch?.Items.Length==Roster.Count, "unique command opens next argument");
+        Type("play cast 芙兰");test.Cycle(1);
+        check(test.input.Text=="play cast 芙兰朵露 " && test.batch?.Items.Length==SpellBook.For(10).Length
+            && sent.Count==0, "Tab opens the guest's deck without casting");
         Type("chat 灵梦 ");test.Cycle(1);
         if(samples)
         {

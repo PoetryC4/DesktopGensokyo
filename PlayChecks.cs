@@ -31,6 +31,73 @@ sealed partial class Colony
         }
     }
 
+    // The desk is fixed to one guest. Trial-only performers must never
+    // take a slot or consume that guest's next spontaneous cast.
+    void CheckCastCommand(Action<bool,string> check)
+    {
+        var guest = pets.Single();
+        var home = (guest.Bounds, guest.F.State, guest.Remaining, now);
+        var history = lastCard.ToArray();
+        var schedule = (spellCount, previousCaster, nextSpell, lastRound);
+        bool Restored() => spell==null && !playEnabled && limit==1 && fixedCast is [0] &&
+            pets.Count==1 && pets[0]==guest && guest.Visible && guest.CanStartSpell &&
+            (guest.Bounds, guest.F.State, guest.Remaining, now)==home &&
+            (spellCount, previousCaster, nextSpell, lastRound)==schedule && lastCard.SequenceEqual(history);
+
+        check(Roster.Ids.All(id => SpellBook.For(id).All(c =>
+                SpellBook.Matches(id,c.Name) is [var match] && match == c)) &&
+            SpellBook.All.All(c => SpellBook.Matches(SpellBook.Satori,c.Name) is [var memory]
+                && memory.Figure == c.Figure && memory.RecalledFrom == c.Owner),
+            "all card titles round-trip through original decks, sisters and Satori");
+        check(SpellBook.Matches(10,"４９５") is [{Figure:Figure.Ripples}] &&
+            SpellBook.Matches(88,"杀意百合") is [{Figure:Figure.KillingLily}] &&
+            SpellBook.Matches(21,"境界").Length > 1 && SpellBook.Matches(1,"「」").Length == 0,
+            "cast accepts IME digits and shorthand without turning punctuation into a random draw");
+        Execute("play cast 芙兰");
+        var random = spell ?? throw new InvalidOperationException("play cast 芙兰");
+        check(random.Visible && random.Field.CasterId==10 &&
+            SpellBook.For(10).Contains(random.Field.Card) && random.Field.Runners.Any(r=>r.Id==guest.Id)
+            && !playEnabled && pets.Count==1, "cast draws from an absent owner's deck without enabling play");
+        Execute("play cast 芙兰 495");
+        var queued = spell!;
+        check(random.IsDisposed && queued.Field.Card is { Owner:10, Figure:Figure.Ripples }
+            && Execute("play status").Contains(queued.Field.CardName), "cast 495 replaces the trial and reports the selected card");
+        foreach (string input in new[]{"play cast", "play cast 未知角色", "play cast 大妖精",
+            "play cast 魔理沙 火花", "play cast 芙兰 杀人玩偶"})
+        {
+            Execute(input);
+            check(spell==queued && !queued.IsDisposed, $"invalid or ambiguous cast leaves the trial intact · {input}");
+        }
+        Execute("play cast 魔理沙 超究极火花");
+        check(queued.IsDisposed && spell?.Field.Card is { Owner:1, Figure:Figure.FinalSpark },
+            "named spark resolves to Marisa's sweeping beam");
+        Execute("play cast 觉 杀意的百合");
+        check(spell?.Field.Card is { Owner:SpellBook.Satori, Figure:Figure.KillingLily, RecalledFrom:88 },
+            "named recall keeps Satori as caster and Junko as source");
+        Execute("玩闹 试放 紫 波与粒的境界");
+        check(spell?.Field.Card is { Owner:21, Figure:Figure.Wave, RecalledFrom:null },
+            "Chinese cast selects Yukari's original");
+        Execute("play cast 幽幽子 「反魂蝶 -八分咲-」");
+        check(spell?.Field.Card is { Owner:19, Figure:Figure.Resurrection }, "cast accepts a card name with spaces");
+        OpenVisitors(true);
+        var finish = Contents(visitorPanel!).OfType<Button>().Single(b=>b.Visible && b.Text=="结束试放");
+        finish.PerformClick();
+        visitorPanel!.Hide();
+        check(Restored(), "panel closes only the trial and restores the original guest, history and schedule");
+
+        Execute("play cast 灵梦");
+        var first = spell ?? throw new InvalidOperationException("play cast 灵梦");
+        check(first.Field.CasterId==guest.Id && first.Field.Runners.Count>0 &&
+            first.Field.Runners.All(r=>r.Id!=guest.Id) && pets.Count==1, "solo trial borrows a dodger only on stage");
+        AdvanceSpell(first.Field.Duration*.1);
+        check(first.IsDisposed && Restored() && Execute("play status").Contains(first.Field.CardName),
+            "natural trial ending reports separately and restores solo mode without spending the visit");
+        Execute("play cast 灵梦");
+        check(spell?.Field.CasterId==guest.Id, "same guest can repeat a trial immediately");
+        ToggleSpells();
+        check(Restored(), "play shortcut dismisses a standalone trial without enabling automatic mode");
+    }
+
     void CheckPlay(Action<bool,string> check, bool samples)
     {
         var date = new DateTime(2026, 12, 20, 12, 0, 0);
@@ -87,6 +154,8 @@ sealed partial class Colony
         visitorPanel!.Hide();
         Execute("play start");
         check(!playEnabled && spell == null, "cannot start while hidden");
+        Execute("play cast 芙兰 495");
+        check(!playEnabled && spell == null, "cannot cast while hidden");
         Execute("show");
         Execute("panel");
         var panel = visitorPanel!;
@@ -126,6 +195,7 @@ sealed partial class Colony
             "solo waits, no temporary guests");
         ToggleSpells();
         check(!playEnabled && limit==1, "shortcut also disables during quiet intervals");
+        CheckCastCommand(check);
 
         Execute("limit 6");
         int[] invitedCast = [2,3,6,9,12,21];
@@ -156,6 +226,8 @@ sealed partial class Colony
         var center = stage.PointToScreen(Point.Round(first.Caster));
         check(stage.Bounds == stage.Area && WindowFromPoint(center) != stage.Handle, "active work area and mouse passthrough");
         Execute("play start"); Execute("play start 495");
+        Execute("play cast 芙兰 495");
+        check(spell==stage && !stage.IsDisposed && spellCount==1, "trial cannot interrupt an automatic volley");
         Run(12);
         check(first.Caster.X==stage.Width/2f && first.Caster.Y>=158 && first.Bullets.Count==0,
             "caster arrives at centre before declaration");
@@ -217,7 +289,21 @@ sealed partial class Colony
         check(spell==null && spellCount==1 && cardOne.Owner==21 && ReadyCasters==0 &&
             original.HasCastThisVisit && Execute("play status").Contains("尚可出招 0 人"),
             "one spell per visit even with multiple cards");
-        Execute("play stop"); Execute("recall"); Group([3,21],true);
+        var pending = nextSpell;
+        var dailyReport = lastRound;
+        var alternate = SpellBook.For(21).First(c=>c!=cardOne);
+        Execute("play cast 紫 " + alternate.Name);
+        check(playEnabled && spell is { } trial && trial.Field.Card==alternate && trial.Field.Runners.Single().Id==3,
+            "a spent caster can rehearse a different card with her current partner");
+        Execute("play cancel");
+        check(playEnabled && spell==null && spellCount==1 && nextSpell==pending && previousCaster==21 &&
+            lastCard[21]==cardOne && original.HasCastThisVisit && original.Visible && ReadyCasters==0 &&
+            lastRound==dailyReport && Execute("play status").Contains(alternate.Name),
+            "closing a trial keeps automatic mode, spent visit, card history and deadline");
+        Execute("play cast 紫 波与粒的境界");
+        Execute("play stop");
+        check(!playEnabled && spell==null && lastRound==dailyReport, "play stop closes both trial and automatic mode");
+        Execute("recall"); Group([3,21],true);
         Execute("hide"); Execute("show"); Execute("play start");
         Run(120);
         check(spellCount==0 && spell==null && pets.Contains(original) && !original.CanStartSpell,

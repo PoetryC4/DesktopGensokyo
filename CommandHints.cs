@@ -16,7 +16,7 @@ internal static class CommandHints
 
     static readonly Item[] roots =
     [
-        new("summon","邀请来客","召唤"), new("play","持续玩闹与符卡簿","玩闹"), new("panel","常用操作","来客簿"),
+        new("summon","邀请来客","召唤"), new("play","持续玩闹、符卡试放与符卡簿","玩闹"), new("panel","常用操作","来客簿"),
         new("help","所有指令","帮助"), new("status","桌面状态","状态"), new("cast","查看角色名","名单"),
         new("version","版本号","版本"), new("next","随机换一位"), new("auto","恢复随机来访"),
         new("mode","来访模式"), new("limit","人数上限"), new("weather","切换天气","天气"),
@@ -46,12 +46,27 @@ internal static class CommandHints
         int start = caret, end = caret;
         while (start > 0 && !char.IsWhiteSpace(text[start-1])) start--;
         while (end < text.Length && !char.IsWhiteSpace(text[end])) end++;
+        var args = Words(text[..start]);
+        if (args.Length >= 3 && Casting(args))
+        {
+            // The final argument is a title, which can contain several words.
+            // Replace it as a whole, even with the caret inside the title.
+            for (int i=3; i<args.Length; i++)
+            {
+                while (start > 0 && char.IsWhiteSpace(text[start-1])) start--;
+                while (start > 0 && !char.IsWhiteSpace(text[start-1])) start--;
+            }
+            int owner = SpellBook.FindCaster(args[2]);
+            var cards = SpellBook.Matches(owner,text[start..caret]).Select(c =>
+                new Item(c.Name, c.RecalledFrom is int from ? $"{Roster.Names[from]} · {c.Tier}" : $"{c.Tier} · {c.Hint}"));
+            return new(text,start,text.Length,caret,cards.ToArray());
+        }
         string term = text[start..caret].ToLowerInvariant();
         bool latin = term.Length > 0 && char.IsAsciiLetter(term[0]);
         int known = Roster.Find(term);
         bool Prefix(string s) => s.StartsWith(term,StringComparison.OrdinalIgnoreCase);
         var matches = new List<(Item Item,int Rank)>();
-        foreach (var item in Options(Words(text[..start])))
+        foreach (var item in Options(args))
         {
             var match = item;
             int rank;
@@ -81,7 +96,13 @@ internal static class CommandHints
         return new(text,start,end,caret,items);
     }
 
-    static bool HasArguments(string prefix) => Options(Words(prefix)).Any();
+    static bool Casting(string[] args) => Canonical(args[0])=="play" && args[1] is "cast" or "试放";
+    static bool HasArguments(string prefix)
+    {
+        var args = Words(prefix);
+        if (args.Length==3 && Casting(args)) return SpellBook.CanCast(SpellBook.FindCaster(args[2]));
+        return Options(args).Any();
+    }
 
     // Use the same catalogs as the command dispatcher. Invalid combinations
     // (a duplicate actor, the wrong finder, etc.) never appear as suggestions.
@@ -92,6 +113,7 @@ internal static class CommandHints
         if (args.Length==1) return command switch
         {
             "play" => [new("start","开启持续玩闹","开启"), new("stop","关闭玩闹","关闭"),
+                new("cast","试放一次 · 角色名后可追加符卡名","试放"), new("cancel","只结束当前试放","收招"),
                 new("list","符卡簿 · 可追加角色名","名单"), new("status","状态和战报","状态")],
             "summon" or "sit" => guests,
             "draw" => Actors(Chase.Groups.Concat(Chase.Duets).SelectMany(c=>c.Ids)),
@@ -122,6 +144,8 @@ internal static class CommandHints
         if (command=="link") return Partners(args);
         if (command=="trace" && sub=="demo") return Trace(args);
         if (args.Length!=2) return [];
+        if (Casting(args)) return Roster.Ids.Where(SpellBook.CanCast)
+            .Select(id=>Person(id,$"{Roster.Keys[id]} · {SpellBook.For(id).Length} 张符卡"));
         return (command,sub) switch
         {
             ("play","list" or "名单") or ("shop","guest") => guests,

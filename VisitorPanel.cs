@@ -95,7 +95,7 @@ internal sealed class VisitorPanel : Form
 
     readonly Func<string,string> run;
     internal readonly record struct State(int Limit, bool Lively, Pose? Weather, bool Visible,
-        int? Caster, int[] Present, string? LastRound, bool Enabled, int Rounds, string? Card, int ReadyCasters);
+        int? Caster, int[] Present, string? LastRound, bool Enabled, int Rounds, string? Card, int ReadyCasters, int[]? TrialActors);
     readonly Func<State> read;
     readonly Dictionary<string, Tile> settings = [];
     readonly Tile hideGuests, showGuests;
@@ -534,7 +534,7 @@ internal sealed class VisitorPanel : Form
     Tile toggle = null!, scores = null!;
     Label status = null!, nowPlaying = null!, totals = null!;
     Porch porch = null!;
-    bool showingEnabled;
+    bool showingEnabled, showingTrial;
     void BuildPlay(Panel p)
     {
         Note(p, "玩闹模式", 18, 10, 94, 36, 19, Red, true);
@@ -550,29 +550,32 @@ internal sealed class VisitorPanel : Form
             MessageBox.Show(this, read().LastRound, "上局战报", MessageBoxButtons.OK, MessageBoxIcon.None));
         toggle = ButtonAt(p, "开启玩闹", 477, 358, 185, 46, () => {
             // The hotkey may have changed the mode since the last UI update.
-            bool wasEnabled = read().Enabled;
-            if (wasEnabled != showingEnabled) { Sync(); return; }
-            Issue(wasEnabled ? "play stop" : "play start");
-            if (!wasEnabled && read().Enabled) Hide();
+            var previous = read();
+            if (previous.Enabled != showingEnabled || (previous.TrialActors != null) != showingTrial) { Sync(); return; }
+            if (showingTrial) { Issue("play cancel"); return; }
+            Issue(previous.Enabled ? "play stop" : "play start");
+            if (!previous.Enabled && read().Enabled) Hide();
         }, Style.Action, 16);
     }
 
     void SyncPlay(State s)
     {
         showingEnabled = s.Enabled;
-        toggle.Text = s.Enabled ? "关闭玩闹" : "开启玩闹";
+        showingTrial = s.TrialActors != null;
+        toggle.Text = showingTrial ? "结束试放" : s.Enabled ? "关闭玩闹" : "开启玩闹";
         toggle.Enabled = s.Enabled || s.Visible;
         scores.Enabled = s.LastRound != null;
-        tabs[2].Text = s.Enabled ? "符卡玩闹 · 已开" : "符卡玩闹";
-        int[] present = s.Visible ? s.Present : [];
+        tabs[2].Text = showingTrial ? "符卡玩闹 · 试放" : s.Enabled ? "符卡玩闹 · 已开" : "符卡玩闹";
+        int[] present = s.Visible ? s.TrialActors ?? s.Present : [];
         porch.UpdateCast(present, s.Caster);
-        status.Text = !s.Enabled ? "未开启" : !s.Visible ? "已开启 · 暂停中" :
+        status.Text = showingTrial ? (s.Enabled ? "试放中 · 自动玩闹暂停" : "试放中 · 单次演出") :
+            !s.Enabled ? "未开启" : !s.Visible ? "已开启 · 暂停中" :
             s.Caster != null ? "已开启 · 符卡发动中" : "已开启 · 自由活动";
-        status.ForeColor = s.Enabled ? Color.FromArgb(30, 106, 90) : Muted;
+        status.ForeColor = showingTrial || s.Enabled ? Color.FromArgb(30, 106, 90) : Muted;
         totals.Text = $"在场 {present.Length} 人" + (s.Enabled ? $"　·　已发动 {s.Rounds} 次" : "");
         nowPlaying.Text = !s.Visible ? "角色已隐藏，点击「恢复显示」继续" :
-            !s.Enabled ? "开启后，来客会自己决定何时出招" :
             s.Caster is int id ? $"{Roster.Names[id]}　{s.Card}" :
+            !s.Enabled ? "开启后，来客会自己决定何时出招" :
             present.Length < 2 ? "等同屏凑齐两位来客，就能一起玩了" :
             !present.Any(SpellBook.CanCast) ? "这几位擅长躲弹，等一位带符卡的来客加入吧" :
             s.ReadyCasters == 0 ? "大家这次都出过招了，等下一位带符卡的来客吧" :
