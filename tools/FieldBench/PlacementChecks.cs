@@ -7,9 +7,13 @@ static class PlacementChecks
     {
         CheckRecall();
         CheckSegments();
+        CheckShiveringStar();
         CheckWave();
         CheckTargeting();
         CheckRecordedPatterns();
+        EarlyChecks.Run();
+        MiddleChecks.Run();
+        LateMechanics.Verify();
         CheckResults();
         string context="";
         void Check(bool ok,string what)
@@ -159,6 +163,22 @@ static class PlacementChecks
             }
             Require(shot.Live(0) && !shot.Forming && shot.Pos!=at,"solid shot on fifth beat");
         }
+        // Watch the *same* blades turn green. Adding a second wave in
+        // place of the colour change creates a different escape route.
+        var firstStop=At(Figure.DollKnives,14);
+        var knives=firstStop.Bullets.ToDictionary(b=>b,b=>b.Pos);
+        Require(knives.Keys.All(b=>b.ColorIndex!=2),"green blades before freeze");
+        for(int i=0;i<10;i++) firstStop.Step();
+        Require(firstStop.Bullets.Count==knives.Count && knives.All(p=>p.Key.Pos==p.Value) &&
+            knives.Keys.Any(b=>b.ColorIndex==2),"knife turn duplicated or missing");
+        var shells=At(Figure.Steps,33);
+        Require(shells.Bullets.Select(b=>b.ColorIndex).Distinct().Count()==3 &&
+            shells.Bullets.All(b=>b.Velocity==PointF.Empty),"three shells must stop together");
+        for(int i=0;i<5;i++) shells.Step();
+        Require(shells.Bullets.All(b=>(b.ColorIndex==0)==(b.Velocity!=PointF.Empty)),"first shell must move alone");
+        var frost=At(Figure.Freeze,22);
+        Require(frost.Bullets.Any() && frost.Bullets.All(b=>b.ColorIndex==5 && b.Velocity==PointF.Empty),
+            "freeze must whiten existing ice");
         var clock=At(Figure.DollKnives,58);
         var frozen=clock.Bullets.ToDictionary(b=>b,b=>b.Pos);
         for(int i=1;i<12;i++)
@@ -218,12 +238,71 @@ static class PlacementChecks
         Console.WriteLine($"draws OK: {casters} casters, {copies.Length} recallable spells");
     }
 
+    static void CheckShiveringStar()
+    {
+        foreach(int owner in new[]{88,SpellBook.Satori})
+        {
+            var f = new PlayField(1366,768,SpellBook.For(owner).Single(c=>c.Figure==Figure.ShiveringStar),
+                [3],104,new(120,500),[new(683,683)]);
+            while(f.Tick<PlayField.Release) f.Step();
+            var centre=new Vector2(f.Caster.X,f.Caster.Y);
+            int count=f.Bullets.Count;
+            if(count<24) throw new InvalidOperationException("incomplete ring");
+            var rows = new List<double[]>();
+            for(int row=0;row<8;row++)
+            {
+                if(row>0)for(int t=0;t<3;t++) f.Step();
+                var sorted=f.Bullets.TakeLast(count).Select(b=>Math.Atan2(b.Heading.Y,b.Heading.X)).Order().ToArray();
+                double pitch=Math.Tau/count;
+                for(int i=0;i<count;i++)
+                {
+                    var next=i+1==count ? sorted[0]+Math.Tau : sorted[i+1];
+                    if(Math.Abs(next-sorted[i]-pitch)>.00001)
+                        throw new InvalidOperationException("missing or uneven frost pearl");
+                    if(row==0)continue;
+                    double offset=Math.Abs(Math.IEEERemainder(sorted[i]-rows[^1][i],pitch));
+                    if(Math.Abs(offset-.5*pitch)>.00001)
+                        throw new InvalidOperationException("gaps must interleave by exactly half a pitch");
+                }
+                rows.Add(sorted);
+            }
+            var tracker = new List<float>();
+            while(f.Tick<PlayField.Release+50)
+            {
+                tracker.Add(f.Runners[0].Pos.X-centre.X);
+                f.Step();
+            }
+            int turns=tracker.Where(x=>Math.Abs(x)>3).Select(x=>Math.Sign(x))
+                .Aggregate((Last:0,Count:0),(a,x)=>(x,a.Count+(x!=a.Last?1:0))).Count;
+            Console.WriteLine($"Cold / {owner}: {count} pearls, {turns} side changes, hits {f.Runners[0].Hits}");
+            if(turns<5 || f.Runners[0].Hits>0) throw new InvalidOperationException("failed alternating frost route");
+        }
+    }
+
     static void CheckSegments()
     {
         var f=new PlayField(1152,684,SpellBook.All.Single(c=>c.Figure==Figure.KillingLily),[3,6],104);
-        while (f.Tick<PlayField.Release+76) f.Step();
-        if(f.Beams.Count!=76 || f.Beams.Any(b=>!float.IsFinite(b.Length)))
-            throw new InvalidOperationException("missing lily segments");
+        while (f.Tick<PlayField.Release) f.Step();
+        var seed=f.Bullets.Single();
+        float y=f.Caster.Y;
+        for (int i=0;i<10;i++)
+        {
+            if(i>0) f.Step();
+            if(seed.Style!=Shot.Bubble || f.Beams.Count!=0 || seed.Pos.Y<=y || f.Bullets.Count!=1)
+                throw new InvalidOperationException("lily before seed reaches edge");
+            y=seed.Pos.Y;
+        }
+        if(Math.Abs(y-684)>.01f) throw new InvalidOperationException("seed missed wall");
+        f.Step();
+        if(f.Beams[0].Origin!=seed.Pos || f.Beams[0].WidthAt(0)!=0)
+            throw new InvalidOperationException("flower must open at the impact point");
+        while(f.Tick<PlayField.Release+86) f.Step();
+        if(f.Beams.Count!=125 || f.Beams.Any(b=>!float.IsFinite(b.Length)) ||
+            f.Beams.Count(b=>b.Origin.Y==0 && b.Axis.Y>.999f)!=3 ||
+            !f.Beams.Any(b=>b.Origin.X==0 && b.Axis.X>.999f) ||
+            !f.Beams.Any(b=>b.Origin.X==1152 && b.Axis.X<-.999f))
+            throw new InvalidOperationException("missing crossed lily stems or petals");
+        Console.WriteLine("Lily seed, edge, warning, three down and two across OK");
         var segment=f.Beams[0] with { Origin=default,PreviousOrigin=default,Axis=Vector2.UnitX,
             PreviousAxis=Vector2.UnitX, Length=80, Radius=5 };
         if(segment.Clearance(new(40,-10),new(40,10),0)>=0 ||

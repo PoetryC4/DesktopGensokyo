@@ -37,19 +37,20 @@ internal sealed partial class PlayField
         // The *emitters* sweep out spirals. Each leaves behind a strand of
         // parallel shots, so a glowing pinwheel opens into a moving polygon
         // and then crosses over itself. Reverse the sweep on the next sun.
+        var sun = At(.5f, .5f);
         var (age, arms, speed, sweep) = t switch
         {
             < 46 => (t,      3, 16f,  .144f),
             < 92 => (t - 46, 4, 16f, -.144f),
             <116 => (t - 92, 5, 25f,  .212f),
-            _    => (t -116, 6, 22f, -.184f)
+            _    => (t -116, 3, 16f, -.144f)
         };
         float heading = -.22f + (arms - 3) * .39f;
 
         // The third burst starts with a rapidly expanding solar rim.
         if (t == 92)
             for (int i = 0; i < 32; i++)
-                Fire(source, Tau * i / 32, 23, Medium, 0, bloom: 4);
+                Fire(sun, Tau * i / 32, 23, Medium, 0, bloom: 4);
 
         // Sample along the moving arc to avoid gaps at the outer tips.
         // All samples still advance in discrete 100 ms game ticks.
@@ -60,7 +61,7 @@ internal sealed partial class PlayField
             for (int j = 0; j < samples; j++)
             {
                 float s = age + j / (float)samples;
-                var p = source + Polar(course + sweep * s, s * speed * scale);
+                var p = sun + Polar(course + sweep * s, s * speed * scale);
                 if (p.X < 0 || p.X > width || p.Y < 0 || p.Y > height) continue;
                 Fire(p, course, speed, Medium, 0, hold: 4, bloom: 4);
             }

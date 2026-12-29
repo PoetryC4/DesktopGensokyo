@@ -60,9 +60,21 @@ internal sealed class PlayBullet(Vector2 origin, Vector2 speed, Shot style, int 
     public PointF Heading => new(direction.X, direction.Y);
     internal Vector2 Pos = origin;
     internal readonly Vector2[] Path = new Vector2[PlayField.LookAhead + 1];
+    // Absolute position after n active beats. Cache the overlapping predictions:
+    // a curved shot needs only one new sample per beat after launch.
+    internal Func<int,Vector2>? PositionAt { get; init; }
+    int cachedAge=-1;
     internal ulong Touched;
     private int age;
     private int extraPause;
+    internal void Recolor(int ink)=>ColorIndex=ink;
+    internal void RevealKnifeTurn()
+    {
+        if (Style!=Shot.Knife || releaseInk<0 || release is not Vector2 next) return;
+        // Rotate the frozen blade in place, not a duplicate at another radius.
+        direction=next;
+        ColorIndex=releaseInk;
+    }
     internal void HoldOlderThan(int elapsed,int beats)
     {
         if (age>elapsed) extraPause=beats;
@@ -74,6 +86,23 @@ internal sealed class PlayBullet(Vector2 origin, Vector2 speed, Shot style, int 
     // 冰晶暂停、纸符转向都由这同一段轨迹推演，所有人共享，走完只提交第一拍。
     internal void Predict()
     {
+        if (PositionAt is { } curve)
+        {
+            if (extraPause>0 || cachedAge!=age-1 || age==0)
+            {
+                Path[0]=Pos;
+                for (int i=1;i<Path.Length;i++)
+                    Path[i]=i<=extraPause ? Pos : curve(Math.Min(age+i-extraPause,lifetime));
+            }
+            else
+            {
+                Array.Copy(Path,1,Path,0,Path.Length-1);
+                Path[^1]=curve(Math.Min(age+Path.Length-1,lifetime));
+            }
+            cachedAge=extraPause>0 ? -1 : age;
+            direction=Path[1]-Path[0];
+            return;
+        }
         Vector2 v = direction;
         int left = reflections;
         Path[0] = Pos;
@@ -296,11 +325,12 @@ internal sealed partial class PlayField
             return;
         }
 
-        if (Tick>=Release && drift!=0 && (Tick-Release)%2==0)
+        if (Tick>=Release && drift!=0 && (Tick-Release)%2==0 &&
+            (Card.Figure!=Figure.FinalSpark || (Tick-Release)%46>=38))
         {
             // Two-beat steps, with a hard turn at the ends. Don't cut
             // through somebody dodging in front of the caster.
-            var step = source + new Vector2(5f * scale * drift, 0);
+            var step = source + new Vector2((Card.Figure==Figure.FinalSpark ? 18 : 5) * scale * drift, 0);
             if (Math.Abs(step.X - perch.X) > width*.105f ||
                 runners.Any(r=>Vector2.DistanceSquared(r.Pos,step)<78*78)) drift = -drift;
             else source = step;
@@ -330,7 +360,8 @@ internal sealed partial class PlayField
     {
         PlayRunner r = runners[index];
         // 每人隔两至三拍换一次步法，错开反应拍；撞上队友或中弹时立即重算。
-        if (beams.Count==0 && r.Invincible < 12 && (Tick + r.Id) % (2 + r.Id % 2) != 0)
+        bool winter=Card.Figure==Figure.ShiveringStar;
+        if (!winter && beams.Count==0 && r.Invincible < 12 && (Tick + r.Id) % (2 + r.Id % 2) != 0)
         {
             Vector2 keep = Bound(r.Pos + r.Move);
             bool free = Vector2.DistanceSquared(keep, source) >= 90 * 90;
@@ -348,17 +379,22 @@ internal sealed partial class PlayField
         nearby.Clear();
         // 轮流贴近弹幕擦身；狭小工作区则始终预判完整的六拍。
         int horizon = beams.Count==0 && !compact && (Tick / 30 + r.Id + Seed % 3) % 3 == 0 ? 2 : LookAhead;
+        Vector2 weave=default;
+        bool sidestep=winter && ColdStepFor(r,out weave,out horizon);
         float range = (32 + 18) * scale * horizon + 80;
         foreach (var b in bullets)
-            if (Vector2.DistanceSquared(b.Pos, r.Pos) < range * range) nearby.Add(b);
+            if (Vector2.DistanceSquared(b.Pos, r.Pos) < range * range ||
+                b.PositionAt!=null && Vector2.DistanceSquared(b.Pos,b.Path[1])>32*32*scale*scale) nearby.Add(b);
 
         Vector2 best = Vector2.Zero;
         float bestCost = float.MaxValue;
-        foreach (Vector2 v in choices)
+        for (int choice=sidestep ? -1 : 0; choice<choices.Length; choice++)
         {
+            Vector2 v=choice<0 ? weave : choices[choice];
             Vector2 end = Bound(r.Pos + v * LookAhead);
             float cost = (Vector2.DistanceSquared(end, r.Home) * .00055f
                 + v.LengthSquared() * .026f + Vector2.DistanceSquared(v, r.Move) * .018f) / (scale * scale);
+            if(sidestep) cost+=Vector2.DistanceSquared(v,weave)*1.4f;
             Vector2 old = r.Pos;
             for (int t = 1; t <= horizon && cost < bestCost; t++)
             {
@@ -388,7 +424,7 @@ internal sealed partial class PlayField
                     if (!b.Live(t)) continue;
                     float d = ClosestSquared(old - b.Path[t - 1], next - b.Path[t]);
                     float radius = b.Radius + HitRadius;
-                    float safe = radius + 15 * Math.Clamp(scale, 1, 1.4f) + 3 * (r.Id % 3);
+                    float safe = sidestep ? radius+3 : radius + 15 * Math.Clamp(scale, 1, 1.4f) + 3 * (r.Id % 3);
                     if (d >= safe * safe) continue;
                     cost += weight * ((safe * safe - d) * .015f + (d <= radius * radius && t >= r.Invincible ? 300 : 0));
                 }
@@ -449,6 +485,7 @@ internal sealed partial class PlayField
                      d < near * near && Vector2.Dot(z, z - a) > 0)
             {
                 b.Touched |= bit;
+                if (Card.Figure==Figure.GrazeInferno) b.HoldOlderThan(0,ClearTick-Tick);
                 r.Grazes++;
                 r.GrazeFlash = 5;
             }

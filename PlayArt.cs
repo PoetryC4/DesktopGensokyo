@@ -485,6 +485,8 @@ internal static partial class PlayArt
                         var pos=field.Emitter(i);
                         art.Familiar(new((int)pos.X,(int)pos.Y), seal.Tone(i));
                     }
+                if (left>20) EarlyPageant.Draw(g,field);
+                if (left>20 && field.Tick>=PlayField.Release) LateArt.Stage(g,field);
                 foreach (var mark in field.Marks)
                 {
                     // A warning at the release point would be hidden by the caster.
@@ -605,6 +607,7 @@ internal static partial class PlayArt
                 Spark(p,left-15+(b.ColorIndex&1),tone);
                 return;
             }
+            if (b.Style==Shot.Doll) { AlicePuppets.Draw(g, b, tick); return; }
             if (b.Style==Shot.Moon) tone=Rgb(0x8b849c);
             if (b.Style is Shot.Moon or Shot.SunOrb)
             {

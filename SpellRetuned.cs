@@ -4,6 +4,164 @@ using static Shot;
 
 internal sealed partial class PlayField
 {
+    // Red rings originate at the core. The violet spirals, side rings and
+    // final bright needles join in that order without replacing the base.
+    void PureHell(int t)
+    {
+        if(t%7==0) Ring(source,32,phase+t*.017f,11,Small,0);
+        if(t>=32 && t%2==0)
+            for(int k=0;k<6;k++)
+            {
+                float a=phase+k*Tau/6-.089f*t;
+                Fire(source+Polar(a,34*scale),a,14,Small,1,.013f);
+            }
+        if(t>=67 && (t-67)%13==0)
+            for(int side=-1;side<=1;side+=2)
+            {
+                var p=source+new Vector2(side*Min(.35f*width,.51f*height),.05f*height);
+                Ring(p,42,side*t*.03f,18,Small,2);
+            }
+        if(t>=104 && (t-104)%4==0) Ring(source,24,Down+PI/24,19,Rice,3);
+    }
+
+    // A common red rice phase, then yellow spokes, a green fan and a blue
+    // ring from different sisters. The rice resumes between coloured bursts.
+    void FourOfAKind(int t)
+    {
+        int age=t%54, cycle=t/54;
+        if(age<25 && age%6==0)
+            for(int i=0;i<4;i++)
+                Ring(Mirror(i),32,phase+.21f*i+.012f*age,11,Rice,0);
+        if(age is >=25 and <33)
+        {
+            var from=Mirror(1+cycle%3);
+            for(int j=0;j<7;j++) Fire(from,j*Tau/7+Down,20,Medium,1);
+        }
+        if(age is 32 or 35 or 38)
+        {
+            var from=Mirror(1+(cycle+1)%3);
+            Snipe(from,cycle,13,.149f,15,Medium,2);
+        }
+        if(age is 40 or 42 or 44)
+            Ring(Mirror(1+(cycle+2)%3),38,phase+.045f*age,16,Medium,3);
+    }
+
+    void PerfectFreeze(int t)
+    {
+        int age=t%60;
+        if(age<20)
+            for(int j=0;j<15;j++)
+            {
+                float angle=phase+j*2.4f+age*.53f;
+                float speed=9+(j*7+age*5)%16;
+                Fire(source,angle,speed,Small,(j+age)%5,waitAt:22-age,hold:20,
+                    then:Polar(phase+j*1.3f-age,9+j%6));
+            }
+        if(age==22)
+            foreach(var b in bullets) b.Recolor(5);
+        if(age is 26 or 29 or 32)
+            foreach(var target in LockOn(t/60))
+                for(int line=0;line<(age==29?10:11);line++)
+                    for(int depth=0;depth<3;depth++)
+                        Fire(source,target.From(source)+(line-(age==29?4.5f:5))*.18f,
+                            17+depth*2,Small,2,target:target.Id);
+    }
+
+    void TwelveGenerals(int t)
+    {
+        if(t%2==0)
+            for(int i=0;i<EmitterCount;i++)
+            {
+                float hand=(i&1)==0?1:-1;
+                float direction=Down+hand*(t*.115f+i*.77f);
+                Fire(Emitter(i),direction,12,Scale,i/2%3,spin:hand*.012f);
+            }
+        if(t%13==0) Snipe(source,t/13,9,.163f,16,Butterfly,3);
+    }
+
+    // One radial wave followed by a diving bird. Feather trails peel off
+    // from both wings, at their current positions, after the head has passed.
+    void PhoenixDive(int t)
+    {
+        int age=t%32, volley=t/32;
+        if(age==0) Ring(source,36,phase+volley*.23f,15,Scale,1,size:2);
+        if(age<3 || age>16) return;
+        foreach(var target in LockOn(volley))
+        {
+            float dir=target.From(source);
+            if(age==3)
+            {
+                Fire(source,dir,22,Flame,2,size:7,target:target.Id);
+                for(int side=-1;side<=1;side+=2)
+                for(int i=1;i<=12;i++)
+                {
+                    float u=i/12f;
+                    Fire(source,dir+side*u*.71f,21-7*Sin(PI*u),Flame,0,
+                        spin:side*.011f,target:target.Id);
+                }
+            }
+            if(age%2==0)
+            {
+                float elapsed=age-3;
+                for(int side=-1;side<=1;side+=2)
+                for(int j=1;j<=4;j++)
+                {
+                    float u=j/4f;
+                    var p=source+Polar(dir+side*u*.68f,(21-7*Sin(PI*u))*elapsed*scale);
+                    Fire(p,dir+side*(.4f+.78f*u),9+j,Petal,j%2,
+                        spin:side*.019f,target:target.Id);
+                }
+            }
+        }
+    }
+
+    // The three coloured shells come to a halt at increasing radii. The
+    // innermost shell is the first to leave its ring, then the other two.
+    void ThreeSteps(int t)
+    {
+        int age=t%65;
+        if(age is not (0 or 9 or 21)) return;
+        int step=age==0 ? 0 : age==9 ? 1 : 2;
+        bool alternate=t>=65;
+        int lanes=step switch { 0=>38, 1=>47, _=>alternate?28:43 };
+        int depth=step==2 ? 3 : 5;
+        var style=step<2 ? Crystal : alternate ? Large : Medium;
+        int ink=step==2 ? 2 : alternate ? 3-step : step;
+        for(int i=0;i<lanes;i++)
+        for(int j=0;j<depth;j++)
+        {
+            float theta=phase+(i+.39f*Sin(i*4.1f+j*2.3f))*Tau/lanes;
+            float end=(step+1)*height*.159f+(j-2)*7*scale+4*Sin(i*2.3f+j);
+            int travel=6+step*2;
+            Fire(source,theta,end/(travel*scale),style,ink,
+                waitAt:travel,hold:36+step*6-age-travel,
+                then:Polar(theta,12+j*.8f+step*2));
+        }
+    }
+
+    // Straight light first, then adjacent paths bend away. A second wave
+    // of multicoloured charms fills the intervals between successive rays.
+    void SeventeenArticles(int t)
+    {
+        int age=t%36, cycle=t/36;
+        int hand=(cycle&1)==0 ? 1:-1;
+        for(int i=0;i<17;i++)
+        {
+            float a=Down+(i+.5f)*Tau/17+cycle*.087f;
+            if(age<23) Beam(source,a,0,3.5f*scale,age,8,12,ink:i%2);
+            if(age==0) Fire(source,a,17,Needle,i%2,bloom:4);
+            if(age is >=6 and <=20 && age%2==0)
+            {
+                float bend=.049f*Sin((age-6)*.65f);
+                for(int side=-1;side<=1;side+=2)
+                    Fire(source,a+side*bend,19,Needle,i%2,spin:-side*.003f);
+            }
+            if(age>=10 && age%3==1)
+                Fire(source,a+hand*(age-9)*.023f,12+(i%4),Square,(i+age/3)%4,
+                    waitAt:10,then:Polar(a+hand*(.52f+.07f*(i%3)),13));
+        }
+    }
+
     void TunedRainbow(int t)
     {
         int wave=t/25, age=t%25;
@@ -50,13 +208,13 @@ internal sealed partial class PlayField
                     then:Polar(a+.17f*scatter,14+3*scatter));
             }
         }
-        if(age==28)
-            Ring(source,20+wave*2,phase-.18f*wave,15,Bubble,3,size:3);
+        if(age is 28 or 30)
+            Ring(source,24+wave*2,phase-.18f*wave+(age-28)*.052f,16,Bubble,3,size:4);
     }
 
     void TunedRecitation(int t)
     {
-        int age=t%48;
+        int age=t<84 ? t : (t-84)%34;
         // The two pairs lie at different heights. Each keeps its lane from
         // the first warning through the last fading frame of the beam.
         for(int side=-1;side<=1;side+=2)
@@ -65,13 +223,13 @@ internal sealed partial class PlayField
             var p=At(.5f+side*(.142f+.109f*row),.21f+.21f*row);
             if(age==0)Fire(p,Down,0,Large,1,hold:25,bloom:6,lifetime:25);
             if(age<28)Beam(p,Down,0,11*scale,age,9+row*2,14,ink:1);
-            if(t<9)continue;
-            float tilt=.54f*Sin(.115f*t+.67f*row);
-            Fire(p,Down+side*(tilt+.26f),15,Scale,0,-side*.011f);
-            if(t%2==0)Fire(p,Down-side*(tilt+.32f),14,Scale,2,side*.009f);
+            if(t<14)continue;
+            float tilt=.59f*Sin(.122f*t+.69f*row);
+            Fire(p,Down+side*(tilt+.21f),15,Scale,2,-side*.011f);
+            if(t%2==0)Fire(p,Down-side*(tilt+.32f),14,Scale,0,side*.009f);
         }
-        if(t>=12 && t%12==0)Snipe(source,t/12,3,.49f,15,Bubble,1,3);
-        if(t>=32 && t%6==2)
+        if(t>=18 && (t-18)%13==0)Snipe(source,(t-18)/13,3,.55f,16,Bubble,1,8);
+        if(t>=42 && t%6==2)
             Ring(source,13,phase+.19f*t,12,Medium,3);
     }
 
@@ -87,7 +245,7 @@ internal sealed partial class PlayField
             float angle=phase+i*2.4f;
             Vector2 p=i==0?source:At(.5f+.17f*Cos(angle),.25f+.11f*Sin(2*angle));
             if(delay>0)Mark(p,delay,0);
-            else Ring(p,58,angle,9+i%3*1.15f,Rice,i%2,reflect:2);
+            else Ring(p,compact?72:96,angle,11+i%3*1.15f,Rice,i%2,reflect:2);
         }
     }
 }

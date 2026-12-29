@@ -6,28 +6,28 @@ internal static partial class SpellBook
 {
     private static SpellCard[] LateCards() =>
     [
-        new(19,Figure.CherrySnow,"樱符「西行樱吹雪」",Post.High,"六路粉白花瓣交替拧转，两边扇缘落下稀疏碎樱",[Rose,White,Purple,0xff98d8]),
-        new(65,Figure.ChargedYahoo,"大声「激动 Yahoo」",Post.Roving,"紫色回声圈扩开，两翼折返，聚成声团再爆开",[Purple,Rose,0xe674fe,White]),
-        new(66,Figure.PoisonMurder,"毒爪「剧毒杀害」",Post.Roving,"两色爪痕相互穿插，齿尖逐节分离，毒针向外迸散",[0x706bff,0xfc69dd,Purple,White]),
-        new(68,Figure.Gagouji,"雷矢「元兴寺的龙卷」",Post.Roving,"金珠牵出螺旋箭尾，展开后化作折线雷网",[Yellow,Amber,0xffec95,White]),
-        new(69,Figure.Banquet,"圣童女「大物忌正餐」",Post.Center,"三股朱红珠链绕成三叶结，青色方符穿过珠链",[0xff786a,White,0x6552ff,Blue]),
-        new(71,Figure.TanukiChanges,"「猯藏化弹幕十变化」",Post.Center,"绿兽踏出交叉队列，红鸟与两色纸人陆续加入夜行",[Green,Red,0xff817f,Sky]),
-        new(73,Figure.TidalScale,"鳞符「逆鳞的大惊涛」",Post.Roving,"四道彩鳞卷起浪头，打旋后向四周飞散",[Green,Aqua,Sky,Rose]),
-        new(74,Figure.NinthHead,"飞头「第九个头」",Post.High,"九处飞头夹射红光，蓝玉从弧顶落到交点两侧",[Red,Rose,Blue,Sky]),
-        new(75,Figure.FullMoonHowl,"咆哮「满月的远吠」",Post.Roving,"蓝白月晕迸成雾环，雾中红珠越过外沿",[0x8d96ff,White,Red,0xff727a]),
-        new(77,Figure.KotoRequiem,"筝曲「下克上安魂曲」",Post.Roving,"银蓝琴弦从下方扬起，随琴音错拍左右摆动",[0xb9beff,White,0x808aff,Sky]),
-        new(78,Figure.ReverseBow,"逆弓「天壤梦弓的诏敕」",Post.Roving,"红色倒箭向上飞，越过上沿又从脚下换色穿回",[Red,Rose,Sky,Green]),
-        new(79,Figure.SevenIssun,"「七个一寸法师」",Post.High,"七色短弧轮转张开，大玉按绿、黄、蓝逐层加入",[Red,Amber,Yellow,Green,Aqua,Blue,Rose]),
-        new(80,Figure.SpiritDrum,"二鼓「怨灵绫鼓」",Post.Roving,"金色鼓点敲向四边，红色雁阵从鼓点处往回传",[Yellow,Red,White,Rose]),
-        new(80,Figure.Sticking,"六鼓「Alternate Sticking」",Post.Roving,"两侧金鼓交替，波状小珠与大玉错拍横贯",[Yellow,0xffed84,Amber,White]),
-        new(83,Figure.EagleShot,"弹符「鹰已击中」",Post.High,"白色光团散开，红鳞向两侧抛出，编成星形网",[Red,0xff8a88,White,0xffccd4]),
-        new(84,Figure.September,"赏月酒「月狂的九月」",Post.High,"花轮沿圆周排开，彩珠依次从花瓣中脱落",[Red,Purple,Blue,Aqua,Green,Yellow]),
-        new(85,Figure.IndigoDream,"月符「绀色的狂梦」",Post.High,"空心绀色长环沿折角织成梦带，粉色小卷从中散开",[0x687cff,0xf58ee6,Blue,Rose]),
-        new(86,Figure.Egret,"「孤翼的白鹭」",Post.Roving,"金色光球从两翼依次掠过，沿弧线展开金白扇光",[Yellow,0xffef96,White,Amber]),
-        new(87,Figure.GrazeInferno,"狱炎「擦弹的狱意」",Post.Roving,"灼热外环包着间隔更宽的红珠，外缘留出擦身的缺口",[Red,0xff4250,Rose,0xff828f]),
-        new(88,Figure.KillingLily,"「杀意的百合」",Post.High,"红白花柱从边缘冲起，弧瓣交叉闭合，花蕊斜射",[Red,0xff596e,0xff8c93,White]),
-        new(88,Figure.ShiveringStar,"「战栗的寒冷之星」",Post.High,"冷白同心环成组扩散，每组依次错开细小的生路",[0x8f83ff,0x868aff,0xb1baff,White]),
-        new(89,Figure.LunarImpact,"月「月狂冲击」",Post.Roving,"月球从上空接连坠下，落地将蓝星震向上下两方",[Red,0x7687ff,0xa5caff,White])
+        new(19,Figure.CherrySnow,"樱符「西行樱吹雪」",Post.High,"粉白樱瓣从花心成束涌出，旋向交替，余瓣乘风飘落",[Rose,White,Purple,0xff98d8]),
+        new(65,Figure.ChargedYahoo,"大声「激动 Yahoo」",Post.Roving,"紫色回声在声场内折返，圆心上下移动，收紧后朝来客爆开",[Purple,Rose,0xe674fe,White]),
+        new(66,Figure.PoisonMurder,"毒爪「剧毒杀害」",Post.Roving,"两色锯齿交叉，爪尖与爪根脱开，毒针成束飞散",[0x706bff,0xfc69dd,Purple,White]),
+        new(68,Figure.Gagouji,"雷矢「元兴寺的龙卷」",Post.Roving,"金珠牵出螺旋箭尾，箭尾追着金珠数次转折",[Yellow,Amber,0xffec95,White]),
+        new(69,Figure.Banquet,"圣童女「大物忌正餐」",Post.Center,"三股红白珠链从结心卷出，蓝色方符逐层接替",[0xff786a,White,0x6552ff,Blue]),
+        new(71,Figure.TanukiChanges,"「猯藏化弹幕十变化」",Post.Center,"绿兽纵行、交叉换阵，红鸟弯飞与上下对行的纸人陆续加入",[Green,Red,0xff817f,Sky]),
+        new(73,Figure.TidalScale,"鳞符「逆鳞的大惊涛」",Post.Roving,"四色鳞片依序追上浪尖，打旋后从弧边飞出",[Green,Aqua,Sky,Rose]),
+        new(74,Figure.NinthHead,"飞头「第九个头」",Post.High,"九颗飞头高低就位，双束红光夹射，蓝珠从头畔散开",[Red,Rose,Blue,Sky]),
+        new(75,Figure.FullMoonHowl,"咆哮「满月的远吠」",Post.Roving,"蓝白雾环短促迸发，雾中小红珠加速飞出",[0x8d96ff,White,Red,0xff727a]),
+        new(77,Figure.KotoRequiem,"筝曲「下克上安魂曲」",Post.Roving,"银蓝琴弦错拍上扬，沿曲线交替扫向内侧",[0xb9beff,White,0x808aff,Sky]),
+        new(78,Figure.ReverseBow,"逆弓「天壤梦弓的诏敕」",Post.Roving,"两肩的倒箭向上射出，越过顶边后从脚下换色穿回",[Red,Rose,Sky,Green]),
+        new(79,Figure.SevenIssun,"「七个一寸法师」",Post.High,"七色双弧轮转张开，绿、黄、蓝、红大玉逐层加入",[Red,Amber,Yellow,Green,Aqua,Blue,Rose]),
+        new(80,Figure.SpiritDrum,"二鼓「怨灵绫鼓」",Post.Roving,"金鼓先敲向边缘，接触后从落点反向推出三列红色雁阵",[Yellow,Red,White,Rose]),
+        new(80,Figure.Sticking,"六鼓「Alternate Sticking」",Post.Roving,"金色大玉先行，细珠成波跟进，再换手从另一侧敲入",[Yellow,0xffed84,Amber,White]),
+        new(83,Figure.EagleShot,"弹符「鹰已击中」",Post.High,"两重烟环下的红鳞沿切线折射，交织成星芒",[Red,0xff8a88,White,0xffccd4]),
+        new(84,Figure.September,"赏月酒「月狂的九月」",Post.High,"十朵六色小环从花心推出，各自展开，花瓣向内外散落",[Red,Purple,Blue,Aqua,Green,Yellow]),
+        new(85,Figure.IndigoDream,"月符「绀色的狂梦」",Post.High,"绀色梦带向上绕出四角，粉色卷线随后沿环绕行",[0x687cff,0xf58ee6,Blue,Rose]),
+        new(86,Figure.Egret,"「孤翼的白鹭」",Post.Roving,"金色光源交替掠过两翼，沿弧线撒出一束束飞光",[Yellow,0xffef96,White,Amber]),
+        new(87,Figure.GrazeInferno,"狱炎「擦弹的狱意」",Post.Roving,"密外环与疏内环向外推进，擦过的红珠原地停留",[Red,0xff4250,Rose,0xff828f]),
+        new(88,Figure.KillingLily,"「杀意的百合」",Post.High,"先掷白球，撞墙后从落点抽出红白花束，三纵两横交叉绽放",[Red,0xff596e,0xff8c93,White]),
+        new(88,Figure.ShiveringStar,"「战栗的寒冷之星」",Post.High,"每组八圈冷白珠，相邻圈错开半个弹距，沿交替空隙左右穿行",[0x8f83ff,0x868aff,0xb1baff,White]),
+        new(89,Figure.LunarImpact,"月「月狂冲击」",Post.Roving,"红月在天地间反弹，撞击一边时从对边震出蓝色星潮",[Red,0x7687ff,0xa5caff,White])
     ];
 }
 
@@ -65,459 +65,648 @@ internal sealed partial class PlayField
     // 神灵庙
     void LateCherrySnow(int t)
     {
-        int turn=t/22, sign=(turn&1)==0 ? 1 : -1;
-        float theta=phase+turn*.24f+sign*(t%22)*.129f;
-        for(int i=0;i<6;i++)
+        // 花心和飘散的碎樱共用发射点，换向时上一阵落花仍在飞行。
+        int n=t/23, beat=t%23;
+        float hand=(n&1)==0?1:-1;
+        float sweep=phase+n*.317f+hand*(beat*.052f+.061f*Sin(beat*.34f));
+        if(beat%2!=0 || beat>18) return;
+        for(int i=0;i<14;i++)
         {
-            float b=theta+i*Tau/6;
-            Fire(source,b,11+2*Sin(.3f*t),Petal,(turn+i)%2==0?0:3,sign*.005f);
+            float a=sweep+Tau*i/14;
+            float wind=Sin(i*2.53f+n*1.75f+beat*.46f);
+            Fire(source,a,12+wind*2,Petal,(i+beat/2)%3==0?1:0,hand*.004f,
+                waitAt:10,then:Polar(a+wind*.48f,10+wind*3),gravity:.065f);
+            if((i+beat)%5==0)
+                Fire(source,a-.1f,8+wind,Petal,3,-hand*.013f,gravity:.11f);
         }
-        if(t%3!=0) return;
-        for(int side=-1;side<=1;side+=2)
-        {
-            float fan=Sin(t*.37f+side*.36f);
-            Vector2 p=source+new Vector2(side*(165+64*fan),34*fan)*scale;
-            Fire(p,Down+side*(.26f-.3f*fan),10+t%4,Rice,2,gravity:.12f);
-        }
+    }
+
+    // 同一条轨迹控制声场边缘和内部的反射。先在圆里折返，圆心移动时再收窄。
+    private Vector2 echoOrigin;
+    internal (Vector2 Center,float Radius) EchoDisk(int cycle,int beat)
+    {
+        float u=Math.Clamp((beat-10)/16f,0,1);
+        float r=Min(height*.25f,194*scale)*(1-.82f*u*u);
+        var end=At(.5f+.08f*Sin(phase+cycle*2.6f),cycle%2==0?.13f:.83f);
+        return (Vector2.Lerp(echoOrigin,end,u*u),r);
     }
 
     void LateChargedYahoo(int t)
     {
-        int beat=t%45;
-        if(beat<22 && beat%5==0) Ring(source,23,phase+beat*.087f,16,Scale,0,reflect:1,size:1);
-        // 收声时所有回声同时汇向口前，停一拍再沿锁定的方向吐出。
-        if(beat!=18) return;
-        foreach(var target in LockOn(t/45))
+        int cycle=t/45, beat=t%45;
+        if(beat==0) echoOrigin=source;
+        if(beat<=12 && beat%3==0)
         {
-            float aim=target.From(source);
-            var mouth=source+Polar(aim,106*scale);
-            for(int i=0;i<29;i++)
+            for(int i=0;i<24;i++)
             {
-                float b=phase+i*2.4f;
-                float r=74+i%5*14;
-                var p=mouth+Polar(b,r*scale);
-                Fire(p,b+PI,r/9,Scale,i%2==0?2:1,waitAt:9,hold:1,
-                    then:Polar(aim+.68f*Sin(b),12+i%7*1.6f),target:target.Id,bloom:3);
+                float a=phase+i*Tau/24+beat*.23f;
+                Fire(echoOrigin,a,16,Scale,beat%2==0?0:2,size:1,lifetime:26-beat,
+                    path:age=>
+                    {
+                        var disk=EchoDisk(cycle,beat+age);
+                        float ray=1-Abs(age%16-8)/8f;
+                        return disk.Center+Polar(a+age*.026f,disk.Radius*ray);
+                    });
+            }
+        }
+        if(beat!=26) return;
+        var (mouth,radius)=EchoDisk(cycle,beat);
+        foreach(var target in LockOn(cycle))
+        {
+            float aim=target.From(mouth);
+            for(int i=0;i<41;i++)
+            {
+                float a=phase+i*2.4f;
+                float offset=.78f*Sin(a)*(1-.082f*(i%6));
+                Fire(mouth+Polar(a,radius*(.18f+.13f*(i%7))),aim+offset,11+i%9*1.55f,
+                    Scale,i%3==0?1:0,size:1,target:target.Id);
             }
         }
     }
 
     void LatePoisonMurder(int t)
     {
-        int tooth=t%28;
-        if(tooth>=12) return;
+        int claw=t/32, beat=t%32;
+        if(beat>=12) return;
+        // 两排爪尖各走一条锯齿。每齿从两侧长到齿尖，再回到底部。
         for(int side=-1;side<=1;side+=2)
-        for(int i=-8;i<=8;i++)
+        for(int i=0;i<9;i++)
         {
-            // 两排锯齿先沿相反方向弯进来，整排同时脱开。
-            float a=(side==1?Down:-Down)+i*.18f+side*tooth*.063f;
-            int notch=(i+10)%3;
-            float radius=66+tooth*12+(notch==0?26:0);
-            var p=source+Polar(a,radius*scale);
-            Fire(p,a+side*.56f,3,Crystal,side==1?1:0,waitAt:14-tooth,
-                then:Polar(a+side*(.22f+notch*.175f),10+(i+tooth+8)%6),bloom:2);
+            float u=beat/12f;
+            float tip=1-Abs(2*u-1);
+            float a=Down+claw*.31f+Tau*(i+side*(u+.14f))/9;
+            float radius=72+tip*117;
+            var origin=source;
+            var vertex=Polar(a,radius*scale);
+            float exit=a+side*(.65f-.99f*u);
+            var velocity=Polar(exit,(10+beat%3*2)*scale);
+            int split=17-beat;
+            Fire(origin,a,13,Crystal,side>0?1:0,size:1,bloom:2,path:age=>
+                origin+vertex*Min(1,age/(float)split)+velocity*Max(0,age-split));
         }
     }
 
     void LateGagouji(int t)
     {
-        int beat=t%24;
-        if(beat>=16) return;
-        int sign=t/24%2==0?1:-1;
-        for(int i=0;i<16;i++)
+        int turn=t/26, beat=t%26;
+        if(beat>=18) return;
+        int sign=turn%2==0?1:-1;
+        for(int i=0;i<20;i++)
         {
-            float baseAngle=phase+Tau*i/16+sign*(beat*.048f+t/24*.27f);
-            float zig=(2-Abs((beat+2)%8-4))*.036f;
-            Fire(source,baseAngle,16,beat==0?Medium:Arrow,beat<10?0:2,waitAt:14,
-                then:Polar(baseAngle+sign*(.23f+zig*6),14));
+            float bearing=phase+Tau*i/20+sign*turn*.27f;
+            var origin=source;
+            // 金珠先行，同一条尾巴上的箭矢依次抵达相同的拐点。
+            Fire(origin,bearing,15,beat==0?Medium:Arrow,beat%4==3?2:0,path:age=>
+            {
+                float u=Max(0,age-13);
+                float bend=sign*(.049f*Min(age,13)+.024f*(4-Abs((u+4)%16-8)));
+                return origin+Polar(bearing+bend,scale*(15*Min(age,13)+u*13));
+            });
         }
     }
 
     void LateBanquet(int t)
     {
-        // 三股珠链围出三叶结，缓慢反向后生出第二个结。
-        for(int i=0;i<3;i++)
-        for(int k=0;k<2;k++)
+        // 珠链从结心穿出，绕三叶的外缘回卷。蓝方符逐层接替红线。
+        if(t<109)
         {
-            float u=t+k*.5f;
-            float a=phase+Tau*i/3+1.82f*Sin(u*.067f);
-            Fire(source-Polar(a,k*5.1f*scale),a,10.2f,Rice,0,.018f*Cos(.068f*u));
-        }
-        if(t%8==0)
-        {
-            int n=7+3*(t/36);
-            for(int i=0;i<n;i++)
+            var knot=At(.5f,.61f);
+            for(int i=0;i<3;i++)
+            for(int j=0;j<2;j++)
             {
-                float a=phase+Tau*i/n-t*.037f;
-                Fire(source,a,11,Talisman,i%2+2,-.008f);
+                float start=t+j*.5f;
+                float bearing=i*Tau/3-Down+start*.027f;
+                Fire(knot,bearing,16,Rice,j,size:1,bloom:2,lifetime:77,path:age=>
+                {
+                    float u=age-(start-t);
+                    float radius=75+u*2;
+                    float turn=bearing+.055f*u;
+                    return knot+(Polar(turn,radius)-Polar(turn-u*.137f,radius+Max(0,u-37)*9))*scale;
+                });
             }
+        }
+        if(t<21 || t%4!=1) return;
+        int count=6+2*(t/31);
+        for(int i=0;i<count;i++)
+        {
+            float a=phase+i*Tau/count-t*.053f;
+            Fire(source,a,9,Square,i%2+2,-.011f);
         }
     }
 
     void LateTanukiChanges(int t)
     {
-        // 逐段换队形。两条交错兽径始终留着，飞鸟、纸人分拍进入空档。
+        // 十段依次换阵，空拍让队尾先通过。兽从两侧分流，鸟走弯线，纸人上下对行。
         int act=Math.Min(t/13,9);
-        if(t%3==0)
+        if(t%13>=10 && act!=9) return;
+        if(t%2==0 && act is not (3 or 6))
+        {
+            bool cross=act is 1 or 4 or 7 or 9;
+            for(int side=-1;side<=1;side+=2)
+            for(int dir=-1;dir<=1;dir+=2)
+            {
+                var p=cross?At(.5f+side*.47f,.5f-dir*.47f):At(.5f+side*.34f,.5f);
+                float a=cross?Atan2(dir*height,-side*width):dir*Down;
+                Fire(p,a,cross?22:16,Beast,0,size:1,bloom:2);
+            }
+        }
+        if(act>=3 && act!=5 && t%2==1)
         {
             for(int side=-1;side<=1;side+=2)
             {
-                var p=At(.5f+side*(.32f-.13f*Sin(.092f*t)),.015f);
-                float a=Down+side*(.82f+.27f*Cos(t*.11f));
-                Fire(p,a,17,Beast,0,side*.002f,size:1,bloom:2);
-                if(act>=1) Fire(At(.5f+side*.38f,.985f),-a,15,Beast,0,-side*.005f,bloom:2);
+                int direction=side;
+                var p=At(.5f-side*.48f,act%2==0?.27f:.73f);
+                Fire(p,side>0?0:PI,18,Bird,1,bloom:2,path:age=>
+                    p+new Vector2(direction*age*19,(act%2==0?1:-1)*101*Sin(age*.155f))*scale);
             }
         }
-        if(act>=2 && t%13==0)
+        if(act>=6 && t%5==0)
         {
-            for(int side=-1;side<=1;side+=2)
+            int lanes=act==9?7:4;
+            for(int i=0;i<lanes;i++)
+            for(int dir=-1;dir<=1;dir+=2)
             {
-                float y=act%2==0?.27f:.73f;
-                var p=At(.5f-side*.46f,y);
-                for(int i=0;i<7;i++)
-                {
-                    float a=(side==1?0:PI)+side*(act%2==0?.37f:-.37f);
-                    Fire(p,a,17,Bird,1,side*.016f*(act%2==0?-1:1),hold:i*2,bloom:i*2+1);
-                }
+                float x=(i+.5f+dir*.22f+.14f*Sin(act+i))/lanes;
+                Fire(At(x,dir==1?.01f:.99f),dir*Down,13,PaperMan,dir==1?2:3,bloom:2);
             }
         }
-        if(act>=4 && t%6==0)
-            for(int i=0;i<2+act/3;i++)
-            {
-                float x=(i+.5f+.31f*Sin(.09f*t+i))/(2+act/3);
-                bool up=act>=6 && i%2==0;
-                Fire(At(x,up?.99f:.01f),up?-Down:Down,12+i%3,PaperMan,up?3:2,bloom:3);
-            }
-        if(act==9 && t%5==0) Ring(source,10,phase+t*.21f,13,Bird,1);
     }
 
     // 辉针城
     void LateTidalScale(int t)
     {
-        // 卷起时鳞片沿浪尖的小圆弧排队，每道浪头在同一拍松开。
-        int age=t%28;
-        if(age>=23) return;
-        int layer=t/28;
-        float dir=(layer&1)==0 ? 1 : -1;
-        for(int i=0;i<3;i++)
+        int wave=t/15, beat=t%15;
+        int side=(wave/4)%2==0?1:-1;
+        var start=At(.5f-.19f*side,.34f);
+        // 四色鳞片沿同一条浪脊前进。各鳞片抵达卷曲的浪尖才从圆弧上松开。
+        for(int i=0;i<4;i++)
         {
-            float a=(age+i/3f)*.425f;
-            var p=source+new Vector2(dir*(142*Cos(a)+8*(age-10)),87*Sin(a))*scale;
-            float b=a+phase+layer*1.7f;
-            Fire(p,b,1.4f,Scale,layer%4,waitAt:23-age,hold:2,then:Polar(b,11+i*2),
-                size:1,bloom:2);
-            if(age is >=10 and <20)
+            float lag=i*.25f;
+            float lift=(beat+lag)*Tau/15;
+            float along=17+6*Sin(2*lift);
+            int release=25+(int)(4*Cos(lift));
+            var tangent=Polar(lift+side*1.5f,(10+i*1.4f)*scale);
+            Fire(start,0,15,Scale,wave%4,size:1,bloom:3,path:age=>
             {
-                float u=(age-10+i/3f)*Tau/10;
-                Vector2 r=source+new Vector2(dir*235,-49)*scale+Polar(u,62*scale);
-                Fire(r,u,2,Scale,(layer+1)%4,waitAt:23-age,then:Polar(u,13),bloom:2);
-            }
+                float u=Min(age,release)-lag;
+                float arc=Max(0,u-12)*.417f;
+                float x=along*Min(u,12)+96*Sin(arc);
+                float y=26*Sin(u*.23f)+83*(Cos(arc)-1);
+                return start+new Vector2(side*x,y)*scale+tangent*Max(0,age-release);
+            });
         }
+    }
+
+    internal Vector2 NinthHeadAt(int index,int beat)
+    {
+        int column=index-4;
+        float u=Math.Clamp(beat/10f,0,1);
+        var end=At(.5f+column*.101f,Abs(column) switch
+        {
+            4=>.5f, 3=>.23f, 2=>.176f, 1=>.15f, _=>.13f
+        });
+        return Vector2.Lerp(source,end,u*(2-u));
     }
 
     void LateNinthHead(int t)
     {
-        int age=t%34, volley=t/34;
-        Vector2 focus=At(.5f+.12f*Sin(phase+volley*2),.69f);
-        for(int i=-4;i<=4;i++)
+        // 七个高位飞头、两个低位飞头。每对光束夹着锁定点穿过，不在交点截断。
+        int pulse=(t-10)%24;
+        for(int i=0;i<9;i++)
         {
-            var p=At(.5f+.104f*i,.16f+.019f*i*i);
-            if(age==0)
-                Fire(p,Down,0,Bubble,0,hold:23,size:2,bloom:3,lifetime:23);
-            if(age==4 || age==16)
-                Ring(p,8,phase+i*.18f+age*.1f,9,Small,2);
-            if(age>=23) continue;
-            float b=Atan2(focus.Y-p.Y,focus.X-p.X);
-            float length=Vector2.Distance(focus,p);
-            for(int k=-1;k<=1;k+=2)
+            var head=NinthHeadAt(i,t);
+            if(t==0)
             {
-                float spread=k*(.06f+.082f*Cos(age*.32f));
-                Beam(p,b+spread,0,3*scale,age,8,14,length:length*1.27f,ink:1);
+                int index=i;
+                Fire(head,-Down,12,Small,2,bloom:4,lifetime:10,path:age=>NinthHeadAt(index,age));
+            }
+            if(t<10) continue;
+            if(pulse==0 && t%48==10)
+                for(int j=0;j<6;j++)
+                {
+                    float a=phase+Tau*j/6+i*.33f+t*.02f;
+                    Fire(head,a,3.4f,Small,2,waitAt:8,then:Polar(a,10),bloom:2);
+                }
+            if(pulse>=22) continue;
+            foreach(var target in LockOn((t-10)/24))
+            {
+                float bearing=target.From(head);
+                float distance=Vector2.Distance(head,target.Position);
+                float slit=Atan2(Max(32,33*scale),Max(72,distance));
+                for(int side=-1;side<=1;side+=2)
+                {
+                    float a=bearing+side*slit;
+                    // 先指向目标，再让有限长的激光脉冲飞过锁定点。
+                    float speed=Max(distance/9,23*scale);
+                    float start=Max(0,pulse-10)*speed;
+                    float length=pulse<5?distance:Min(6,pulse-4)*speed;
+                    Beam(head+Polar(a,start),a,0,2.7f*scale,pulse,5,17,
+                        target:target.Id,length:length,ink:0);
+                }
             }
         }
     }
 
     void LateFullMoonHowl(int t)
     {
-        int age=t%40;
-        if(age==0) Ring(source,34,phase+t*.061f,15,Medium,0);
-        if(age>=13) return;
-        for(int i=0;i<18;i++)
+        int beat=t%46;
+        if(beat>=10) return;
+        for(int i=0;i<23;i++)
         {
-            float a=phase+Tau*i/18+age*.217f;
-            float v=11+2.4f*Sin(i*5.013f+age*3.71f);
-            Fire(source,a,v,age%3==0?Bubble:Medium,age%2,waitAt:13,hold:1,
-                then:Polar(a+.22f*Sin(i),16),bloom:3,releaseInk:2+i%2);
+            float a=phase+Tau*i/23+beat*.17f;
+            float v=14+Sin(i*4.53f+beat*3.71f)*3;
+            // 雾团自身会消散，雾里藏着的小珠才是第二波。小珠提前冲出月晕。
+            Fire(source,a,v,beat%3==0?Bubble:Medium,beat%2,bloom:4,lifetime:19-beat);
+            if((i+beat)%2==0)
+                Fire(source,a,v,Small,2+i%2,waitAt:11-beat,
+                    then:Polar(a+.21f*Sin(i),21+i%4),bloom:10-beat,size:1,lifetime:52);
         }
     }
 
     void LateKotoRequiem(int t)
     {
+        // 同一根弦上的小珠走相同的曲线，拨弦时左右相差半个周期。
         for(int side=-1;side<=1;side+=2)
         {
-            int beat=(t+(side==1?15:0))%30;
-            if(beat>21) continue;
-            float bow=.25f*Sin(.3f*t+side);
-            for(int i=0;i<3;i++)
+            int pulse=t+(side>0?16:0), beat=pulse%32;
+            if(beat>24) continue;
+            int dir=side, group=pulse/32;
+            float shift=phase+group*1.87f;
+            for(int i=0;i<4;i++)
             {
-                float x=.5f+side*(.31f+.062f*i+.032f*Cos(beat*.33f+i));
-                float a=-Down-side*(.42f-.15f*i)+bow;
-                Fire(At(x,.995f),a,14+i%2,Small,(i+t/30)%3,
-                    spin:side*.014f,waitAt:21,then:Polar(a-.32f*side,12),bloom:2);
+                float lane=.28f+i*.048f+.025f*Cos(i+shift);
+                float speed=13.5f+(i%2)*2;
+                float arc=.23f+group*.043f-.018f*i;
+                var p=At(.5f+side*lane,.995f);
+                Fire(p,-Down,speed,Small,(i+group)%3,bloom:2,path:age=>
+                {
+                    float u=age*speed*scale/height;
+                    float bow=.062f*(Sin(u*11+shift)-Sin(shift));
+                    return p+At(-dir*(arc*u+bow),-u);
+                });
             }
         }
     }
 
     void LateReverseBow(int t)
     {
-        if(t%4!=0) return;
-        // 先从头顶飞出，稍后从桌面下沿同一列反向穿场。
-        for(int i=0;i<15;i++)
+        if(t%3!=0) return;
+        // 倒箭从两肩射出。逐箭根据穿越顶边的时间和位置，衔接脚下第二程。
+        int wave=t/21;
+        for(int side=-1;side<=1;side+=2)
+        for(int i=0;i<7;i++)
         {
-            float x=(i+.5f+.35f*Sin(i*11.73f+t*3.41f+phase))/15;
-            if(Abs(x-(.5f+.26f*Sin(t*.061f)))<.074f) continue;
-            float velocity=12+3*Sin(i*3.18f+t*.89f);
-            int ink=t/32%4;
-            Fire(At(x,.3f+.08f*Cos(i+t)),-Down,velocity,Arrow,ink,bloom:2);
-            Fire(At(x,.995f),-Down,velocity,Arrow,(ink+1)%4,hold:14,bloom:14);
+            var p=source+new Vector2(side*76,-5)*scale;
+            float limit=Atan2(width*.31f,p.Y);
+            float a=-Down+side*limit*(.12f+i*.117f+.16f*Sin(phase+t*.13f+i));
+            float speed=15+3*Sin(phase+i*3.18f+t*.89f);
+            var v=Polar(a,speed*scale);
+            int flight=(int)Ceiling(-p.Y/v.Y);
+            Fire(p,a,speed,Arrow,wave%4,size:1,bloom:2);
+            float x=p.X+v.X*flight;
+            x=Math.Clamp(x,0,width);
+            Fire(new(x,height),a,speed,Arrow,(wave+1)%4,size:1,hold:flight,bloom:flight);
         }
     }
 
     void LateSevenIssun(int t)
     {
-        if(t%23==0)
+        if(t%26==0)
+        {
             for(int i=0;i<7;i++)
+            for(int row=0;row<2;row++)
             for(int j=-6;j<=6;j++)
             {
-                float b=phase+Tau*i/7+j*.042f+t*.019f;
-                Fire(source,b,13,Talisman,i,.006f);
+                float b=phase+Tau*i/7+(j+row*.42f)*.049f+t*.019f;
+                Fire(source,b,15-row*1.45f,Rice,i,.006f,size:1);
             }
-        if(t>=12 && t%14==12) Ring(source,12,.13f*t,11,Large,3);
-        if(t>=40 && t%16==10)
-            for(int side=-1;side<=1;side+=2)
-                Ring(source+new Vector2(side*145,60)*scale,9,t*.16f,14,Large,2);
-        if(t>=80 && t%10==4)
-            Ring(source,16,phase-t*.11f,12,Large,5,-.009f);
+        }
+        // 历次加入的大玉不撤走，连同最初的七色双弧一起换向。
+        ReadOnlySpan<int> colors=[3,2,5,0];
+        for(int i=0;i<colors.Length;i++)
+        {
+            int age=t-12-i*29;
+            if(age<0 || age%22!=0) continue;
+            float hand=i%2==0?1:-1;
+            Ring(source,12,phase+hand*(age*.039f+i*1.3f),11+i,Large,colors[i],-hand*.005f);
+        }
     }
+
+    private Vector2 DrumPoint(int edge,float u)=>edge switch
+    {
+        0=>At(u,.022f), 1=>At(.978f,u), 2=>At(1-u,.978f), _=>At(.022f,1-u)
+    };
 
     void LateSpiritDrum(int t)
     {
-        // 每个鼓点沿边缘依次亮起，再将三折雁阵推回场内。
-        int cycle=t/21, age=t%21;
-        if(cycle==0 && age==0) Ring(source,9,phase,15,Medium,0);
-        if(age%3!=0) return;
-        for(int edge=0;edge<=Math.Min(3,cycle);edge++)
+        // 一面鼓的七个落点依次敲响。后半轮四面夹击。
+        for(int cycle=0;cycle<=4;cycle++)
+        for(int edge=0;edge<4;edge++)
         {
-            float x=(age/3+.5f)/7;
-            var p=edge switch
+            if(cycle<4 && cycle!=edge) continue;
+            int beat=t-cycle*24;
+            if(beat<0 || beat>36) continue;
+            for(int i=0;i<7;i++)
             {
-                0 => At(x,.025f), 1 => At(.98f,x),
-                2 => At(1-x,.975f), _ => At(.02f,1-x)
-            };
-            float a=Down+edge*Down;
-            Fire(p,a,0,Medium,0,bloom:1,lifetime:5);
-            for(int j=-2;j<=2;j++)
-            {
-                var offset=Polar(a+Down,10*j*scale)-Polar(a,11*Abs(j)*scale);
-                Fire(p+offset,a,15,Rice,1,hold:4,bloom:4,size:1);
+                int age=beat-2*i;
+                var p=DrumPoint(edge,(i+.5f)/7);
+                float a=Down+edge*Down;
+                if(age==0)
+                {
+                    var start=source;
+                    var bend=Polar(a+Down,69*scale);
+                    Fire(start,a+PI,16,Medium,0,lifetime:12,path:k=>
+                        Vector2.Lerp(start,p,k/12f)+bend*Sin(k*PI/12));
+                }
+                if(age==11) Fire(p,a,0,Medium,1,lifetime:12);
+                if(age is not (12 or 17 or 22)) continue;
+                for(int j=-2;j<=2;j++)
+                {
+                    var offset=Polar(a+Down,11*j*scale)-Polar(a,10*Abs(j)*scale);
+                    Fire(p+offset,a,18,Rice,j==0?2:1,size:1);
+                }
             }
         }
     }
 
     void LateSticking(int t)
     {
-        int group=t/30, age=t%30;
-        int side=group%2==0 ? 1:-1;
-        float direction=side==1 ? PI:0;
-        if(age==0)
+        int group=t/36, beat=t%36;
+        int side=group%2==0?1:-1;
+        float direction=side==1?PI:0;
+        // 先大玉、后细珠、再大玉，三列从同一侧敲入，再换手。
+        if(beat is 0 or 19)
+            for(int i=0;i<10;i++)
+            {
+                float wobble=Cos(phase+beat*.22f+i*1.05f);
+                var p=At(.5f+side*.485f,(i+.5f+.17f*wobble)/10);
+                Fire(p,direction,21+3*wobble,Large,1,side*.002f,bloom:2);
+            }
+        if(beat!=8) return;
+        for(int i=0;i<27;i++)
         {
-            for(int i=0;i<29;i++)
-            {
-                if((i+group*5)%10<3) continue;
-                float x=.5f+side*(.455f+.032f*Cos(i*.3f+phase));
-                Fire(At(x,(i+.5f)/29),direction,18,Small,0,bloom:4);
-            }
+            float y=(i+.5f)/27;
+            float bend=phase+group*1.72f+y*15;
+            var p=At(.5f+side*.49f,y);
+            Fire(p,direction,18,Small,0,bloom:3,path:age=>
+                p-new Vector2(side*(18*age+57*Sin(bend+age*.105f)*Min(1,age*.16f)),0)*scale);
         }
-        if(age is 0 or 13)
-            for(int i=0;i<13;i++)
-            {
-                if((i+2*group)%5==0) continue;
-                float wobble=Cos(phase+age*.2f+i*1.05f);
-                var p=At(.5f+side*(.455f+.032f*wobble),(i+.5f)/13);
-                Fire(p,direction,15+3*wobble,Large,1,side*.003f,bloom:3);
-            }
     }
 
     // 绀珠传
     void LateEagleShot(int t)
     {
-        int age=t%42;
-        if(age is 15 or 23)
-            Ring(source,29,phase+t*.07f,12,Scale,1);
-        if(age>=15) return;
-        // 烟幕边的鳞弹先沿半径聚拢，再沿切线向两边飞，交织出大星形。
-        for(int i=0;i<12;i++)
+        int wave=t/48, beat=t%48;
+        if(beat==0 || beat==4)
+            for(int i=0;i<32;i++)
+                Fire(source,phase+i*Tau/32+beat*.22f,16,Bubble,2,bloom:4,lifetime:13);
+        if(beat is 16 or 24)
+            Ring(source,31,phase+t*.09f,13,Scale,1);
+        if(beat>=18) return;
+        // 烟团包住第一截弹道。鳞片在同一圈顶点上向两侧折弯，交织出星芒。
+        for(int i=0;i<10;i++)
         {
-            float a=phase+t/42*.24f+Tau*i/12;
-            if(age%3==0)
-                Fire(source,a+age*.15f,14,Bubble,2,bloom:4,lifetime:15);
+            float a=phase+wave*.24f+Tau*i/10;
             for(int side=-1;side<=1;side+=2)
-                Fire(source,a,13,Scale,0,waitAt:15,then:Polar(a+side*1.33f,14),
-                    bloom:9,lifetime:65);
+                Fire(source,a,14,Scale,0,waitAt:10,then:Polar(a+side*1.55f,16),
+                    bloom:9,lifetime:63);
         }
     }
 
     void LateSeptember(int t)
     {
-        // 让每朵花的六色小环一同绽放，盛开后才变为各自的弹道。
-        int row=t%43;
-        if(row>5) return;
+        if(t%46!=0) return;
+        // 每朵花由六个独立小环组成。从施术者身边推出花冠，脱落时沿小环半径四散。
         for(int i=0;i<10;i++)
         {
-            float angle=phase+t/43*.24f+Tau*i/10;
-            var center=source+Polar(angle,scale*(168+row*4));
+            float bearing=phase+t/46*.24f+Tau*i/10;
+            var start=source;
+            var stem=Polar(bearing,208*scale);
             for(int j=0;j<6;j++)
+            for(int k=0;k<7;k++)
             {
                 float petal=-Down+j*Tau/6;
-                var p=center+Polar(petal,38*scale);
-                float a=Tau*row/6+petal;
-                Fire(p+Polar(a,19*scale),angle,3.5f,Small,j,waitAt:12-row,hold:2,
-                    then:Polar(a+Sin(i*4.14f+row)*.36f,7+(j+row*3+i)%7),size:1,bloom:3,lifetime:57);
+                float a=Tau*k/7+petal;
+                var offset=(Polar(petal,36)+Polar(a,16))*scale;
+                var exit=Polar(a+.19f*Sin(i*4.14f+k),(7+(j+k*3+i)%6)*scale);
+                int release=16+(i+k)%3;
+                Fire(start,bearing,14,Small,j,size:1,bloom:8,lifetime:65,path:age=>
+                    start+stem*Min(1,age/13f)+offset*Min(1,age/11f)+exit*Max(0,age-release));
             }
         }
     }
 
     void LateIndigoDream(int t)
     {
-        int age=t%57;
-        if(age<26)
+        int beat=t%58;
+        var start=source;
+        if(beat<25)
         {
-            // 沿一个折角的蓝色梦带逐格织入，再放开各自的朝向。
-            for(int k=0;k<5;k++)
+            // 蓝带从右侧向上绕行一圈，四个折角和边一起长大，再解开。
+            for(int k=0;k<6;k++)
             {
-                float u=(age+k*.2f)/26;
-                float a=phase+t/57*.73f+u*Tau;
-                float r=131+124*u+37*Cos(5*a);
-                var p=source+Polar(a,r*scale);
-                Fire(p,a,4,Dream,0,waitAt:26-age,then:Polar(a+.45f*Sin(a*5),12),bloom:2);
+                float u=(beat+k/6f)/25;
+                float a=-u*Tau;
+                float r=(105+46*u)/Max(Abs(Cos(a)),Abs(Sin(a)));
+                int split=29-beat;
+                var exit=Polar(a-.56f+Sin(a*4)*.47f,11*scale);
+                Vector2 AtAge(int age)
+                {
+                    int ageOnBand=Math.Min(split,age);
+                    return start+Polar(a-.013f*(beat+ageOnBand),(r+3.6f*ageOnBand)*scale)
+                        +exit*Max(0,age-split);
+                }
+                Fire(AtAge(0),a,4,Dream,0,bloom:2,path:AtAge);
             }
         }
-        if(age is >=20 and <40)
-            for(int k=0;k<9;k++)
-            {
-                float b=phase+k*Tau/9+age*.07f;
-                float a=Tau*(age-20)/20;
-                var p=source+(Polar(b,135)+Polar(a,46))*scale;
-                Fire(p,a,3,Dream,1,waitAt:40-age,then:Polar(a+b,11),bloom:2);
-            }
+        if(beat is <21 or >=46) return;
+        for(int k=0;k<7;k++)
+        {
+            // 粉色线头一边绕大环、一边自转，并非同时出现的多路放射弹。
+            float u=(beat-21+k/7f)/25;
+            float b=Down+Tau*u;
+            float a=Tau*7*u;
+            var p=start+(Polar(b,141)+Polar(a,47))*scale;
+            Fire(p,b,4,Dream,1,waitAt:48-beat,then:Polar(a+b,10),bloom:2);
+        }
     }
 
     void LateEgret(int t)
     {
-        // 白鹭的光源先在一条弧上相继点亮，金色细束随后从弧内次第扇开。
-        int cycle=t/34, age=t%34;
+        int cycle=t/35, beat=t%35;
         float side=(cycle&1)==0?1:-1;
-        for(int i=0;i<24;i++)
+        // 光源从一侧掠向另一侧，依次留下有限长的光条。下一趟镜像飞回。
+        for(int i=0;i<26;i++)
         {
-            int local=age-i/3;
-            if(local<0 || local>=25) continue;
-            float u=i/23f;
-            var p=At(.5f+side*(.41f*u-.205f),.29f+.075f*Sin(u*Tau));
-            float a=Down+side*((u-.5f)*4.65f+Math.Clamp(local-9,0,12)*.013f);
-            if(local==0) Fire(p,a,0,Medium,0,bloom:3,lifetime:21);
-            Beam(p,a,local>=9?side*.013f:0,3.4f*scale,local,9,13,ink:0);
+            int age=beat-i/2;
+            if(age<0 || age>=22) continue;
+            float u=i/25f;
+            var p=At(.5f+side*(.86f*u-.43f),.37f-.22f*Sin(u*PI));
+            if(age==0) Fire(p,0,0,Medium,0,bloom:2,lifetime:8);
+            for(int k=0;k<3;k++)
+            {
+                float a=Down+side*((u-.5f)*4.65f+k*Tau/3);
+                float d=Max(0,age-9)*33*scale;
+                float length=(age<5?5:Min(5,age-4))*33*scale;
+                Beam(p+Polar(a,d),a,0,2.9f*scale,age,5,17,length:length,ink:k==1?1:0);
+            }
         }
     }
 
     void LateGrazeInferno(int t)
     {
         if(t%20!=0) return;
-        int ring=t/20;
-        float gap=Down+.49f*Sin(phase+ring*1.41f);
-        // 外圈每隔一段显露一小段缺口，内圈与缺口错位。
-        for(int i=0;i<108;i++)
-        {
-            if(i%27 is <=2 or >=25) continue;
-            float a=gap+Tau*i/108;
-            Fire(source,a,16,Small,0,size:1);
-        }
-        Ring(source,30,gap+PI/30,12,Medium,1);
+        // 没有预留的缺口。擦弹判定命中时只冻结被擦过的珠子，后排仍在向外推进。
+        float bearing=phase+t*.031f;
+        Ring(source,98,bearing,14,Small,0,size:1);
+        Ring(source,30,bearing+PI/30,12,Medium,1);
     }
 
+    // Each seed follows the chord from Junko's hand to a real edge. The beam
+    // starts on the following beat, at the exact last centre of the orb.
+    const int LilyFlight=10;
     void LateKillingLily(int t)
     {
-        // 先从画面两侧交替开花，第四拍同时升起三支，侧边一支横穿。
-        int volley=t/22, age=t%22;
-        if(volley>=6) return;
-        bool flourish=volley==3;
-        bool fromLeft=(volley&1)==0;
-        int count=flourish ? 4:1;
-        for(int i=0;i<count;i++)
+        ReadOnlySpan<int> launches = [0,16,32,48,68,99,115];
+        for (int i=0;i<launches.Length;i++)
         {
-            bool horizontal=i==3;
-            float x=flourish ? .26f+i*.24f : (fromLeft?.15f:.85f)+.095f*Sin(phase+volley*1.82f);
-            var root=horizontal ? At(.995f,.35f):At(x,.995f);
-            var axis=horizontal ? -Vector2.UnitX : -Vector2.UnitY;
-            var normal=new Vector2(-axis.Y,axis.X);
-            float distance=horizontal ? width:height;
-            if(age==0)
+            int age=t-launches[i];
+            if (age<0 || age>LilyFlight+21) continue;
+            if (i==4)
             {
-                Fire(root,Atan2(axis.Y,axis.X),0,Lily,0,bloom:3,size:4,lifetime:19);
-                Fan(root,13,Atan2(axis.Y,axis.X),.17f,12,Lily,1);
+                // Three downward flowers and a pair crossing from the side
+                // walls. In the film the side-wall seeds land a beat apart.
+                for (int j=0;j<3;j++)
+                    LilySeed(At(.33f+.17f*j,0),Vector2.UnitY,age,true);
+                LilySeed(At(1,.52f),-Vector2.UnitX,age-1,true);
+                LilySeed(At(0,.64f),Vector2.UnitX,age-2,true);
             }
-            if(age>=20) continue;
-            Beam(root,Atan2(axis.Y,axis.X),0,10*scale,age,6,13,length:distance,ink:0);
-            // 红白束两侧的弧瓣在上端交叉，再向花柱收束。
-            float spread=scale*(flourish?99:160)*(1-.67f*Math.Clamp((age-12)/7f,0,1));
-            for(int side=-1;side<=1;side+=2)
+            else
             {
-                var p=root;
-                for(int k=1;k<=9;k++)
-                {
-                    float u=k/9f;
-                    var end=root+axis*(u*distance)+normal*(side*spread*Sin(PI*1.32f*u));
-                    var delta=end-p;
-                    Beam(p,Atan2(delta.Y,delta.X),0,4*scale,age,6,13,length:delta.Length(),ink:1);
-                    p=end;
-                }
+                float offset=i switch { 0=>.91f, 1=>.16f, 2=>.29f, 3=>.89f, 5=>.12f, _=>.85f };
+                float x=(Seed&1)==0 ? offset : 1-offset;
+                LilySeed(At(x,1),-Vector2.UnitY,age,false);
             }
         }
     }
 
+    void LilySeed(Vector2 root,Vector2 axis,int age,bool finale)
+    {
+        if (age<0) return;
+        if (age==0)
+        {
+            var origin=source;
+            var v=(root-origin)/LilyFlight;
+            Fire(origin,Atan2(v.Y,v.X),v.Length()/scale,Bubble,3,size:3,
+                lifetime:LilyFlight, path:n=>Vector2.Lerp(origin,root,n/(float)LilyFlight));
+        }
+        int bloom=age-LilyFlight;
+        if (bloom<0) return;
+        float angle=Atan2(axis.Y,axis.X);
+        if (bloom==0)
+            Fire(root,angle,0,Lily,0,size:7,lifetime:7);
+        // Scattered seeds follow the impact, not the cast.
+        if (bloom is 4 or 7 or 10)
+        {
+            int n=finale ? 5 : 10;
+            for(int j=0;j<n;j++)
+            {
+                float a=angle+((j+.5f)/n-.5f)*2.84f+.09f*Sin(j*1.48f+bloom);
+                Fire(root,a,10+(j*7+bloom*3)%11,Small,1);
+            }
+        }
+        var normal=new Vector2(-axis.Y,axis.X);
+        float length=axis.X==0 ? height : width;
+        float open=Min(1,(bloom+1)/6f);
+        float spread=Min(length*.235f,(finale?100:168)*scale)*Min(1,(bloom+2)/7f);
+        float fold=1-.66f*Math.Clamp((bloom-13)/7f,0,1);
+        Beam(root,angle,0,12*scale,bloom,5,14,length:length*open,ink:0);
+        // The live part of each petal grows out of the point of impact.
+        // Curve and collision use the same endpoints, including the crossing.
+        for(int side=-1;side<=1;side+=2)
+        {
+            var p=root;
+            for(int k=1;k<=12;k++)
+            {
+                float u=open*k/12;
+                var end=root+axis*(u*length)+normal*(side*spread*fold*Sin(PI*1.32f*u));
+                var delta=end-p;
+                Beam(p,Atan2(delta.Y,delta.X),0,3*scale,bloom,3,16,length:delta.Length(),ink:1);
+                p=end;
+            }
+        }
+    }
+
+    // At the outer edge of the fan there must be room for a visitor between
+    // adjacent pearls. Each subsequent ring is exactly half a pitch out.
+    int ColdLanes => Math.Clamp(2*(int)Round((height-source.Y-44)*PI/(54*Max(1,scale*.8f))),24,112);
+    float ColdSpeed => Max(18,19*scale);
+    const int ColdGroup=28, ColdStep=3, ColdRows=8;
     void LateShiveringStar(int t)
     {
-        // 同组各环共用空隙的朝向；只在下一组寒星出现时改变角度。
-        int age=t%21;
-        if(age>8 || age%2!=0) return;
-        float theta=phase+.155f*(t/21);
-        for(int i=0;i<60;i++)
-        {
-            if(i%15 is 0 or 1) continue;
-            Fire(source,theta+i*Tau/60,17,Small,age/2%3,size:1);
-        }
+        int age=t%ColdGroup;
+        if(age%ColdStep!=0 || age/ColdStep>=ColdRows) return;
+        int row=age/ColdStep;
+        float pitch=Tau/ColdLanes;
+        Ring(source,ColdLanes,Down+((row&1)==0 ? -.25f : .25f)*pitch,ColdSpeed/scale,Small,row&1);
+    }
+
+    // Choose the two gaps straddling the visitor's original bearing. Aim
+    // for the next row, keeping ordinary hit, edge and neighbour checks.
+    bool ColdStepFor(PlayRunner runner, out Vector2 move, out int horizon)
+    {
+        move=default; horizon=LookAhead;
+        Vector2 offset=runner.Pos-source, home=runner.Home-source;
+        float radius=offset.Length();
+        float launch=Tick-Release+1-radius/ColdSpeed;
+        int group=(int)Floor(launch/ColdGroup);
+        int row=(int)Ceiling((launch-ColdGroup*group-.42f)/ColdStep);
+        if (row>=ColdRows) { row=0; group++; }
+        int fired=group*ColdGroup+row*ColdStep;
+        float arrival=fired-launch;
+        if (fired<0 || fired>Min(132,Tick-Release) || arrival>4 || radius<1) return false;
+        float pitch=Tau/ColdLanes;
+        float lane=Round((Atan2(home.Y,home.X)-Down)*2/pitch);
+        float shift=(((int)lane+row)&1)==0 ? .25f : -.25f;
+        var goal=source+Polar(Down+(lane*.5f+shift)*pitch,radius);
+        horizon=Math.Clamp((int)Round(arrival)+1,1,4);
+        move=(Bound(goal)-runner.Pos)/horizon;
+        if(move.LengthSquared()>18*18*scale*scale) move=Vector2.Normalize(move)*(18*scale);
+        return true;
     }
 
     void LateLunarImpact(int t)
     {
-        int moon=t/23, age=t%23;
-        float x=.5f+.37f*Sin(phase+moon*2.39f);
-        if(age==0)
+        const int first=17, traverse=18;
+        // 月球在上下边界间反复折返；撞击下沿时只有上沿发星，撞击上沿时反之。
+        for(int moon=0;moon<4;moon++)
         {
-            // 固定落地拍数，以同一条轨迹同步触发撞击和两向星潮。
-            float v=height*.94f/(29*scale);
-            Fire(At(x,.01f),Down,v,Moon,0,bloom:5,lifetime:30);
-        }
-        if(moon==0) return;
-        float last=.5f+.37f*Sin(phase+(moon-1)*2.39f);
-        if(age<6) Mark(At(last,.95f),6-age,0);
-        if(age is 6 or 10)
-        {
-            for(int i=0;i<36;i++)
+            int age=t-31*moon;
+            if(age<0) break;
+            if(age==0)
             {
-                float dx=(i+.5f+.37f*Sin(i*7.89f+t))/36;
-                float y=.945f+.029f*Sin(phase+i*.83f);
-                Fire(At(dx,y),-Down+.13f*Cos(i),15+(i%4),Star,1,gravity:.31f);
-                Fire(At(dx,1-y),Down-.09f*Sin(i),10+i%3,Star,2,bloom:3);
+                var start=source;
+                float dx=(moon%2==0?1:-1)*(13+3*moon)*scale;
+                const int radius=49;
+                Fire(start,Down,17,Moon,0,size:radius-ShotSizes.Radius(Moon),bloom:3,lifetime:150,path:k=>
+                {
+                    float w=width-2*radius;
+                    float x=width-radius-Abs(Abs(start.X-radius+dx*k)%(2*w)-w);
+                    float u=Min(1,k/(float)first);
+                    float y=k<first?start.Y+(height-radius-start.Y)*u*(2-u):
+                        height*.5f+(height*.5f-radius)*Cos((k-first)*PI/traverse);
+                    return new Vector2(x,y);
+                });
+            }
+            int elapsed=age+1-first;
+            if(elapsed<0 || elapsed%traverse!=0) continue;
+            bool down=elapsed/traverse%2==0;
+            for(int i=0;i<35;i++)
+            {
+                float x=(i+.5f+.26f*Sin(i*1.39f+t))/35;
+                float speed=14+3.8f*Sin(i*.47f+phase+moon)+i%3*1.32f;
+                Fire(At(x,down?.01f:.99f),(down?Down:-Down)+.083f*Cos(i),
+                    speed,Star,1+i%2,bloom:2);
             }
         }
     }

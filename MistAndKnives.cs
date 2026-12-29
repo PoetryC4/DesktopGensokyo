@@ -68,20 +68,14 @@ internal sealed partial class PlayField
                     then:Polar(turn, 12 + (i + age) % 5), releaseInk:2);
             }
 
-        // During the time stop green knives appear between the stationary
-        // spokes in successive rows. The whole formation restarts on one beat.
-        const int focus = 3;
-        if (age > freeze && age <= resume - focus)
+        // Green tips spread from the rim inward. Keep the positions, touched
+        // bits, and the hidden release vector of the original knives.
+        if (age>freeze && age<resume)
         {
-            int row = age - freeze;
-            for (int i = 0; i < 16; i++)
-            {
-                float a = (i + .5f) * Tau / 16 + row * .061f;
-                Vector2 p = source + Polar(a, (342 - 25 * row) * scale);
-                if (p.X < 0 || p.Y < 0 || p.X > width || p.Y > height) continue;
-                float b = a + 2.53f * Sin(phase + i * 2.37f + row * 4.08f);
-                Fire(p, b, 13 + i % 4, Knife, 2, hold:resume-age, bloom:focus);
-            }
+            float radius=Max(0, 350-36*(age-freeze))*scale;
+            foreach(var blade in bullets)
+                if (Vector2.DistanceSquared(blade.Pos,source)>=radius*radius)
+                    blade.RevealKnifeTurn();
         }
     }
 }

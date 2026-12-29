@@ -50,6 +50,9 @@ sealed partial class Colony
                 && memory.Figure == c.Figure && memory.RecalledFrom == c.Owner),
             "all card titles round-trip through original decks, sisters and Satori");
         check(SpellBook.Matches(10,"４９５") is [{Figure:Figure.Ripples}] &&
+            SpellBook.Matches(88,"冻星") is [{Figure:Figure.ShiveringStar}] &&
+            SpellBook.Matches(SpellBook.Satori,"冻星") is [{Figure:Figure.ShiveringStar,RecalledFrom:88}] &&
+            SpellBook.Matches(13,"白符") is [{Figure:Figure.WhiteDolls}] &&
             SpellBook.Matches(88,"杀意百合") is [{Figure:Figure.KillingLily}] &&
             SpellBook.Matches(21,"境界").Length > 1 && SpellBook.Matches(1,"「」").Length == 0,
             "cast accepts IME digits and shorthand without turning punctuation into a random draw");
@@ -368,10 +371,15 @@ sealed partial class Colony
                 Figure.Selene => [19,45,82,119],
                 Figure.Recitation => [19,46,96,141],
                 Figure.Resurrection => [19,46,86,133],
-                Figure.KillingLily => [19,40,106,132],
+                Figure.KillingLily => [19,35,49,116],
+                Figure.ShiveringStar => [19,45,68,102],
+                Figure.Steps => [19,45,63,128],
+                Figure.WhiteDolls => [19,36,44,70],
+                Figure.KarmicSlash => [19,49,52,57],
+                Figure.FireflyNight => [19,50,55,60],
                 Figure.TanukiChanges => [19,43,94,148],
                 Figure.LunarImpact => [19,49,89,121],
-                Figure.DoubleSpark => [19,45,68,98],
+                Figure.DoubleSpark => [19,45,56,68],
                 _ => [19,82,112,138]
             };
             while (!round.Done)

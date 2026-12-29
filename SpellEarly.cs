@@ -6,25 +6,25 @@ internal static partial class SpellBook
 {
     private static SpellCard[] EarlyCards() =>
     [
-        new(9,Figure.ScarletGensokyo,"「红色的幻想乡」",Post.Roving,"紫色大玉拖着红雾推出，红玉螺旋在内圈爆开",[Red,Rose,Purple,0x912ef0]),
-        new(10,Figure.FragileWing,"咒弹「易碎之翼」",Post.Roving,"彩色晶翼拖出卷曲的长尾，在拐点碎成七色米雨",[Red,Amber,Yellow,Green,Aqua,Blue,Purple]),
-        new(10,Figure.BarrageHeart,"「弹幕的心脏」",Post.High,"八颗心核随搏动推出，蔷薇色的米弹在相邻心核间交织",[Red,0xff99d2,Rose,White]),
-        new(11,Figure.TableTurning,"怪符「桌灵转」",Post.Roving,"成簇的霜蓝鳞弹轮流偏转，向外拧成冰涡",[Blue,0x8196ff,White,Sky]),
-        new(12,Figure.GuardianDance,"童符「护法天童乱舞」",Post.Roving,"分身沿折线换位，蓝红金三色鳞弹接力绽开",[Blue,Red,Yellow,Amber]),
-        new(13,Figure.WhiteDolls,"白符「白垩的俄罗斯人偶」",Post.High,"两列人偶沿弧线布阵，先后绽放蓝白和红白米花",[0x7687ff,Red,White,0xa8a6dc]),
-        new(15,Figure.Stygian,"骚葬「幽冥河畔」",Post.High,"三重奏的音阶从金到紫，交错光针穿过九股旋流",[Yellow,0xccee64,Green,Aqua,Sky,0x9497ff,0xec88ff]),
-        new(18,Figure.KarmicSlash,"狱神剑「业风神闪斩」",Post.High,"半灵在两侧结出巨大蓝玉环，剑闪时转红并碎裂",[0x5248ff,0xbd45ff,Rose,Red]),
-        new(21,Figure.LifeAndDeath,"结界「生与死的境界」",Post.High,"蓝米、紫珠、红色大玉依次加入，金青两束从间隙穿出",[0x8885ee,0xca77ec,Red,Yellow,Aqua]),
-        new(21,Figure.DanmakuBarrier,"紫奥义「弹幕结界」",Post.Center,"两色鳞弹分段收拢，沿错位缝隙交替穿过结界",[0x7775ff,0xe540ff,Sky,Rose]),
-        new(23,Figure.FireflyNight,"隐虫「永夜蛰居」",Post.Roving,"白点汇成弧线短暂停驻，化作青黄色萤火四散",[White,0xcbff58,0x76ffab,Yellow]),
-        new(24,Figure.OwlCry,"声符「木菟的咆哮」",Post.Roving,"红色声波一圈圈扩散，外缘反向分出蓝色鳞弹",[Red,0xfe778c,Blue,Sky]),
-        new(25,Figure.GensokyoLegend,"虚史「幻想乡传说」",Post.High,"三方使魔牵出交叉光线，赤色环弹由内向外扩散",[Red,Rose,0xff9477,White]),
-        new(0,Figure.DragonSeal,"神技「八方龙杀阵」",Post.High,"红札八方回旋，白珠环追上符阵后散成红金两色",[Red,Yellow,White,0xff806e]),
-        new(1,Figure.DoubleSpark,"恋心「二重火花」",Post.Roving,"两重光炮先后点亮，七色星弹从炮口向外铺开",[Red,0x7375ff,Green,Yellow,Aqua,Amber,Purple]),
-        new(28,Figure.RisingGame,"苏生「苏生游戏」",Post.High,"蓝色珠格整列冻结后逐行苏醒，红色大玉沿螺旋压下",[Blue,Sky,Red,0xff8155]),
-        new(29,Figure.BuddhistDiamond,"神宝「佛体的舍利子」",Post.High,"双层蓝色舍利向外放射冷光，红色小珠穿梭其中",[0x658bff,Sky,Red,0xff7ba4]),
-        new(29,Figure.RadiantWorld,"「永夜返 -光明之世-」",Post.High,"蓝珠、青玉、星粒、红米和紫札轮番迸出，最终五色合流",[Blue,Aqua,Yellow,Red,0xe56fff]),
-        new(25,Figure.ReturningBridge,"转世「一条归桥」",Post.High,"红蓝米链交出八瓣花，错开成桥，紫色大玉从缝中追至",[Rose,0x818aff,Purple,White])
+        new(9,Figure.ScarletGensokyo,"「红色的幻想乡」",Post.Roving,"紫大玉先展开外轮，红色小玉从团簇里旋开，前一波未尽下一波再起",[Red,Rose,Purple,0x912ef0]),
+        new(10,Figure.FragileWing,"咒弹「易碎之翼」",Post.Roving,"沿卷曲的彩带向目标落下，轨迹上留下的七色米弹依次脱离",[Red,Amber,Yellow,Green,Aqua,Blue,Purple]),
+        new(10,Figure.BarrageHeart,"「弹幕的心脏」",Post.High,"成对的红色心核向外分离，反向弯曲的粉色弹链在瓣间交错",[Red,0xff99d2,Rose,White]),
+        new(11,Figure.TableTurning,"怪符「桌灵转」",Post.Roving,"霜蓝鳞弹从偏心小涡向外卷，前后两圈交替换向",[Blue,0x8196ff,White,Sky]),
+        new(12,Figure.GuardianDance,"童符「护法天童乱舞」",Post.High,"分身沿折线疾行，蓝、红、黄鳞弹沿路展开，回中绽开橙色螺旋",[Blue,Red,Yellow,Amber]),
+        new(13,Figure.WhiteDolls,"白符「白垩的俄罗斯人偶」",Post.High,"方阵中飞出小人偶，沿弧线依次定点，放出成束的蓝白、红白六瓣花",[0x7687ff,Red,White,0xa8a6dc]),
+        new(15,Figure.Stygian,"骚葬「幽冥河畔」",Post.High,"主旋律先展开八股旋流，色调由金转紫，两侧副机穿插交叉光针",[Yellow,0xccee64,Green,Aqua,Sky,0x9497ff,0xec88ff]),
+        new(18,Figure.KarmicSlash,"狱神剑「业风神闪斩」",Post.High,"上方半灵铺开多重蓝玉弧，横斩过后每颗大玉从原位碎成红紫珠群",[0x5248ff,0xbd45ff,Rose,Red]),
+        new(21,Figure.LifeAndDeath,"结界「生与死的境界」",Post.High,"蓝米旋出，紫珠排成短列，成对红玉套环，末段金青两股从两侧卷出",[0x8885ee,0xca77ec,Red,Yellow,Aqua]),
+        new(21,Figure.DanmakuBarrier,"紫奥义「弹幕结界」",Post.Center,"蓝紫两色分段向内收拢，弧墙、碎段和交错长环逐幕变换",[0x7775ff,0xe540ff,Sky,Rose]),
+        new(23,Figure.FireflyNight,"隐虫「永夜蛰居」",Post.High,"白点卷成弧链，先后在弧上分解为青黄两色的萤火",[White,0xcbff58,0x76ffab,Yellow]),
+        new(24,Figure.OwlCry,"声符「木菟的咆哮」",Post.Roving,"两道红色声波沿圆周逐段闭合，外层变蓝，前后波心错位",[Red,0xfe778c,Blue,Sky]),
+        new(25,Figure.GensokyoLegend,"虚史「幻想乡传说」",Post.High,"三处光源先架起交叉光阵，再分束展开，赤色环弹从内圈压出",[Red,Rose,0xff9477,White]),
+        new(0,Figure.DragonSeal,"神技「八方龙杀阵」",Post.High,"八方红札卷曲放射，外缘散成红金符札，白珠环间歇追出",[Red,Yellow,White,0xff806e]),
+        new(1,Figure.DoubleSpark,"恋心「二重火花」",Post.High,"两道光炮同时张开成扇，炮口变色，光柱消退后星环仍持续涌出",[Red,0x7375ff,Green,Yellow,Aqua,Amber,Purple]),
+        new(28,Figure.RisingGame,"苏生「苏生游戏」",Post.High,"蓝色方格分批在下方凝聚，珠格与上方的红色大小玉螺旋重叠",[Blue,Sky,Red,0xff8155]),
+        new(29,Figure.BuddhistDiamond,"神宝「佛体的舍利子」",Post.High,"两圈蓝色舍利逐层亮起，射出疏密相间的光线，红色珠群随后涌出",[0x658bff,Sky,Red,0xff7ba4]),
+        new(29,Figure.RadiantWorld,"「永夜返 -光明之世-」",Post.High,"蓝珠、青玉、绿粒、黄星、红米、紫札接力，末段六色同拍合流",[Blue,Aqua,0xadff65,Yellow,Red,0xe56fff]),
+        new(25,Figure.ReturningBridge,"转世「一条归桥」",Post.High,"红蓝链向两侧弯成花瓣，断开为短弧，随后追加紫色大玉狙击",[Rose,0x818aff,Purple,White])
     ];
 }
 
@@ -58,397 +58,516 @@ internal sealed partial class PlayField
 
     void EarlyScarlet(int t)
     {
-        int wave=t/24, beat=t%24;
+        int wave=t/26, beat=t%26;
         float axis=phase+wave*1.89f;
-        if(beat==0)
-            for(int i=0;i<18;i++)
-            {
-                float a=axis+i*Tau/18;
-                Fire(source,a,22,Bubble,2+i%2,size:4);
-                Fire(source,a,18,Small,0,bloom:3);
-            }
-        // A fast, regular rim separates from a knot of red pearls. Vary
-        // both heading and speed on release so the knot unravels.
-        if(beat<14)
-            for(int i=0;i<11;i++)
-            {
-                float a=axis+beat*.125f+i*Tau/11;
-                float skew=Sin(t*2.37f+i*4.17f);
-                Fire(source,a,8+beat*.36f,Small,0,waitAt:12-beat/2,
-                    then:Polar(a+.34f*skew,12+4*skew));
-            }
-        if(beat==17) Snipe(source,wave,5,.185f,18,Medium,1);
+        if (beat is 0 or 2)
+            Ring(source,18,axis+.03f*beat,23-beat,Bubble,2+beat/2,size:6);
+        // A densely wound red core follows the leading purple rim. Release
+        // the slowest strands before the fast ones have cleared the field.
+        if (beat>=17) return;
+        for (int i=0;i<16;i++)
+        {
+            float a=axis+beat*.077f+i*Tau/16;
+            float skew=Sin((wave*37+beat)*2.37f+i*4.17f);
+            Fire(source,a,10+2*Sin(i*.78f+beat*.18f),Small,0,waitAt:12-beat/2,
+                then:Polar(a+.38f*skew,12+4*skew),size:1);
+        }
     }
 
+    Vector2 wingOrigin;
     void EarlyWing(int t)
     {
-        int wave=t/34, beat=t%34;
-        // The path of the rainbow head curls independently from its
-        // fragments. Two tails follow a common spine until the final split.
-        if(beat<28)
-            foreach(var target in LockOn(wave))
+        int wave=t/32, beat=t%32;
+        if (beat==0)
+        {
+            wingOrigin=source;
+            for (int i=0;i<42;i++)
             {
-                float axis=target.From(source);
-                for(int part=0;part<2;part++)
-                {
-                    float age=beat+.5f*part;
-                    float turn=age*.44f+(wave%2)*PI;
-                    var p=source+Polar(axis,age*14*scale)+Polar(axis+turn,Min(52,age*9)*scale);
-                    Fire(p,axis+turn,11,Rice,(beat*2+part)%7,hold:7,bloom:3,
-                        then:Polar(axis+.94f*Sin(turn)+part*.32f,12),target:target.Id);
-                }
+                float a=phase+i*Tau/42;
+                Fire(source,a,15,Rice,i,waitAt:6,hold:6+i/7,then:Polar(a+.42f,11));
             }
-        if(t%2==0) Ring(source,9,phase+t*.17f,10,Rice,t/2,.012f);
-        if(beat==28) Ring(source,21,phase-t*.23f,17,Crystal,wave+2);
+        }
+        if (beat>=21) return;
+        foreach (var target in LockOn(wave))
+        {
+            var origin=wingOrigin;
+            var axis=target.From(origin);
+            var goal=target.Position;
+            // Trace the same corkscrew with both the luminous head and its
+            // beads. Free each bead a few beats after the head has gone by.
+            Vector2 Head(float age)
+            {
+                // Ease the lateral excursion down to zero at the locked
+                // point. A close or edge-hugging guest still gets a full
+                // ribbon, without planting any beads outside the desktop.
+                var p=Vector2.Lerp(origin,goal,age/21);
+                float margin=Min(Min(p.X,p.Y),Min(width-p.X,height-p.Y));
+                float side=Sin(age*.55f)*Min(Min(age,21-age)*11*scale,Min(62*scale,margin));
+                return p+Polar(axis+Down,side);
+            }
+            if(beat==0)
+                Fire(origin,axis,0,Medium,wave,target:target.Id,lifetime:21,size:3,path:k=>Head(k));
+            for (int step=0;step<4;step++)
+            {
+                float age=beat+.25f*step;
+                var p=Head(age);
+                float heading=axis+phase+age*.79f;
+                Fire(p,heading,0,Rice,beat*4+step,hold:6,
+                    then:Polar(heading,10+2*Cos(age)),target:target.Id);
+            }
+        }
     }
 
     void EarlyHeart(int t)
     {
-        const int period=31;
-        int age=t%period;
-        float twist=t/period%2*PI/8;
-        // Each leading sphere leaves two curved trails. Paired trails
-        // nearly meet between the eight spokes, then peel apart.
-        for(int i=0;i<8;i++)
+        // In the recording each tip is a pair. The lobes open, cross the
+        // neighbouring trails and leave a clean split down the middle.
+        int age=t%42, wave=t/42;
+        if(age is >=8 and <21 && age%2==0)
         {
-            float a=Down+twist+i*Tau/8;
-            if(age==0) Fire(source,a,19,Heart,0,bloom:3,size:6);
-            if(age<10)
+            float a=wave*.53f+age*.17f;
+            Ring(source,18,a,11+age*.17f,Rice,1,spin:.026f);
+        }
+        if (age!=0) return;
+        int arms=wave%2==0?6:8;
+        var center=source;
+        for (int i=0;i<arms;i++)
+        for (int side=-1;side<=1;side+=2)
+        {
+            float a=Down+i*Tau/arms, hand=side;
+            Vector2 Trail(float beats)
             {
-                var p=source+Polar(a,19*age*scale);
-                for(int sign=-1;sign<=1;sign+=2)
-                    Fire(p,a+sign*(.21f+.171f*age),13,Rice,1,spin:-sign*.043f);
+                float reach=beats*17;
+                float spread=Min(1,beats/8f)*(19+74*(1-Cos(beats*.245f)));
+                return center+(Polar(a,reach)+Polar(a+hand*Down,spread))*scale;
             }
-            if(age==13)
-                Fan(source,3,a+PI/8,.065f,17,Rice,2);
+            Fire(center,a,0,Heart,0,size:4,path:k=>Trail(k));
+            for(int j=1;j<=16;j++)
+            {
+                float lag=j*.80f;
+                Fire(center,a,0,Rice,1,size:1,path:k=>
+                {
+                    float d=Max(0,k-lag);
+                    // The chain stays attached initially, then fans out.
+                    float free=Max(0,k-24);
+                    return Trail(d)+Polar(a+hand*.82f,free*scale*(2+3*Sin(lag)));
+                });
+            }
         }
     }
 
     void EarlyFrost(int t)
     {
-        int side=t/22%2==0?1:-1;
-        if(t%3!=0)return;
-        for(int i=0;i<9;i++)
+        int age=t%23, wave=t/23;
+        if (age>=17) return;
+        int side=wave%2==0?1:-1;
+        // Each whorl starts at its own displaced pivot. The following
+        // whorl turns against it while the older scales continue outward.
+        var pivot=source+Polar(phase+wave*2.40f,52*scale);
+        for(int i=0;i<6;i++)
         {
-            float a=phase+i*Tau/9+side*(t%22)*.127f;
-            for(int j=-1;j<=1;j++)
-                Fire(source,a+j*.06f,12+2*j,Scale,j==1?0:1,
-                    spin:side*.018f, waitAt:10,then:Polar(a+j*.21f,10+2*j));
+            float a=phase+i*Tau/6+side*age*.155f;
+            var p=pivot+Polar(a,39*scale);
+            Ring(p,3,a+.59f*side,12+2*Sin(age*.33f),Scale,i%2,side*.012f);
         }
     }
 
+    // Extended positions are reserved for the moving afterimage. Keeping
+    // the caster's own centre in its safe band preserves runner clearance.
+    internal Vector2 DancePoint(float t)
+    {
+        ReadOnlySpan<Vector2> points=[new(.5f,.26f),new(.86f,.22f),new(.13f,.83f),
+            new(.82f,.80f),new(.14f,.27f),new(.5f,.51f),new(.5f,.26f)];
+        int phaseIndex=Math.Clamp((int)t/8,0,5);
+        Vector2 p=Vector2.Lerp(points[phaseIndex],points[phaseIndex+1],
+            Math.Clamp((t-phaseIndex*8)/8,0,1));
+        return At(p.X,p.Y);
+    }
     void EarlyDance(int t)
     {
-        int wave=t/16, beat=t%16;
-        ReadOnlySpan<float> x=[.69f,.35f,.55f,.29f,.64f,.42f];
-        var p=At(x[wave%x.Length],.26f+.13f*(wave%3));
-        if(beat==0)
+        int age=t%52;
+        var p=DancePoint(age);
+        if (age<40)
         {
-            var v=(p-source)/(6*scale);
-            Fire(source,Atan2(v.Y,v.X),v.Length(),Large,wave,lifetime:6,bloom:3);
+            int color=age<16 ? 0 : age<26 ? 1 : 2;
+            float axis=phase+age*.38f;
+            // Start outside the silhouette so the moving dancer remains visible.
+            for(int i=0;i<10;i++)
+            {
+                float a=axis+i*Tau/10;
+                Fire(p+Polar(a,15),a,9,Scale,color);
+                if(age%2==0) Fire(p+Polar(a+.10f,15),a+.1f,12,Scale,color);
+            }
         }
-        Mark(p,6-beat,wave);
-        if(beat is >=6 and <=11)
-            Ring(p,12,phase+wave*.27f+(wave%2==0?1:-1)*(beat-6)*.126f,
-                12+(beat-6)*1.13f,Scale,wave);
-        if(beat==8) Snipe(p,wave,3,.16f,17,Scale,wave+1);
+        else if (age<47)
+            Ring(DancePoint(40),16,phase+(age-40)*.12f,10+(age-40)*1.7f,Scale,3);
     }
 
     void EarlyDolls(int t)
     {
-        int wave=t/31, beat=t%31;
-        // Two rows of puppets bloom at staggered positions along an arc.
-        for(int row=0;row<2;row++)
-        for(int i=0;i<6;i++)
+        // Square seals travel out from Alice before the puppets fire.
+        // The next colour starts at the opposite side of the work area.
+        int wave=t/25, beat=t%25, row=wave%2;
+        if (wave>=5) return;
+        for (int i=0;i<10;i++)
         {
-            float x=(i+.5f+row*.25f)/6.25f;
-            var p=At(x,.21f+row*.15f+.13f*Sin(phase+wave*1.31f+x*Tau));
-            int age=beat-(row*10+i);
-            if(age==0)
-                Fire(p,0,0,Shot.Doll,2,hold:12,bloom:3,lifetime:12);
-            if(age is 5 or 6 or 7)
-                Ring(p,6,phase+wave*.41f+i*.61f+age*.052f,10+(age-5)*2,Rice,row);
+            int age=beat-i;
+            if (age<0 || age>16) continue;
+            float x=(i+.6f)/10.2f;
+            if (row!=0) x=1-x;
+            float y=.25f+.09f*Sin(x*Tau*1.1f+wave*1.5f)+.21f*Square(i/9f)+.126f*(i%2);
+            var p=At(x,y);
+            if (age==0)
+            {
+                var origin=source;
+                float bend=(row==0?-1:1)*Min(90*scale,height*.12f);
+                Fire(origin,0,0,Shot.Doll,row,lifetime:16,size:3,path:k=>
+                {
+                    float u=Min(1,k/8f);
+                    return Vector2.Lerp(origin,p,u)+new Vector2(0,bend*4*u*(1-u));
+                });
+            }
+            if (age==10 || age==13 && i%2==0)
+            {
+                // Three grains form a tight petal, not three concentric
+                // wheels. Vary the petal's direction for each new doll.
+                float axis=phase+wave*.31f+i*.67f+(age-10)*.053f;
+                for(int n=-1;n<=1;n++)
+                    Ring(p,6,axis+n*.047f,12+n*.7f,Rice,row,size:1);
+            }
         }
-        if(beat is 0 or 14)
-            Snipe(source,2*wave+beat/14,1,0,16,Large,beat/14);
+        static float Square(float x)=>x*x;
+    }
+
+    internal Vector2 Musician(int side,int age)
+    {
+        float a=.11f*age;
+        return At(.5f+side*(.26f+.10f*Cos(a)),.35f+.16f*Sin(a+side*.38f));
     }
 
     void EarlyStygian(int t)
     {
-        int ink=Math.Min(6,t/18);
-        float angle=phase+.133f*t+.54f*Sin(t*.088f);
-        for(int i=0;i<9;i++)
-            Fire(source,angle+i*Tau/9,14+1.8f*Sin(.21f*t),Rice,ink,.019f,size:1);
-        if(t%3==0)
-            Ring(source,9,angle-.18f,12,Rice,ink,.019f);
-        if(t%18==0)
+        int ink=Math.Min(6,t/19);
+        // Eight straight spokes first, then eight curved ones. The two
+        // accompanying sisters keep playing through each colour change.
+        int u=Math.Max(0,t-4);
+        float angle=.112f*u+.52f*Sin(u*.132f);
+        Ring(source,8,angle,15,Rice,ink,size:1);
+        Ring(source,8,angle+.040f,12,Rice,ink,size:1);
+        if(t%14==9)
             for(int side=-1;side<=1;side+=2)
             {
-                var p=At(.5f+side*(.2f+.045f*Cos(t*.11f)),.34f+.11f*Sin(t*.14f));
-                foreach(var target in LockOn(t/18))
+                var p=Musician(side,t);
+                foreach(var target in LockOn(t/14))
                     for(int j=0;j<6;j++)
-                        Fire(p,target.From(p),23-j*2,Needle,4,hold:3,bloom:3,
+                        Fire(p,target.From(p),26-j*2,Needle,4,hold:3,bloom:3,
                             size:2,target:target.Id);
             }
     }
 
     void EarlySlash(int t)
     {
-        // The half-phantom suspends rings above alternating flanks.
-        // The cut crosses each ring and sends shards in two directions.
-        int age=t%34, wave=t/34;
-        int side=wave%2==0?1:-1;
-        var p=At(.5f+.21f*side,.16f);
-        if(age is 0 or 5)
-            for(int i=0;i<28;i++)
-            {
-                float a=phase+i*Tau/28;
-                Fire(p,a,14,Bubble,0,waitAt:10-age,hold:5,
-                    then:Polar(a+.24f*side,16),releaseInk:1,lifetime:18-age,bloom:3);
-            }
-        if(age is >=10 and <16)
-            Mark(p+Polar(Down,130*scale),16-age,1);
-        if(age==16)
+        int age=t%36, wave=t/36;
+        var point=At(wave%2==0?.72f:.28f,.04f);
+        if (age is 0 or 7 or 14)
+            Ring(point,32,phase+.27f*wave+age*.041f,16,Bubble,0,size:7);
+        if (age!=23) return;
+        // Cut only the blue spheres which actually survived on screen.
+        // Do not invent an independent shard ring around a fixed radius.
+        int n=0;
+        for(int i=bullets.Count-1;i>=0;i--)
         {
-            for(int i=0;i<37;i++)
+            var b=bullets[i];
+            if(b.Style!=Bubble) continue;
+            var p=b.Pos;
+            bullets.RemoveAt(i);
+            int ink=p.X<point.X ? 1 : 3;
+            for (int j=0;j<7;j++)
             {
-                float a=phase+i*Tau/37;
-                var q=p+Polar(a,136*scale);
-                float split=.55f*Sin(2*a+wave);
-                for(int j=-2;j<=2;j++)
-                    Fire(q,a+split+j*.083f,11+j*2,Small,j<0?1:3,bloom:2);
+                float a=phase+n*2.39f+j*Tau/7;
+                Fire(p,a,9+4*Sin(n*1.61f+j),Small,ink,bloom:2,size:1);
             }
-            Snipe(p,wave,5,.17f,21,Knife,2,2);
+            n++;
         }
     }
 
     void EarlyLife(int t)
     {
-        // The Phantasm pattern accumulates layers in a fixed order.
-        if(t%3==0) Ring(source,16,phase+.024f*t,13,Rice,0);
-        if(t>=21 && t%4==1) Ring(source,12,phase-.048f*t,10,Small,1);
-        if(t>=40 && t%12==4) Ring(source,16,phase-t*.051f,17,Bubble,2,size:2);
-        if(t>=72 && t%3==0)
-            for(int i=0;i<5;i++)
+        // Each layer keeps its own launch phase. The outer red pairs
+        // share a radius, while the late streams curl in opposite hands.
+        if(t%2==0)
+            Ring(source,12,phase+.018f*t,13,Rice,0);
+        if(t>=22 && (t-22)%11 is 0 or 1 or 2)
+            Ring(source,28,phase-.073f*((t-22)/11),13,Small,1);
+        if(t>=42 && (t-42)%14==0)
+            for(int side=-1;side<=1;side+=2)
+                Ring(source,16,phase-.027f*t+side*.044f,16,Bubble,2,size:5);
+        if(t>=77)
+        {
+            float a=phase+t*.133f;
+            for(int j=-2;j<=2;j++)
             {
-                float a=phase+t*.14f+i*Tau/5;
-                Fire(source,a,13,Medium,3);
-                if(t>=97) Fire(source,-a,16,Medium,4);
+                Fire(source,a+.112f*j,16,Medium,3);
+                if(t>=96) Fire(source,a+PI+.112f*j,16,Medium,4);
             }
+        }
     }
 
     void EarlyBoundary(int t)
     {
-        int stage=t/31, age=t%31;
-        if(age is not (0 or 9 or 18))return;
-        int ring=age/9;
-        // Two opposing groups of shutters. Change the number of openings,
-        // angle and inward offset at every seam rather than aiming at guests.
-        float radius=Min(width*.46f,height*.45f);
-        int gates=4+stage*2;
-        int dots=Math.Max(6,104/gates);
+        // Five closures, not five copies of a wavy ring. Early arcs leave
+        // broad doors. Short shutters follow, then long interlocking walls.
+        int stage=t/27, age=t%27;
+        if (age%6!=0 || age>18) return;
+        int ring=age/6;
+        int gates=stage switch { 0=>4, 1=>6, 2=>18, 3=>14, _=>2 };
+        int dots=Math.Max(5,108/gates);
+        float radius=Min(width*.48f,height*.465f);
+        float fill=stage switch { 0=>.81f, 1=>.73f, 2=>.51f, 3=>.63f, _=>.94f };
+        var center=source;
         for(int gate=0;gate<gates;gate++)
         {
             int sign=gate%2==0?1:-1;
-            float bias=phase+stage*.48f+ring*.34f+gate*Tau/gates;
+            float bias=phase+stage*.48f+ring*(stage==4?.88f:.30f)+gate*Tau/gates;
             for(int i=0;i<dots;i++)
             {
                 float u=(i+.5f)/dots-.5f;
-                float a=bias+u*.79f*Tau/gates;
-                float r=radius*(.95f+.048f*Sin(u*Tau*2+stage));
-                var p=source+Polar(a,r);
-                float bend=sign*(.09f+stage*.035f)+.35f*u;
-                int travel=24-4*ring;
-                var v=(source-p+Polar(a+Down,bend*r))/(scale*travel);
-                Fire(p,Atan2(v.Y,v.X),v.Length(),Scale,gate%2,
-                    waitAt:travel-5,hold:2,then:Polar(a+PI+sign*.58f,15),
-                    bloom:5,lifetime:travel+13);
+                float a=bias+u*fill*Tau/gates;
+                float bend=stage switch
+                {
+                    0=>.04f*sign,
+                    1=>.43f*u*sign,
+                    2=>.22f*sign,
+                    3=>.31f*sign+.13f*Sin(u*Tau),
+                    _=>.49f*u
+                };
+                var p=center+Polar(a,radius);
+                int travel=24;
+                Fire(p,a+PI,0,Scale,(gate+ring)%2,bloom:3,lifetime:travel,path:k=>
+                {
+                    float f=k/(float)travel;
+                    return center+Polar(a+f*bend,radius*(1-f*.84f));
+                });
             }
         }
     }
 
     void EarlyFireflies(int t)
     {
-        int age=t%33, wave=t/33;
-        if(age>=19)return;
-        for(int i=0;i<8;i++)
+        int age=t%35, wave=t/35;
+        if(age<16)
         {
-            float a=phase+i*Tau/8+age*.134f+wave*.41f;
-            float twist=Sin(i*2.9f+age*1.71f);
-            Fire(source,a,16,Pellet,0,spin:.013f,waitAt:17-age/2,hold:5,
-                then:Polar(a+twist*1.24f,11+twist*3),releaseInk:1+i%3);
-            if(age%2==0)
-                Fire(source,a,14,Rice,1+i%2,waitAt:18-age/2,hold:4,
-                    then:Polar(a-.85f*twist,13));
+            for(int i=0;i<8;i++)
+            for(int j=0;j<2;j++)
+            {
+                float u=age+.5f*j;
+                float a=phase+(i/2)*Tau/4-u*.085f+wave*.41f+(i%2)*.12f;
+                float r=(25-u)*(i%2==0?16:10)*scale;
+                var origin=source;
+                Fire(origin,a,0,Pellet,0,size:1,path:k=>
+                {
+                    float f=Min(1,k/(25-u));
+                    return origin+Polar(a+(1-f)*.68f,r*f);
+                });
+            }
+        }
+        if (age<23) return;
+        // Start the breakup at successive points of the spiral, emitting
+        // actual green or yellow grains at each white point's last location.
+        for (int i=bullets.Count-1;i>=0;i--)
+        {
+            if (bullets[i].Style!=Pellet || age<31 && (i+wave)%4!=age%4) continue;
+            var p=bullets[i].Pos;
+            bullets.RemoveAt(i);
+            float a=Atan2(p.Y-source.Y,p.X-source.X)+Sin(i*2.37f+age)*1.14f;
+            Fire(p,a,12+3*Cos(i),Rice,1+i%3,size:1);
         }
     }
 
     void EarlyCry(int t)
     {
-        int wave=t/23, age=t%23;
-        if(age is not (0 or 5 or 10))return;
-        var p=source+Polar(phase+wave*2.4f,(10-age)*7*scale);
-        int n=age==5?42:36;
-        for(int i=0;i<n;i++)
+        // Roll two concentric arcs closed from one edge, then release the
+        // paired scales in opposite tangential directions as the rings expand.
+        int wave=t/22, age=t%22;
+        if (age>=12) return;
+        var center=perch+Polar(wave*2.4f,Min(72*scale,height*.12f));
+        for(int row=0;row<2;row++)
+        for(int i=0;i<5;i++)
         {
-            float a=phase+i*Tau/n;
-            Fire(p,a,13,Scale,age==5?1:0,waitAt:17,then:Polar(a+.25f,15));
-            if(age==0)
-                Fire(p,a,12,Scale,0,waitAt:16,then:Polar(a-.31f,18),releaseInk:2);
+            int index=age*5+i;
+            float a=PI-index*Tau/60;
+            float radius=(row==0?172:111)*scale;
+            var p=center+Polar(a,radius);
+            int wait=12-age;
+            Fire(p,a,0,Scale,0,hold:wait,then:Polar(a+.22f,12));
+            Fire(p,a,0,Scale,0,hold:wait+age/3,then:Polar(a-.28f,16),releaseInk:2);
         }
     }
 
     void EarlyLegend(int t)
     {
-        int age=t%32, wave=t/32;
-        // Three pairs of converging rays pivot on the familiars, leaving
-        // gaps between the moving intersections.
-        for(int i=0;i<3;i++)
+        int age=t%38, wave=t/38;
+        // The rays initially coincide. The Y junctions point up and
+        // diagonally down, with a separate horizontal line below them.
+        for(int node=-1;node<=1;node++)
         {
-            float baseAngle=Down+Tau*i/3;
-            var p=source+Polar(baseAngle,118*scale);
-            if(age==0) Fire(p,0,0,Large,3,hold:26,bloom:5,lifetime:26);
-            if(age>=28)continue;
-            for(int side=-1;side<=1;side+=2)
+            var p=source+new Vector2(node*201,node==0 ? 174 : 0)*scale;
+            if(age==0) Fire(p,0,0,Large,3,hold:33,bloom:5,lifetime:33);
+            if(age>=34) continue;
+            int arms=node==0?2:3;
+            for(int i=0;i<arms;i++)
             {
-                float velocity=side*(wave%2==0?.027f:-.027f);
-                float angle=baseAngle+PI+side*PI/6+velocity*(Math.Clamp(age-8,0,16)-8);
-                Beam(p,angle,age is >=8 and <24?velocity:0,3.5f*scale,age,8,17,ink:1);
+                float a=(node==0?0:-Down)+i*Tau/arms;
+                if(age==0)
+                    Fire(p+Polar(a+PI,48*scale),0,0,Medium,3,hold:16,bloom:3,lifetime:16);
+                for(int j=-1;j<=1;j++)
+                {
+                    float rate=(wave%2==0?1:-1)*(.004f*node+.021f*j);
+                    float turn=Math.Clamp(age-12,0,17)*rate;
+                    Beam(p,a+turn,age is >=12 and <29?rate:0,2.7f*scale,age,8,23,ink:1);
+                }
             }
         }
-        if(age is 0 or 4 or 12 or 16)
-            Ring(source,38,phase+.18f*wave+.073f*age,13,Scale,0);
-        if(age==10)
-            for(int i=0;i<3;i++) Ring(source+Polar(Down+Tau*i/3,118*scale),12,
-                phase+i*1.3f,19,Needle,2);
+        if(age is 16 or 18 or 20)
+            Ring(source,44,phase+.29f*wave+.028f*age,20-(age-16)*.75f,Small,0,size:1);
     }
 
     void EarlyDragon(int t)
     {
         for(int i=0;i<8;i++)
         {
-            float a=phase+i*Tau/8+.147f*t;
-            Fire(source,a,12,Talisman,0,.014f,
-                waitAt:17,then:Polar(a+Sin(t*1.9f+i)*.62f,11+i%4),releaseInk:i%2);
+            float a=phase+i*Tau/8+.152f*t;
+            Fire(source,a,13,Talisman,0,.014f,waitAt:14,
+                then:Polar(a+Sin(t*1.9f+i)*.62f,11+i%4),releaseInk:i%2);
         }
-        if(t%23 is 0 or 2)
-        {
-            for(int i=0;i<48;i++)
+        // The first red wheel gets a head start. Closely spaced white
+        // fronts run through it before separating into red/gold beads.
+        int age=t%25;
+        if(age is 13 or 15 or 17)
+            for(int i=0;i<52;i++)
             {
-                float a=phase+i*Tau/48+t*.013f;
-                Fire(source,a,19,Small,2,waitAt:13,then:Polar(a+.13f*Cos(i*3.1f),14),
+                float a=phase+i*Tau/52+t*.013f;
+                Fire(source,a,22,Small,2,waitAt:12,then:Polar(a+.23f*Cos(i*3.1f),14+i%4),
                     releaseInk:i%2);
             }
-        }
     }
 
     void EarlyDouble(int t)
     {
-        int age=t%44;
-        if(age<37)
+        int age=t%44, wave=t/44;
+        float axis=Down+.20f*Sin(wave*PI*.5f);
+        if(age<34 && wave<3)
+            for(int side=-1;side<=1;side+=2)
+                Beam(source,axis+side*.175f,0,119*scale,age,8,23);
+        // Both barrels share the same ignition. The stars begin later
+        // and keep pouring out while the two light columns collapse.
+        if(age%4==0 && wave<3)
         {
-            var targets=LockOn(t/44);
-            float radius=(targets.Length>1?44:68)*scale;
-            foreach(var target in targets)
-            {
-                float angle=target.From(source);
-                for(int side=-1;side<=1;side+=2)
-                {
-                    int warning=side<0?8:14;
-                    // Each pair shares a single lock. The second trace
-                    // opens later, with an overlapping bright waist.
-                    Beam(source,angle+side*.066f,0,radius,age,warning,20,
-                        target:target.Id,ink:side<0?0:1);
-                }
-            }
+            int row=age/4;
+            Fire(source,0,0,Large,row%4,hold:4,lifetime:4,size:9);
         }
-        if(age%3==0 && age<=30)
+        if(t>=10 && t%3==1)
         {
-            int row=age/3;
-            Ring(source,20,phase+row*.076f,13+row%3,Star,row%7,size:2);
-            if(age%6==0)
-                Fire(source,0,0,Large,row%3,hold:6,bloom:2,lifetime:6,size:6);
+            int row=(t-10)/3;
+            Ring(source,24,phase+row*.068f,13+row%3,Star,row%4,size:2);
         }
     }
 
     void EarlyRevival(int t)
     {
-        int age=t%47;
-        // A stationary blue lattice reawakens row by row. Every other
-        // tile leaves a corridor instead of enclosing a single guest.
-        if(age==0)
+        // The blue lattice rekindles in place. Brighten neighbouring
+        // rows at different times instead of dropping the whole board.
+        int age=t%42;
+        if(age<13 && t<126)
         {
-            for(int row=0;row<8;row++)
+            int row=age-6;
             for(int col=-7;col<=7;col++)
             {
-                if(Abs(col)+Abs(row-4)>9 || (col+row+9)%5==0)continue;
-                var p=At(.5f+col*.041f,.38f+row*.053f);
-                float a=Down+.17f*Sin(col+phase)+.23f*row;
-                Fire(p,a,10,Small,0,hold:13+row*2,then:Polar(a,10+row*.55f),
-                    bloom:9,releaseInk:col%2==0?0:1,lifetime:72);
+                if(Abs(col)+Abs(row)>9 || (col+row+14)%6==0) continue;
+                var p=At(.5f+col*.036f+.018f*(row&1),.634f+row*.045f);
+                int ink=(col+row+t/42)&1;
+                Fire(p,0,0,Small,ink,hold:37,bloom:6,lifetime:37,size:1);
             }
         }
-        if(age is >=8 and <=39 && age%2==0)
-            for(int i=0;i<8;i++)
-            {
-                float a=phase+.116f*t+i*Tau/8;
-                Fire(source,a,14+(age%3),i%3==0?Bubble:Medium,2,spin:-.017f,size:2);
-                Fire(source,a+.15f,12,Small,3,spin:-.017f);
-            }
+        if(t<17 || (t-17)%2!=0) return;
+        int n=(t-17)/2;
+        for(int i=0;i<9;i++)
+        {
+            float a=phase+.205f*n+i*Tau/9;
+            bool big=n%6==0;
+            Fire(source,a,big?19:15,big?Bubble:Medium,2,spin:-.022f,size:big?7:1);
+            Fire(source,a+.13f,13,Small,3,spin:-.022f);
+        }
     }
 
     void EarlyDiamond(int t)
     {
-        int age=t%42;
-        // Two offset semicircles of beads, each lighting its own ray.
-        for(int i=-4;i<=4;i++)
+        if(t>=132) return;
+        int age=t%44;
+        for(int row=0;row<2;row++)
         {
-            int row=i&1;
-            float turn=Cos(t/42*PI)*.09f;
-            float a=Down+i*.33f+turn;
-            var p=source+Polar(a,(row==0?150:84)*scale);
-            if(age==0)Fire(p,a,0,Medium,row,bloom:5,hold:34,lifetime:34);
-            if(age<37)
-                Beam(p,a+.11f*(row==0?1:-1),0,3.6f*scale,age,9+row*4,21,
-                    moon:true,ink:row);
-        }
-        if(t%3==0)
-            for(int j=0;j<12;j++)
+            int half=row==0?4:6;
+            int step=age-4*row;
+            if(step<0) continue;
+            for(int i=-half;i<=half;i++)
             {
-                float a=phase+j*Tau/12+.41f*Sin(j*1.24f+t*.2f);
-                Fire(source,a,12+j%4,Small,2+j%2,.034f*Sin(phase+j));
+                float a=Down+i*Down/half;
+                var p=source+Polar(a,(row==0?115:195)*scale);
+                if(step==0) Fire(p,a,0,Medium,row,bloom:5,hold:38,lifetime:38);
+                // Outer beams radiate through the row of pearls while
+                // the inner beams bracket the gaps on alternating waves.
+                float bias=row==0?.083f*Cos(t/44*PI):0;
+                if(step<33)
+                    Beam(p,a+bias,0,3.3f*scale,step,10,20,moon:true,ink:row);
+            }
+        }
+        if(age>=21 && age%3==0)
+            for(int j=0;j<14;j++)
+            {
+                float a=phase+j*Tau/14+.41f*Sin(j*1.24f+t*.2f);
+                Fire(source,a,12+j%4,Small,2+j%2,.024f*Sin(phase+j));
             }
     }
 
     void EarlyRadiance(int t)
     {
-        ReadOnlySpan<Shot> shapes=[Small,Medium,Star,Rice,Talisman];
-        int section=t/21;
+        ReadOnlySpan<Shot> shapes=[Small,Medium,Scale,Star,Rice,Talisman];
+        int section=t/17;
+        if(t%17==0 || section>=6 && t%4==0)
+            Fire(source,0,0,Large,section<6?section:t/4%6,
+                hold:section<6?17:4,lifetime:section<6?17:4,size:10);
         if(t%2!=0)return;
-        int n=section<5?16:19;
+        int n=section<6?16:24;
         for(int i=0;i<n;i++)
         {
-            int ink=section<5?section:(i+t/2)%5;
+            int ink=section<6?section:(i+t/2)%6;
             float a=phase+i*Tau/n+.16f*section+.32f*Sin(t*.21f+i*.7f);
             float d=Sin(phase+i*2.38f+t*1.95f);
-            Fire(source,a,13+d*5,shapes[ink],ink,.012f*d,size:ink==1?2:0);
+            Fire(source,a,14+d*5,shapes[ink],ink,.012f*d,size:ink==1?2:0);
         }
-        if(t%10==0) Fire(source,0,0,Large,section%5,hold:9,bloom:3,lifetime:9,size:8);
     }
 
     void EarlyBridge(int t)
     {
-        int age=t%32, wave=t/32;
-        // Eight ribbon pairs start together. Opposite hands of rotation
-        // open the petals and split the outward chains into shorter arches.
-        if(age<16)
+        int age=t%35, wave=t/35;
+        if(age<18)
             for(int i=0;i<8;i++)
             for(int side=-1;side<=1;side+=2)
             {
-                float a=Down+i*Tau/8+side*.049f*age+wave*.32f;
-                Fire(source,a,16,Rice,side<0?0:1,spin:side*.048f,
-                    waitAt:15,then:Polar(a-side*.28f,15));
+                var center=source;
+                float a=Down+i*Tau/8+wave*.39f, hand=side;
+                // Across each adjoining pair the tips meet, separate
+                // and cross. The tails follow the same curve until the
+                // outer strands break into independently turning arcs.
+                int segment=age/6;
+                bool head=age%6==0;
+                Fire(center,a,0,head?Small:Rice,side<0?0:1,size:1,path:k=>
+                {
+                    float free=Max(0,k+age-22);
+                    float bend=.47f*Sin(k*.13f)+segment*.012f*free;
+                    return center+Polar(a+hand*bend,(k*16+free*(2-segment))*scale);
+                });
             }
-        if(wave>0 && age==19)Snipe(source,wave,1,0,14,Bubble,2,4);
+        if(wave>0 && age==19) Snipe(source,wave,1,0,14,Bubble,2,4);
     }
 }

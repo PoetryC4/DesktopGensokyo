@@ -27,7 +27,7 @@ internal static partial class SpellBook
             string title = Key(card.Name[(card.Name.IndexOf('「')+1)..]);
             string full = Key(card.Name);
             string original = card.RecalledFrom is int from ? Key(For(from).Single(c => c.Figure == card.Figure).Name) : full;
-            if (key == title || key == full || key == original)
+            if ((key == "冻星" && card.Figure == Figure.ShiveringStar) || key == title || key == full || key == original)
                 exact.Add(card);
             else if (full.Contains(key) || original.Contains(key) || title.Replace("的","").Contains(key))
                 partial.Add(card);
