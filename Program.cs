@@ -20,20 +20,34 @@ static class Program
         if (args.Contains("--links")) { LinkTape.Export(); return 0; }
         if (args.Contains("--places")) { Landmark.Export(); return 0; }
         if (args.Contains("--fixture")) { Checks.Fixture(); return 0; }
-        try { Sprites.Load(); }
-        catch (Exception e) when (e is IOException or ArgumentException or InvalidDataException or System.Text.Json.JsonException)
-        {
-            if (args.Contains("--test") || args.Contains("--test-play")) throw;
-            MessageBox.Show("无法加载角色帧图，请检查 Sprites 文件夹。\n" + e.Message, "桌上幻想乡", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return 1;
-        }
         if (args.Contains("--test-play")) return Colony.TestPlay(args.Contains("--samples"));
         if (args.Contains("--test-village")) return Colony.TestVillage();
         if (args.Contains("--test-journeys")) return Colony.TestJourneys();
         if (args.Contains("--test-traces")) return Colony.TestTraces();
-        if (args.Contains("--test")) return Checks.Run();
-        using var mutex = new Mutex(true, "DesktopGensokyo_01", out bool first);
-        if (first) Application.Run(new Colony(Gazette.LocalPath));
+        if (args.Contains("--test")) { Sprites.Load(); return Checks.Run(); }
+
+        // Tests and exporters above do not join or wake a desktop session.
+        // Keep the old mutex name so an installed earlier version also wins.
+        using var wake = new EventWaitHandle(false, EventResetMode.AutoReset, "DesktopGensokyo_ShowVisitors_01");
+        using var mutex = new Mutex(false, "DesktopGensokyo_01", out bool first);
+        if (!first)
+        {
+            wake.Set();
+            return 0;
+        }
+        if (!Directory.Exists(Path.Combine(AppContext.BaseDirectory,"Sprites")))
+        {
+            MessageBox.Show("找不到贴图文件夹。请完整解压发布包，保留程序旁的 Sprites 文件夹。",
+                Edition, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return 1;
+        }
+        Sprites.AllowRecovery = true;
+        using var colony = new Colony(Gazette.LocalPath);
+        // This must stay live even when 'hide' has paused the simulation timer.
+        using var launches = new System.Windows.Forms.Timer { Interval = 250 };
+        launches.Tick += (_, _) => { if (wake.WaitOne(0)) colony.ShowVisitorsOnLaunch(); };
+        launches.Start();
+        Application.Run(colony);
         return 0;
     }
 }

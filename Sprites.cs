@@ -101,6 +101,21 @@ static class Sprites
     internal const int Budget = 384;
     readonly record struct Key(int Id, Pose State, int Cel, bool Flip);
     static readonly Dictionary<(int, Pose, int), byte[]> pngs = new();
+    internal static int LoadedBodies => pngs.Count;
+    // Live sessions can repaint a damaged individual cel from the original
+    // pixel artwork. Tests always check the actual PNGs without this fallback.
+    internal static bool AllowRecovery { get; set; }
+    internal static bool CanRecover(Exception error) => AllowRecovery &&
+        error is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException
+            or JsonException or System.Runtime.InteropServices.ExternalException;
+
+    internal static Bitmap Decode(byte[] bytes, Size size, string path)
+    {
+        using var stream = new MemoryStream(bytes, writable:false);
+        using var source = new Bitmap(stream);
+        if (source.Size != size) throw new InvalidDataException($"{path} expected {size.Width} × {size.Height}");
+        return new Bitmap(source);
+    }
     static readonly Dictionary<Key, (Bitmap Image, LinkedListNode<Key> Node)> frames = new();
     static readonly LinkedList<Key> recent = new();
     internal static int Decoded => frames.Count;
@@ -115,9 +130,19 @@ static class Sprites
             recent.AddLast(entry.Node);
             return entry.Image;
         }
-        using var stream = new MemoryStream(pngs[(k, state, f)], writable: false);
-        using var source = new Bitmap(stream);
-        var image = new Bitmap(source);
+        Bitmap image;
+        var address = (k, state, f);
+        string path = Path.Combine(AppContext.BaseDirectory, PathOf(k, state, f));
+        try
+        {
+            if (!pngs.TryGetValue(address, out var bytes)) bytes = File.ReadAllBytes(path);
+            image = Decode(bytes, new Size(72,88), path);
+            pngs[address] = bytes;
+        }
+        catch (Exception e) when (CanRecover(e))
+        {
+            image = Effects.Paint(k, state, f);
+        }
         if (flip) image.RotateFlip(RotateFlipType.RotateNoneFlipX);
         frames.Add(key, (image, recent.AddLast(key)));
         while (recent.Count > Budget)
@@ -136,17 +161,13 @@ static class Sprites
         }
         return image;
     }
+    // Only the offline full check deliberately walks the entire collection.
     public static void Load()
     {
-        for (int k = 0; k < Roster.Count; k++) foreach (var pose in Animations.Poses) for (int f = 0; f < CelCount(k, pose); f++)
-        {
-            string name = Path.Combine(AppContext.BaseDirectory, PathOf(k, pose, f));
-            var bytes = File.ReadAllBytes(name);
-            using var stream = new MemoryStream(bytes, writable: false);
-            using var png = new Bitmap(stream);
-            if (png.Width != 72 || png.Height != 88) throw new InvalidDataException(name + " expected 72 × 88");
-            pngs.Add((k, pose, f), bytes);
-        }
+        for (int k = 0; k < Roster.Count; k++)
+            foreach (var pose in Animations.Poses)
+                for (int f = 0; f < CelCount(k, pose); f++)
+                    Frame(k, pose, f, false);
         Stages.Load();
         Props.Load();
     }

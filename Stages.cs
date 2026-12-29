@@ -49,17 +49,26 @@ static class Stages
     // compressed originals, and only retain recently used cels on the UI thread.
     const int Budget = 128;
     static readonly Queue<(Animation Owner, int Slot)> recent = new();
-    sealed class Animation(Stage track, byte[][] png)
+    sealed class Animation(Stage track, string folder, int id, Pose pose)
     {
         public readonly Stage Track = track;
-        readonly Bitmap?[] cache = new Bitmap?[2 * png.Length];
+        readonly byte[]?[] png = new byte[track.Count][];
+        readonly Bitmap?[] cache = new Bitmap?[2 * track.Count];
         public Bitmap Get(int index, bool flip)
         {
             int slot = 2 * index + (flip ? 1 : 0);
             if (cache[slot] is Bitmap hit) return hit;
-            using var stream = new MemoryStream(png[index], writable: false);
-            using var source = new Bitmap(stream);
-            var decoded = new Bitmap(source);
+            Bitmap decoded;
+            try
+            {
+                string path = FxFile(folder,index);
+                var bytes = png[index] ??= File.ReadAllBytes(path);
+                decoded = Sprites.Decode(bytes, new Size(Track.Width,Track.Height),path);
+            }
+            catch (Exception e) when (Sprites.CanRecover(e))
+            {
+                decoded = StageArt.Paint(Track,id,pose,index);
+            }
             if (flip) decoded.RotateFlip(RotateFlipType.RotateNoneFlipX);
             cache[slot] = decoded;
             recent.Enqueue((this, slot));
@@ -79,7 +88,7 @@ static class Stages
             return decoded;
         }
     }
-    static readonly Dictionary<(int, Pose), Animation> library = new();
+    static readonly Dictionary<(int, Pose), Animation?> library = new();
     static string Folder(int id, Pose p) => Path.Combine("Sprites", Roster.Keys[id], p.ToString());
     static string FxFile(string folder, int index) => Path.Combine(folder, "fx", $"{index:00}.png");
     static Stage? Read(int id, string folder, Pose pose)
@@ -90,35 +99,39 @@ static class Stages
         track.Validate(id, pose, file);
         return track;
     }
+    // Cache absent effects too. Most poses have no fx.json, and both
+    // placement and drawing consult the same timeline on the UI thread.
+    static Animation? Find(int id, Pose pose)
+    {
+        var key = (id,pose);
+        if (library.TryGetValue(key, out var cached)) return cached;
+        string folder = Path.Combine(AppContext.BaseDirectory, Folder(id,pose));
+        try
+        {
+            var track = Read(id,folder,pose);
+            return library[key] = track == null ? null : new Animation(track,folder,id,pose);
+        }
+        catch (Exception e) when (Sprites.CanRecover(e))
+        {
+            return library[key] = null;
+        }
+    }
+
     public static void Load()
     {
         foreach (int id in Roster.Ids) foreach (var pose in Animations.Poses)
-        {
-            string folder = Path.Combine(AppContext.BaseDirectory, Folder(id, pose));
-            var track = Read(id, folder, pose);
-            if (track == null) continue;
-            var frames = new byte[track.Count][];
-            for (int j = 0; j < frames.Length; j++)
-            {
-                string file = FxFile(folder, j);
-                frames[j] = File.ReadAllBytes(file);
-                using var stream = new MemoryStream(frames[j], writable: false);
-                using var image = Image.FromStream(stream, false, false);
-                if (image.Width != track.Width || image.Height != track.Height)
-                    throw new InvalidDataException($"特效画布尺寸应为 {track.Width} × {track.Height}  {file}");
-            }
-            library.Add((id, pose), new(track, frames));
-        }
+            if (Find(id,pose) is { } animation)
+                for (int j=0; j<animation.Track.Count; j++) animation.Get(j,false);
     }
 
     public static int HorizontalReach(int id, Pose p)
     {
-        if (!library.TryGetValue((id, p), out var a) || a.Track.X == null) return 0;
+        if (Find(id,p) is not { } a || a.Track.X == null) return 0;
         return a.Track.X.MaxBy(x => Math.Abs(x));
     }
     public static Drawing Sample(int id, Pose p, int bodyIndex, double age, bool flip, bool shared = false)
     {
-        if (shared || !library.TryGetValue((id, p), out var a))
+        if (shared || Find(id,p) is not { } a)
             return new(Sprites.Frame(id, p, bodyIndex, flip), null, default,
                 new Point(0,Gestures.RoundLift(id,p,bodyIndex)));
         // Both tracks restart on the same beat for each ambient cycle.

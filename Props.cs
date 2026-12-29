@@ -29,22 +29,31 @@ static class Props
             image.Save(file, System.Drawing.Imaging.ImageFormat.Png);
         }
     }
+    static Bitmap Get(Accent a,int f,bool flip)
+    {
+        if (frames.TryGetValue((a,f,flip),out var image)) return image;
+        string path = Path.Combine(AppContext.BaseDirectory, FileName(a,f));
+        try
+        {
+            image = Sprites.Decode(File.ReadAllBytes(path),new Size(Canvas.Width,Canvas.Height),path);
+        }
+        catch (Exception e) when (Sprites.CanRecover(e))
+        {
+            image = StageArt.Prop(a,f);
+        }
+        frames[(a,f,false)] = image;
+        var left = new Bitmap(image);
+        left.RotateFlip(RotateFlipType.RotateNoneFlipX);
+        frames[(a,f,true)] = left;
+        return flip ? left : image;
+    }
     public static void Load()
     {
-        foreach (var a in All) for (int f = 0; f < Count(a); f++)
-        {
-            string file = Path.Combine(AppContext.BaseDirectory, FileName(a, f));
-            using var source = new Bitmap(file);
-            if (source.Width != Canvas.Width || source.Height != Canvas.Height) throw new InvalidDataException(file);
-            frames[(a, f, false)] = new Bitmap(source);
-            var left = new Bitmap(source);
-            left.RotateFlip(RotateFlipType.RotateNoneFlipX);
-            frames[(a, f, true)] = left;
-        }
+        foreach (var a in All) for (int f = 0; f < Count(a); f++) Get(a,f,false);
     }
     public static Drawing Apply(Drawing drawing, Accent a, double age, bool flip)
     {
-        var image = frames[(a, (int)(age * 10 + 1e-7) % Count(a), flip)];
+        var image = Get(a,(int)(age * 10 + 1e-7) % Count(a),flip);
         return drawing with { Overlay = image, Anchor = Canvas.Anchor(flip) };
     }
     public static object Preview() => new

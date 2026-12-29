@@ -65,6 +65,8 @@ sealed partial class Colony
         if (visitorPanel is { Visible: true }) visitorPanel.Hide();
         else OpenVisitors();
     }
+    internal void ShowVisitorsOnLaunch() => OpenVisitors();
+
     void OpenVisitors(bool playTab = false)
     {
         trayDelay.Stop();

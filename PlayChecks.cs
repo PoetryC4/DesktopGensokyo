@@ -43,6 +43,7 @@ sealed partial class Colony
             while (!ready() && --n > 0) Run(1);
             if (!ready()) throw new Exception(Execute("status"));
         }
+        check(Sprites.LoadedBodies < 100 && pets.Any(p=>p.Visible), "first visitor visible without scanning the roster");
         DisableVillage();
         console.CheckCompletions(check,samples);
         foreach(var pose in new[]{Pose.Winded,Pose.Cheer})
@@ -81,6 +82,9 @@ sealed partial class Colony
         Run(500);
         check(!playEnabled && spell == null && lastRound==null, "no implicit start in daily schedule, help or invalid requests");
         Execute("hide");
+        ShowVisitorsOnLaunch();
+        check(visitorPanel is { Visible: true } && !timer.Enabled, "second launch opens visitors while hidden");
+        visitorPanel!.Hide();
         Execute("play start");
         check(!playEnabled && spell == null, "cannot start while hidden");
         Execute("show");

@@ -1,8 +1,8 @@
-# 桌上幻想乡 1.4.0 · 红魔乡至绀珠传
+# 桌上幻想乡 1.4.1 · 红魔乡至绀珠传
 
 [幻想乡异闻录](Tales.html) · [岁时、市集与物候](VILLAGE.md) · [连续故事、异变与窗沿](JOURNEYS.md) · [拾遗绘卷](LostGallery.html) · [拾遗与重逢](TRACES.md) · [1.0.0 检查记录](QA.md) · [联动剧目与企划核对表](LINKS.md) · [查看更新日志](CHANGELOG.md) · [打开离线预览](Preview.html) · [90 组角色的造型依据与取舍](APPEARANCE.md)
 
-解压后在 Windows 双击 `release/DesktopGensokyo.exe`，保留旁边的 Sprites 文件夹和运行文件。需要 .NET 10 Desktop Runtime。程序只运行一个实例，升级前请先退出旧版。也可直接打开 `Preview.html` 离线选角，放大、暂停、逐拍查看。预览页的运动距离按比例示意，实际来访节奏以桌面程序为准。
+解压后在 Windows 双击 `release/DesktopGensokyo.exe`，保留旁边的 Sprites 文件夹和运行文件。需要 .NET 10 Desktop Runtime。程序只运行一个实例，重复启动会打开来客簿。升级前请先退出旧版。也可直接打开 `Preview.html` 离线选角，放大、暂停、逐拍查看。预览页的运动距离按比例示意，实际来访节奏以桌面程序为准。
 
 ## 来客簿与符卡玩闹
 
