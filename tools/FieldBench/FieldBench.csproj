@@ -8,6 +8,10 @@
   <ItemGroup>
     <Compile Include="../../PlayField.cs" Link="PlayField.cs" />
     <Compile Include="../../SpellBook.cs" Link="SpellBook.cs" />
+    <Compile Include="../../SpellRetuned.cs" Link="SpellRetuned.cs" />
+    <Compile Include="../../SpellEarly.cs" Link="SpellEarly.cs" />
+    <Compile Include="../../SpellMiddle.cs" Link="SpellMiddle.cs" />
+    <Compile Include="../../SpellLate.cs" Link="SpellLate.cs" />
     <Compile Include="../../SpellPatterns.cs" Link="SpellPatterns.cs" />
     <Compile Include="../../Duplex.cs" Link="Duplex.cs" />
     <Compile Include="../../MistAndKnives.cs" Link="MistAndKnives.cs" />

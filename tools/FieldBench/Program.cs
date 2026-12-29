@@ -54,7 +54,7 @@ foreach (var (w,h) in new[] { (1366,768), (1920,1040), (800,540), (3840,2112), (
                 if (f.Scored) Check(f.Bullets.Count == 0);
                 foreach (var b in f.Bullets)
                 {
-                    Check((uint)b.Style <= (uint)Shot.Needle && (uint)b.ColorIndex < caster.Palette.Length);
+                    Check(Enum.IsDefined(b.Style) && (uint)b.ColorIndex < caster.Palette.Length);
                     if (!b.Live(0)) continue;
                     // Same swept shots + cooldown, no steering.
                     for (int i = 0; i < n; i++)

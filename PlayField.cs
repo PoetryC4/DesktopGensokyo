@@ -23,7 +23,25 @@ internal sealed class PlayRunner(int id, Vector2 home)
 
 internal readonly record struct PlayMark(PointF Center, int ColorIndex, int Ticks, float Radius);
 
-internal enum Shot { Small, Medium, Large, Rice, Scale, Talisman, Knife, Star, Butterfly, Crystal, Heart, Bubble, Pellet, Petal, Flame, Needle }
+internal enum Shot { Small, Medium, Large, Rice, Scale, Talisman, Knife, Star, Butterfly, Crystal, Heart, Bubble, Pellet, Petal, Flame, Needle,
+    Doll, Blossom, Rosette, SunOrb, Square, Moon, Beast, Bird, PaperMan, Arrow, Dream, Lily }
+
+// The painted pixel masters and collision discs share their nominal size.
+internal static class ShotSizes
+{
+    internal static int Radius(Shot type) => type switch
+    {
+        Shot.Pellet => 3,
+        Shot.Rice or Shot.Needle or Shot.Arrow => 4,
+        Shot.Crystal or Shot.Flame or Shot.Square or Shot.Dream => 6,
+        Shot.Star or Shot.Butterfly or Shot.Heart => 7,
+        Shot.Blossom or Shot.Beast or Shot.Bird or Shot.PaperMan => 8,
+        Shot.Medium or Shot.Doll => 9,
+        Shot.Rosette => 10, Shot.Bubble => 12, Shot.Large => 15,
+        Shot.SunOrb => 25, Shot.Moon => 38,
+        _ => 5
+    };
+}
 
 internal sealed class PlayBullet(Vector2 origin, Vector2 speed, Shot style, int color,
     float radius, float spin, int stopAge, int pause, Vector2? release,
@@ -99,7 +117,8 @@ internal sealed class PlayBullet(Vector2 origin, Vector2 speed, Shot style, int 
         if (extraPause>0) { extraPause--; return false; }
         if (releaseInk>=0 && age==stopAge+pause) ColorIndex=releaseInk;
         age++;
-        return age > lifetime || Pos.X < -24 || Pos.X > width + 24 || Pos.Y < -24 || Pos.Y > height + 24;
+        float margin=MathF.Max(24,Radius+2);
+        return age > lifetime || Pos.X < -margin || Pos.X > width + margin || Pos.Y < -margin || Pos.Y > height + margin;
     }
 }
 

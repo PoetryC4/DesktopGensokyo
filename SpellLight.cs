@@ -90,6 +90,32 @@ internal static partial class PlayArt
             static float ToEdge(float pos,float slope,int limit) =>
                 Abs(slope)<.000001f ? float.PositiveInfinity : ((slope>0 ? limit : 0)-pos)/slope;
             float distance=Min(ToEdge(b.Origin.X,dir.X,width),ToEdge(b.Origin.Y,dir.Y,height))+b.Radius*2;
+            if (float.IsFinite(b.Length) || b.Ink>=0)
+            {
+                // Joined strips use the same centre line and thickness as
+                // collision prediction. Short caps hide seams at the joints.
+                int extent=(int)Ceiling(float.IsFinite(b.Length) ? b.Length : distance);
+                Color tone=Rgb(b.Ink>=0 ? b.Ink : 0xff517a);
+                int t=b.Age-b.Warmup;
+                float opacity=t<b.Sustain ? 1 : Max(0,(b.Sustain+3-t)/4f);
+                if (opacity<=0) return;
+                bool warning=t<0;
+                float radius=warning ? 1 : t<b.Sustain ? b.WidthAt(0) : b.Radius*opacity;
+                void Stripe(float half,Color c,int alpha)
+                {
+                    float rim=Max(.5f,half);
+                    Line(P(0,0),P(extent,0),Fade(c,(int)(alpha*opacity)),Math.Max(1,(int)Round(rim*2)));
+                }
+                pen.StartCap=pen.EndCap=System.Drawing.Drawing2D.LineCap.Round;
+                Stripe(radius+4,tone,warning?28:43);
+                Stripe(radius+2,tone,warning?62:124);
+                Stripe(radius,tone,warning?149:245);
+                if(!warning) Stripe(radius*.58f,White,246);
+                else if(!float.IsFinite(b.Length))
+                    for(int j=18;j<extent;j+=42) Line(P(j,0),P(j+10,0),White);
+                pen.StartCap=pen.EndCap=System.Drawing.Drawing2D.LineCap.Flat;
+                return;
+            }
             Color edge=Rgb(b.Moon ? 0x4b59ff : 0xff7cae);
             Color glow=Rgb(b.Moon ? 0x91daff : 0xffc6dc);
             int age=b.Age-b.Warmup;

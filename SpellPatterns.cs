@@ -7,20 +7,12 @@ using static Shot;
 // is drawn and how the other guests read the next six beats.
 internal sealed partial class PlayField
 {
-    static float SizeOf(Shot type) => type switch
-    {
-        Small or Scale or Talisman or Knife or Petal => 5,
-        Medium => 9, Large => 15, Bubble => 12,
-        Rice or Needle => 4, Crystal or Flame => 6, Pellet => 3,
-        _ => 7
-    };
-
     void Fire(Vector2 at, float angle, float speed, Shot shape, int ink, float spin=0,
         int waitAt=0, int hold=0, Vector2? then=null, int reflect=0, float gravity=0, int size=0, int target=-1,
         int bloom=0, int releaseInk=-1, int lifetime=132)
     {
         int color = (ink % Palette.Length + Palette.Length) % Palette.Length;
-        bullets.Add(new(at, Polar(angle,speed*scale), shape, color, SizeOf(shape)+size,
+        bullets.Add(new(at, Polar(angle,speed*scale), shape, color, ShotSizes.Radius(shape)+size,
             spin, waitAt, hold, then*scale, new(width,height),reflect,gravity*scale,target,bloom,releaseInk,lifetime));
     }
 
@@ -84,11 +76,11 @@ internal sealed partial class PlayField
         var c=source;
         switch (Card.Figure)
         {
-            case Figure.Wave: case Figure.Memory:
-                Waves(t,Card.Figure==Figure.Memory);
+            case Figure.Wave:
+                Waves(t,Card.RecalledFrom.HasValue);
                 break;
             case Figure.Ripples:
-                Ripples(t);
+                TunedRipples(t);
                 break;
             case Figure.Hell:
                 // All four layers are independent of visitor positions.
@@ -136,14 +128,7 @@ internal sealed partial class PlayField
                     Snipe(c,t/42,shard==22?11:12,.115f,18,Crystal,2);
                 break;
             case Figure.Rainbow:
-                if(t%3==0)
-                    for(int i=0;i<7;i++)
-                    {
-                        float x=width*(.12f+i*.126f);
-                        for(int j=-1;j<=1;j+=2)
-                            Fire(new(x,82),Down+j*(.45f+.15f*Sin(.45f*a)),12+(t%4),Scale,i);
-                        if(i>=3) Fire(new(x+14,82),Down+.62f,15,Scale,(i+2)%7);
-                    }
+                TunedRainbow(t);
                 break;
             case Figure.Selene:
                 SilentSelene(t);
@@ -163,101 +148,14 @@ internal sealed partial class PlayField
                 else if(age>=lead*2 && age<lead*2+17)
                     ScarletShot(Down+(age-lead*2)*Tau/17*(lead==5?1:-1),-1);
                 break;
-            case Figure.Winter:
-                if(t%13==0)
-                    foreach(var target in LockOn(t/13))
-                        for(int wing=-1;wing<=1;wing++)
-                        for(int j=-6;j<=6;j++)
-                        {
-                            var v=new Vector2(18-Abs(j)*1.18f,j*1.34f);
-                            Fire(c,target.From(c)+wing*.91f+Atan2(v.Y,v.X),v.Length(),Crystal,Math.Abs(j)%2,target:target.Id);
-                        }
-                if(t%4==0) Ring(c,24,a,8,Pellet,2,.009f);
-                break;
-            case Figure.Dolls:
-                if(t%9==0)
-                    for(int j=0;j<8;j++)
-                    {
-                        int wave=t/9%3;
-                        float delta=Sin(phase+(j%4)+t/27*1.7f)*.24f+(wave-1)*.19f;
-                        float heading=j<4?.32f+delta:PI-.32f+(wave==1?-delta:delta);
-                        for(int m=-7;m<=7;m++)
-                            Fire(Doll(j),heading+.006f*m,12,Scale,2,
-                                waitAt:8,then:Polar(heading+.119f*m,12+(m+7)%4));
-                    }
-                break;
-            case Figure.Sword:
-                if(t%4==0)
-                {
-                    int lanes=14+t/14;
-                    for(int j=0;j<lanes;j++)
-                        Fire(new((j+.5f)*width/lanes,height-2),-Down+Sin(j*4.1f+a)*.42f,9+j%4,Rice,1+j%2);
-                }
-                if(t%7==0) Snipe(c,t/7,3,.245f,11,Medium,0);
-                break;
             case Figure.Resurrection:
-                if(t%26 is 0 or 3)
-                {
-                    int ways=16+3*(t/26);
-                    for(int i=0;i<ways;i++)
-                    {
-                        float theta=i*Tau/ways+phase+t/26*.22f;
-                        Fire(c,theta,14,Butterfly,1+i%2);
-                        for(int j=0;j<4;j++) Fire(c,theta,15+j*1.45f,Needle,2);
-                    }
-                }
-                if(t%26 is 12 or 15 or 18)
-                    for(int layer=0;layer<2;layer++)
-                        Ring(c,28+t/26*2,-a*.2f,10+3*layer,Butterfly,layer==0?3:0,-.024f);
+                TunedResurrection(t);
                 break;
             case Figure.Fox:
                 if(t%4==0)
                     for(int i=0;i<EmitterCount;i++)
                         Fan(Emitter(i),3,Down+.68f*Sin(a*.4f+i*.67f),.12f,12,Scale,i%2);
                 if(t%11==0) Snipe(c,t/11,7,.165f,16,Butterfly,2);
-                break;
-            case Figure.BlackButterfly:
-                if(t%13==0)
-                {
-                    Ring(c,42,a,11,Butterfly,0,.02f);
-                    for(int j=-1;j<=1;j+=2)
-                        Fan(At(j<0?.04f:.96f,.28f),25,j<0?.39f:PI-.39f,.07f,13,Butterfly,j<0?1:2,.009f*j);
-                    Ring(c,24,-a,17,Knife,3);
-                }
-                break;
-            case Figure.Vision:
-                if(t%18==0)
-                    for(int i=0;i<26;i++)
-                    for(int j=-1;j<=1;j+=2)
-                    {
-                        float x=width*(i+.5f+.3f*Sin(phase+i+t))/26;
-                        Fire(new(x,80),Down+j*.35f,14,Rice,j+1,0,12,5,Polar(Down-j*.53f,15));
-                    }
-                if(t%10==0) Ring(c,21,a,7,Small,1);
-                break;
-            case Figure.Apollo13:
-                // Two 15-way sets fan apart after the same short pause.
-                if(t%11==0)
-                    for(int set=0;set<2;set++)
-                    for(int j=0;j<15;j++)
-                    {
-                        float theta=phase+Tau*j/15+1.4f*Sin(t*.31f+set*4.21f);
-                        for(int n=-2;n<=2;n++)
-                            Fire(c,theta,13,Math.Abs(n)==2?Small:Rice,set,waitAt:6,hold:4,
-                                then:Polar(theta+n*.053f,12+1.7f*n));
-                    }
-                break;
-            case Figure.Jewel:
-                if(t%6==0)
-                    for(int i=-13;i<=13;i++)
-                        Fire(c,-Down+i*.111f,13,Math.Abs(i)%5==0?Bubble:Small,i,gravity:.62f);
-                if(t%15<6)
-                    foreach(var target in LockOn(t/15))
-                    for(int j=-1;j<=1;j+=2)
-                    {
-                        var origin=c+Polar(target.From(c)+PI/2,j*78*scale);
-                        Fire(origin,target.From(origin),21,Needle,3,size:2,target:target.Id);
-                    }
                 break;
             case Figure.Phoenix:
                 if(t%15==0)
@@ -278,46 +176,6 @@ internal sealed partial class PlayField
                     }
                 }
                 break;
-            case Figure.Leaves:
-                if(t%3==0)
-                    for(int i=0;i<28;i++)
-                    {
-                        float wind=(i%2==0?1:-1)*(.38f+.2f*Sin(a*.45f));
-                        Fire(At((i+.5f)/28,.08f),Down+wind,15+i%3,Petal,i%3,i%2==0?.005f:-.005f);
-                    }
-                break;
-            case Figure.Sea:
-                // Fixed water curtains and vertical rain stay single, even at a banquet.
-                for(int j=-1;j<=1;j+=2)
-                {
-                    float opening=.12f+.17f*(1-Cos(t*.12f))*.5f;
-                    for(int i=0;i<5;i++)
-                        Fire(At(.5f+j*(opening+.045f*i),.08f),Down+j*.07f,12+i%2,
-                            i==0?Crystal:Rice,i%3,j*.006f);
-                }
-                if(t%8==0) Fan(c,5,Down,.22f,17,Medium,3);
-                if(t%14<3+t/29) Snipe(c,t/14,1,0,18,Small,1);
-                break;
-            case Figure.Virtue:
-                if(t%3==0)
-                    for(int j=-1;j<=1;j+=2)
-                    {
-                        int ink=j<0?t/16%2:2+t/16%2;
-                        for(int i=0;i<14;i++)
-                            Fire(At(.5f+j*(.09f+i*.024f),.13f),Down+j*(.38f+.23f*Sin(a)),12+t*.068f,Talisman,ink);
-                    }
-                break;
-            case Figure.Hoop:
-                if(t%22==0)
-                    foreach(var target in LockOn(t/22))
-                    for(int i=0;i<24;i++)
-                    for(int r=0;r<3;r++)
-                    {
-                        float theta=Tau*i/24;
-                        var v=Polar(target.From(c),13)+Polar(theta,2+r*.88f);
-                        Fire(c+Polar(theta,12+r*5),Atan2(v.Y,v.X),v.Length(),Small,r,reflect:2-r,target:target.Id);
-                    }
-                break;
             case Figure.Steps:
                 if(t%34 is 0 or 8 or 16)
                 {
@@ -328,48 +186,8 @@ internal sealed partial class PlayField
                     else Ring(c,even?27:42,a,18,even?Large:Medium,2);
                 }
                 break;
-            case Figure.Sun:
-                if(t%3==0)
-                    for(int i=0;i<20;i++)
-                    {
-                        float b=Tau*i/20+a*.17f;
-                        float distance=Min((width*.5f-8)/Max(.001f,Abs(Cos(b))),(height*.45f)/Max(.001f,Abs(Sin(b))));
-                        Fire(c+Polar(b,distance),b+PI,10+t*.026f,Small,1);
-                    }
-                if(t>=20)
-                    for(int j=0;j<2;j++)
-                    {
-                        float aim=j*PI+phase+.068f*t+.00049f*t*t;
-                        Fire(c,aim,16,Pellet,2);
-                        Fire(c,aim+.035f,12,Pellet,3);
-                    }
-                break;
-            case Figure.Id:
-                for(int i=0;i<6;i++)
-                for(int j=-1;j<=1;j+=2)
-                    Fire(c,i*Tau/6+t*.016f+j*.52f*Sin(t*.11f),11,Heart,j<0?1:0,j*.017f);
-                break;
-            case Figure.Umbrella:
-                if(t%4==0)
-                    for(int i=0;i<13;i++)
-                    {
-                        float x=(i+.5f+.42f*Sin(phase+i*13+t))/13;
-                        Fire(At(x,.065f),Down-.24f*drift,9+i%5,Rice,i,gravity:.18f,size:i%3==0?3:0);
-                    }
-                if(t%8==0)
-                    for(int j=-4;j<=4;j++)
-                        Fire(c,Down-.5f*drift+j*.168f,13,Rice,1,gravity:.19f,size:3);
-                break;
             case Figure.Recitation:
-                if(t%12==0)
-                {
-                    Snipe(c,t/12,3,.25f,13,Large,1);
-                    Snipe(c,t/12,5,.32f,11,Medium,0);
-                    Snipe(c,t/12,1,0,19,Medium,2);
-                    if(t>=72) Ring(c,18,a,14,Medium,1);
-                }
-                for(int i=-2;i<=2;i++)
-                    Fire(c,Down+.95f*Sin(a*.54f)+i*.05f,17,Needle,i==0?3:2);
+                TunedRecitation(t);
                 break;
             case Figure.Constitution:
                 int rays=t%45;
@@ -382,47 +200,30 @@ internal sealed partial class PlayField
                             Fire(c,heading,13,Talisman,2,waitAt:8,then:Polar(heading+.84f,12));
                     }
                 break;
-            case Figure.Needle:
-                if(t%5==0)
-                {
-                    float turn=phase-t*.044f;
-                    for(int i=0;i<34;i++)
-                    {
-                        float b=i*Tau/34;
-                        var blade=new Vector2(17*Cos(b),9*Sin(b));
-                        Fire(c,turn+Atan2(blade.Y,blade.X),blade.Length(),Knife,i%2);
-                    }
-                    Snipe(c,t/5,3,.095f,22,Knife,2,size:3);
-                }
+            case Figure.ScarletGensokyo or Figure.FragileWing or Figure.BarrageHeart or Figure.TableTurning or
+                 Figure.GuardianDance or Figure.WhiteDolls or Figure.Stygian or Figure.KarmicSlash or
+                 Figure.LifeAndDeath or Figure.DanmakuBarrier or Figure.FireflyNight or Figure.OwlCry or
+                 Figure.GensokyoLegend or Figure.DragonSeal or Figure.DoubleSpark or Figure.RisingGame or
+                 Figure.BuddhistDiamond or Figure.RadiantWorld or Figure.ReturningBridge:
+                EarlyPattern(t);
                 break;
-            case Figure.Sorrow:
-                // A pair of open arcs, three waves per set. No guest is the
-                // centre of a safe zone or the origin of somebody else's shot.
-                if(t%38 is 0 or 10 or 20)
-                    for(int wing=-1;wing<=1;wing+=2)
-                    for(int i=-13;i<=13;i++)
-                    {
-                        float b=i*.108f;
-                        float tilt=(t%38/10-1)*.19f;
-                        var p=At(.5f+wing*(.315f-.19f*Cos(b)),.2f+.142f*Sin(b));
-                        Fire(p,Down+tilt,12,Small,wing==1?0:1,waitAt:0,hold:4);
-                        Fire(p,Down+tilt,14,Rice,2,waitAt:0,hold:6);
-                    }
+            case Figure.HarvestPromise or Figure.GreatBellFire or Figure.KappaFalls or Figure.PeerlessWind or
+                 Figure.RadiantNation or Figure.FamilySecret or Figure.YamatoTorus or Figure.ShrineRitual or
+                 Figure.RainFrog or Figure.MiasmaFever or Figure.ShiroAsh or Figure.AncientNeedles or
+                 Figure.RunawayFusion or Figure.UnconsciousGene or Figure.SubterraneanRose or Figure.GoldScanner or
+                 Figure.NightTrain or Figure.UmbrellaFlash or Figure.FlawlessVajra or Figure.Superhuman or
+                 Figure.HeianDream or Figure.Yorimasa:
+                MiddlePattern(t);
                 break;
-            case Figure.Flag:
-                for(int i=0;i<7;i++)
-                    if(i!=t/20%7 && t%20<15)
-                        Fire(At(.01f,.12f+.115f*i+.005f*(t%20)),.044f,22,Needle,i%2,size:1);
-                if(t%3==0)
-                    for(int i=0;i<13;i++)
-                        Fire(At((i+.5f+.39f*Sin(i*2.1f+phase+t)) /13,.065f),
-                            Down+.29f*Sin(a+i*4.69f+t),12+i%3,Star,2+i%2,size:1);
+            case Figure.CherrySnow or Figure.ChargedYahoo or Figure.PoisonMurder or Figure.Gagouji or
+                 Figure.Banquet or Figure.TanukiChanges or Figure.TidalScale or Figure.NinthHead or
+                 Figure.FullMoonHowl or Figure.KotoRequiem or Figure.ReverseBow or Figure.SevenIssun or
+                 Figure.SpiritDrum or Figure.Sticking or Figure.EagleShot or Figure.September or
+                 Figure.IndigoDream or Figure.Egret or Figure.GrazeInferno or Figure.KillingLily or
+                 Figure.ShiveringStar or Figure.LunarImpact:
+                LatePattern(t);
                 break;
-            case Figure.Apollo:
-                if(t%23<4)
-                    for(int i=0;i<48;i++)
-                        Fire(c,phase+i*Tau/48+t/23*.2f,18,Star,i%2,reflect:1);
-                break;
+            default: throw new InvalidOperationException($"No emitter for {Card.Figure}");
         }
     }
 
@@ -446,7 +247,6 @@ internal sealed partial class PlayField
     }
 
     Vector2 At(float x, float y) => new(width*x,height*y);
-    internal Vector2 Doll(int i) => At(i<4?.14f:.86f,.23f+.12f*(i%4));
     internal Vector2 Mirror(int i)
     {
         if(i==0) return source;
@@ -475,21 +275,6 @@ internal sealed partial class PlayField
                 // multiple bursts in a 100 ms frame stay radially separated.
                 Fire(source-Polar(b,sub*speed*scale/slices),b,speed,Rice,memory?1:0);
             }
-        }
-    }
-
-    void Ripples(int t)
-    {
-        // Uneven cadence and centres make the rings overtake each other.
-        ReadOnlySpan<int> beats=[0,20,37,52,65,77,88,98,107,115,122,129];
-        for(int i=0;i<beats.Length;i++)
-        {
-            int delay=beats[i]-t;
-            if (delay<0 || delay>6) continue;
-            float theta=phase+i*2.4f;
-            Vector2 p=At(.5f+.275f*Cos(theta),.42f+.19f*Sin(theta));
-            if(delay>0) Mark(p,delay,i);
-            else Ring(p,57,i*.15f,7.5f+i%3*1.4f,Small,i,reflect:2);
         }
     }
 }

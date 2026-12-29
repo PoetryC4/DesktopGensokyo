@@ -59,11 +59,14 @@ sealed partial class Colony
                     $"{pose} finishes before return with delay {delay}");
             }
         }
-        check(Execute("play list").Split('\n').Length==SpellBook.All.Length &&
+        check(Execute("play list").Split('\n').Length==SpellBook.All.Length+1 &&
             SpellBook.All.All(c=>c.Owner>=0 && c.Owner<Roster.Count && c.Name.Contains('「') && c.Palette.Length>=4)
-            && Roster.Ids.All(id=>SpellBook.For(id).Length<=2)
+            && Roster.Ids.All(id=>SpellBook.For(id).All(c=>c.Owner==id))
+            && Execute("play list 觉").Split('\n').Length==SpellBook.All.Length
+            && Execute("play list 觉").Contains("想起「杀意的百合」")
+            && Execute("play list 梅露兰").Contains("幽冥河畔")
             && Execute("play list 紫").Contains("波与粒的境界")
-            && Execute("play list 大妖精").Contains("暂无符卡"), "0-2 researched spells per guest, list filter");
+            && Execute("play list 大妖精").Contains("暂无符卡"), "spellbook, recall pool and shared guest list");
         var area = new Rectangle(0,0,1920,1040);
         int Edges(bool normal)
         {
@@ -209,7 +212,7 @@ sealed partial class Colony
         Run(spell.Field.Duration+560);
         check(spell==null && spellCount==1 && cardOne.Owner==21 && ReadyCasters==0 &&
             original.HasCastThisVisit && Execute("play status").Contains("尚可出招 0 人"),
-            "one spell per visitor even when two cards are available");
+            "one spell per visit even with multiple cards");
         Execute("play stop"); Execute("recall"); Group([3,21],true);
         Execute("hide"); Execute("show"); Execute("play start");
         Run(120);
@@ -252,9 +255,14 @@ sealed partial class Colony
             Enumerable.Range(245,28).Any(y=>image.GetPixel(1148,y).A is >0 and <230) &&
             image.GetPixel(50,600).A==0, "horizontal laser core, translucent edge and clear background");
         var index = new List<object>();
-        foreach (var card in SpellBook.All)
+        var variants = new List<object>();
+        if(samples) PlayArt.WriteShotAtlas();
+        foreach (var card in SpellBook.All.Concat(SpellBook.For(SpellBook.Satori))
+            .Concat(SpellBook.For(16)).Concat(SpellBook.For(17)))
         {
             int id=card.Owner;
+            bool variant = card.RecalledFrom.HasValue || id is 16 or 17;
+            string sampleId = (variant ? $"Guest{id}-" : "")+card.Figure;
             int[] cast = new[]{0,1,10,8,19,88}.Where(k=>k!=id).Take(5).ToArray();
             var round = new PlayField(image.Width, image.Height, card, cast, 104, new PointF(115,490),
                 [new(102,175),new(259,512),new(532,393),new(890,563),new(1002,207)]);
@@ -268,6 +276,12 @@ sealed partial class Colony
                 Figure.DollKnives => [19,43,51,62],
                 Figure.RoyalFlare => [19,47,92,138],
                 Figure.Selene => [19,45,82,119],
+                Figure.Recitation => [19,46,96,141],
+                Figure.Resurrection => [19,46,86,133],
+                Figure.KillingLily => [19,40,106,132],
+                Figure.TanukiChanges => [19,43,94,148],
+                Figure.LunarImpact => [19,49,89,121],
+                Figure.DoubleSpark => [19,45,68,98],
                 _ => [19,82,112,138]
             };
             while (!round.Done)
@@ -283,16 +297,60 @@ sealed partial class Colony
                     g.Clear(Color.FromArgb(40,48,71));
                     SpellStage.DrawRound(g,round,image.Size);
                     if (samples && preview)
-                        image.Save($"spell-{card.Figure}-{round.Tick}.png",ImageFormat.Png);
+                        image.Save($"spell-{sampleId}-{round.Tick}.png",ImageFormat.Png);
                 }
             }
             check(peak>0 && round.Bullets.Count==0 && round.Marks.Count==0 && round.Beams.Count==0, $"telegraph, volleys and clear {card.Name} peak={peak}");
-            if (samples) index.Add(new {
-                Id=card.Figure.ToString(), card.Name, card.Owner, card.Tier, card.Hint, Ticks=ticks,
+            if (samples) (variant ? variants : index).Add(new {
+                Id=sampleId, card.Name, card.Owner, card.Tier, card.Hint, Ticks=ticks, card.RecalledFrom,
                 Post=card.Post.ToString(), Targeting=aimed ? (shared ? "混合狙击" : "全狙击") : "无狙击"
             });
         }
-        if (samples) File.WriteAllText("spell-index.json",System.Text.Json.JsonSerializer.Serialize(index));
+        if (samples)
+        {
+            File.WriteAllText("spell-index.json",System.Text.Json.JsonSerializer.Serialize(index));
+            File.WriteAllText("spell-variants.json",System.Text.Json.JsonSerializer.Serialize(variants));
+        }
         check(PlayField.ClosestSquared(new(-40,-1),new(35,-1))<=1.01f,"swept collision between two beats");
+    }
+}
+
+internal static partial class PlayArt
+{
+    // Render the real projectile masks at double size for the offline guide.
+    internal static void WriteShotAtlas()
+    {
+        string[] names = ["小玉","中玉","大玉","米弹","鳞弹","符札","飞刀","星弹","蝶弹","冰晶","心弹","气泡","点弹","花瓣","火焰","光针",
+            "白垩人偶","六瓣花","蔷薇","核热","方框","月球","兽形","鸟形","纸人","箭矢","梦环","百合"];
+        var shapes=Enum.GetValues<Shot>();
+        if(shapes.Length!=names.Length) throw new InvalidOperationException("Missing shot label");
+        using var image=new Bitmap(1344,868);
+        using var g=Graphics.FromImage(image);
+        g.Clear(Rgb(0x121226));
+        using var art=new Painter(g);
+        using var face=new Font("Microsoft YaHei UI",18,FontStyle.Bold,GraphicsUnit.Pixel);
+        using var tiny=new Font("Consolas",15,FontStyle.Regular,GraphicsUnit.Pixel);
+        using var panel=new SolidBrush(Rgb(0x22223b));
+        using var light=new SolidBrush(Paper);
+        using var gold=new SolidBrush(Gold);
+        using var fmt=new StringFormat{Alignment=StringAlignment.Center};
+        int[] tones=[0xff5176,0x837dff,0xf64f85,0x5ddddd,0xfc81b2,0xff5365,0x72caff,
+            0xffc553,0xbb9bf2,0x61d1ff,0xff4d8d,0xf5808b,0x798dff,0xff91ba,0xff8138,0x71bede,
+            0xacace2,0xea89b6,0x5f77ff,0xff4c47,0x6d82ff,0x998eaf,0x71ffac,0xff6345,0x74c7ec,0xff524a,0x7575ff,0xfa3855];
+        for(int i=0;i<shapes.Length;i++)
+        {
+            int x=192*(i%7),y=217*(i/7);
+            g.FillRectangle(panel,x+4,y+4,184,209);
+            g.DrawString((i+1).ToString("D2"),tiny,gold,x+12,y+10);
+            var s=shapes[i];
+            var shot=new PlayBullet(new(0,0),new(1,0),s,0,ShotSizes.Radius(s),0,0,0,null,new(800,540),0,0,-1,0,-1,132);
+            var state=g.Save();
+            g.TranslateTransform(x+96,y+92);
+            g.ScaleTransform(2,2);
+            art.Bullet(shot,0,90,Rgb(tones[i]));
+            g.Restore(state);
+            g.DrawString(names[i],face,light,new PointF(x+96,y+176),fmt);
+        }
+        image.Save("ShotAtlas.png",ImageFormat.Png);
     }
 }

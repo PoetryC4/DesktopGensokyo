@@ -5,8 +5,33 @@ using static System.MathF;
 // Angles are in radians. Negative clearance means inside the luminous core.
 internal readonly record struct PlayBeam(Vector2 Origin, float Angle, float Velocity,
     float Radius, int Age, int Warmup, int Sustain, int Lane, bool Moon, int TargetId,
-    Vector2 PreviousOrigin, float PreviousAngle)
+    Vector2 PreviousOrigin, float PreviousAngle, float Length, int Ink, Vector2 Axis, Vector2 PreviousAxis)
 {
+    // Curve segments have round ends. Work in the moving segment's local
+    // frame so crossing a petal between two beats still counts. Outside
+    // the bounds, the continuation of its supporting line is harmless.
+    float SegmentGap(Vector2 from, Vector2 to, int ahead)
+    {
+        var u = ahead == 0 ? PreviousAxis : Axis;
+        var a = from - (ahead == 0 ? PreviousOrigin : Origin);
+        var b = to - Origin;
+        float ax=Vector2.Dot(a,u), bx=Vector2.Dot(b,Axis);
+        float ay=a.Y*u.X-a.X*u.Y, by=b.Y*Axis.X-b.X*Axis.Y;
+        float low=Min(ax,bx), high=Max(ax,bx);
+        if (low>=0 && high<=Length)
+            return ay*by<=0 ? 0 : Min(Abs(ay),Abs(by));
+        if (ay*by<=0 && ay!=by)
+        {
+            float crossing=ax+(bx-ax)*(ay/(ay-by));
+            if (crossing>=0 && crossing<=Length) return 0;
+        }
+        Vector2 p=new(ax,ay), q=new(bx,by), tip=new(Length,0);
+        float d=Min(PlayField.ClosestSquared(p,q),PlayField.ClosestSquared(p-tip,q-tip));
+        if(ax>=0 && ax<=Length) d=Min(d,ay*ay);
+        if(bx>=0 && bx<=Length) d=Min(d,by*by);
+        return Sqrt(d);
+    }
+
     internal float WidthAt(int ahead)
     {
         int t = Age + ahead - Warmup;
@@ -17,6 +42,7 @@ internal readonly record struct PlayBeam(Vector2 Origin, float Angle, float Velo
     {
         float width=WidthAt(ahead);
         if (width<=0) return float.PositiveInfinity;
+        if (float.IsFinite(Length)) return SegmentGap(from,to,ahead)-width;
         // Test both ends of this beat in the moving frame of the beam.
         // Opposite signs mean the centre line swept across the runner.
         float angle=Angle+Velocity*ahead;
@@ -35,19 +61,32 @@ internal readonly record struct PlayBeam(Vector2 Origin, float Angle, float Velo
 internal sealed partial class PlayField
 {
     readonly List<PlayBeam> beams=new(MaxLocks);
-    readonly ulong[] beamGrazed=new ulong[MaxLocks];
-    readonly PlayBeam[] previousRays=new PlayBeam[MaxLocks];
+    ulong[] beamGrazed=new ulong[MaxLocks];
+    PlayBeam[] previousRays=new PlayBeam[MaxLocks];
     internal IReadOnlyList<PlayBeam> Beams => beams;
     internal float PixelScale => scale;
 
     void Beam(Vector2 origin, float angle, float angularSpeed, float radius, int age,
-        int warmup, int sustain, bool moon=false, int target=-1)
+        int warmup, int sustain, bool moon=false, int target=-1,
+        float length=float.PositiveInfinity, int ink=-1)
     {
         int lane=beams.Count;
-        if (age==0) beamGrazed[lane]=0;
+        // MaxLocks bounds distinct targets, not the number of rays in a
+        // spell. One petal is drawn from multiple short connected segments.
+        if (lane==previousRays.Length)
+        {
+            Array.Resize(ref previousRays,lane*2);
+            Array.Resize(ref beamGrazed,lane*2);
+        }
         var prior=previousRays[lane];
+        bool fresh=age==0 || prior.Age+1!=age || prior.TargetId!=target
+            || float.IsFinite(prior.Length)!=float.IsFinite(length);
+        if(fresh) beamGrazed[lane]=0;
+        bool reset=fresh || age<=warmup;
+        var axis=Polar(angle,1);
         var beam=new PlayBeam(origin,angle,angularSpeed,radius,age,warmup,sustain,lane,moon,target,
-            age<=warmup ? origin : prior.Origin,age<=warmup ? angle : prior.Angle);
+            reset ? origin : prior.Origin,reset ? angle : prior.Angle,length,ink<0 ? -1 : Palette[ink%Palette.Length],
+            axis,reset ? axis : prior.Axis);
         beams.Add(beam);
         previousRays[lane]=beam;
     }

@@ -5,6 +5,8 @@ static class PlacementChecks
 {
     public static void Run()
     {
+        CheckRecall();
+        CheckSegments();
         CheckWave();
         CheckTargeting();
         CheckRecordedPatterns();
@@ -70,7 +72,7 @@ static class PlacementChecks
             }
             Console.WriteLine($"{w}x{h} ok");
         }
-        Check(seen.Count==Enum.GetValues<Shot>().Length,"shot coverage");
+        Check(seen.Count==Enum.GetValues<Shot>().Length,"missing shots: "+string.Join(", ",Enum.GetValues<Shot>().Except(seen)));
         Console.WriteLine($"dodged={touched}/{total}, roving={moved}, peak={peak}, shapes={seen.Count}");
     }
 
@@ -169,19 +171,81 @@ static class PlacementChecks
         Console.WriteLine("recorded patterns: beams, warm-up, sweep, haze, time stop OK");
     }
 
+    static void CheckRecall()
+    {
+        var all=SpellBook.All;
+        var copies=SpellBook.For(SpellBook.Satori);
+        if(all.Length!=83 || all.Length!=copies.Length || all.Any(c=>c.Owner==SpellBook.Satori)
+            || all.Select(c=>c.Figure).Distinct().Count()!=Enum.GetValues<Figure>().Length)
+            throw new InvalidOperationException("duplicate, missing or recursive template");
+        foreach(var c in all)
+        {
+            var copy=copies.Single(s=>s.Figure==c.Figure);
+            if(copy.Owner!=SpellBook.Satori || copy.RecalledFrom!=c.Owner || !copy.Name.StartsWith("想起「")
+                || copy.Post!=c.Post || copy.Palette!=c.Palette)
+                throw new InvalidOperationException("lost origin in recall: "+c.Name);
+            var f=new PlayField(1280,720,copy,[3,6,14,22],204);
+            bool fired=false;
+            while(!f.Done)
+            {
+                f.Step();
+                fired|=f.Bullets.Count>0;
+                if(f.CasterId!=SpellBook.Satori || f.Bullets.Any(b=>b.TargetId==SpellBook.Satori))
+                    throw new InvalidOperationException("incorrect caster on "+copy.Name);
+            }
+            if(!fired || !f.Scored || f.CasterResult!=RoundMood.Winded || f.Bullets.Count+f.Beams.Count!=0)
+                throw new InvalidOperationException("recall did not finish: "+copy.Name);
+        }
+        int casters=0;
+        var random=new Random(217);
+        for(int owner=0;owner<90;owner++)
+        {
+            var deck=SpellBook.For(owner);
+            if(deck.Length==0) continue;
+            casters++;
+            var seen=new HashSet<Figure>();
+            SpellCard? last=null;
+            for(int i=0;i<deck.Length*48;i++)
+            {
+                var current=SpellBook.Draw(owner,last,random);
+                if(current.Owner!=owner || (deck.Length>1 && current.Figure==last?.Figure))
+                    throw new InvalidOperationException("invalid draw for "+owner);
+                seen.Add(current.Figure);
+                last=current;
+            }
+            if(seen.Count!=deck.Length) throw new InvalidOperationException("unreachable spell for "+owner);
+        }
+        Console.WriteLine($"draws OK: {casters} casters, {copies.Length} recallable spells");
+    }
+
+    static void CheckSegments()
+    {
+        var f=new PlayField(1152,684,SpellBook.All.Single(c=>c.Figure==Figure.KillingLily),[3,6],104);
+        while (f.Tick<PlayField.Release+76) f.Step();
+        if(f.Beams.Count!=76 || f.Beams.Any(b=>!float.IsFinite(b.Length)))
+            throw new InvalidOperationException("missing lily segments");
+        var segment=f.Beams[0] with { Origin=default,PreviousOrigin=default,Axis=Vector2.UnitX,
+            PreviousAxis=Vector2.UnitX, Length=80, Radius=5 };
+        if(segment.Clearance(new(40,-10),new(40,10),0)>=0 ||
+            segment.Clearance(new(120,-10),new(120,10),0)<30 ||
+            segment.Clearance(new(83,0),new(83,0),0)>=0 ||
+            segment.Clearance(new(-10,0),new(-10,0),0)<=0)
+            throw new InvalidOperationException("lily: crossing, extension or round cap");
+    }
+
     static void CheckWave()
     {
         static void Require(bool ok,string note)
         {
             if (!ok) throw new InvalidOperationException(note);
         }
-        static PlayField Create(Figure shape,int seed) => new(1366,768,
-            SpellBook.All.Single(c=>c.Figure==shape), [3,6], seed, new PointF(60,150),
+        static PlayField Create(int owner,int seed) => new(1366,768,
+            SpellBook.For(owner).Single(c=>c.Figure==Figure.Wave), [3,6], seed, new PointF(60,150),
             [new(370,450),new(950,470)]);
-        foreach(var (shape,ways,slices) in new[]{(Figure.Wave,5,5),(Figure.Memory,7,3)})
+        foreach(var (owner,ways,slices) in new[]{(21,5,5),(SpellBook.Satori,7,3)})
         {
-            var f=Create(shape,1);
-            var replay=Create(shape,42);
+            var f=Create(owner,1);
+            var replay=Create(owner,42);
             var angles=new List<double>();
             for(int i=1;i<=PlayField.Release+85;i++)
             {

@@ -45,8 +45,14 @@ sealed partial class Colony
             int id = tokens.Length==3 ? Roster.Find(tokens[2]) : -1;
             if (tokens.Length==3 && id<0) return "没找到这位来客，请输入 cast 查看名单";
             if (id>=0 && !SpellBook.CanCast(id)) return Roster.Names[id]+" 暂无符卡，可以参与躲避";
-            return string.Join("\n", SpellBook.All.Where(card=>id<0 || id==card.Owner)
-                .Select(c=>$"{Roster.Names[c.Owner]}　{c.Name}　[{c.Tier}]　{c.Hint}"));
+            var catalog = id<0 ? SpellBook.All : SpellBook.For(id);
+            var list = string.Join("\n", catalog.Select(c =>
+            {
+                string who = c.RecalledFrom is int from ? $"古明地觉（{Roster.Names[from]}）"
+                    : id<0 && c.Figure==Figure.Stygian ? "普莉兹姆利巴三姐妹" : Roster.Names[c.Owner];
+                return $"{who}　{c.Name}　[{c.Tier}]　{c.Hint}";
+            }));
+            return id>=0 ? list : list + $"\n古明地觉　想起 · 随机再现以上 {catalog.Length} 张中的一张";
         }
         if (tokens.Length != 2) return SpellUsage;
         switch (tokens[1])
@@ -110,9 +116,7 @@ sealed partial class Colony
         var homes = group.ToDictionary(p=>p.Id,
             p=>new PointF(p.Left + p.Width/2 - area.Left, p.Top + p.Height/2 - area.Top));
         var runners = group.Where(p=>p!=caster).Select(p=>p.Id).ToArray();
-        var deck = SpellBook.For(caster.Id);
-        var card = deck.Length>1 && lastCard.TryGetValue(caster.Id, out var prev)
-            ? deck.First(c=>c!=prev) : deck[spellRandom.Next(deck.Length)];
+        var card = SpellBook.Draw(caster.Id, lastCard.GetValueOrDefault(caster.Id), spellRandom);
         var field = new PlayField(area.Width, area.Height, card, runners, spellRandom.Next(),
             homes[caster.Id], runners.Select(id=>homes[id]).ToArray());
         // Keep the scenery and other screens in place. Capture each light

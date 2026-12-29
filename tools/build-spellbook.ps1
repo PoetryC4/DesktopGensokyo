@@ -7,7 +7,10 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $roster = Get-Content -LiteralPath (Join-Path $Source 'Effects.cs') -Encoding utf8 -Raw
-$entries = Get-Content -LiteralPath (Join-Path $Samples 'spell-index.json') -Encoding utf8 -Raw | ConvertFrom-Json
+$originals = @(Get-Content -LiteralPath (Join-Path $Samples 'spell-index.json') -Encoding utf8 -Raw | ConvertFrom-Json)
+$variants = @(Get-Content -LiteralPath (Join-Path $Samples 'spell-variants.json') -Encoding utf8 -Raw | ConvertFrom-Json)
+$entries = $originals + $variants
+if (@($variants | Where-Object Owner -eq 50).Count -ne $originals.Count) { throw "Incomplete recall deck" }
 function Get-RosterValues([string]$Name) {
     $field = [regex]::Match($roster, ('(?s)string\[\]\s+' + $Name + '\s*=\s*(\[.*?\])\s*;'))
     if (!$field.Success) { throw "Roster.$Name not found" }
@@ -42,6 +45,8 @@ $cards = foreach ($entry in $entries) {
         id = $id; name = $names[$owner]; key = $keys[$owner]
         py = if ($pinyin.Count -eq $names.Count) { $pinyin[$owner] } else { '' }
         title = $entry.Name; post = $post; tier = $entry.Tier; aim = $entry.Targeting
+        variant = $id.StartsWith('Guest')
+        recalled = if ($null -ne $entry.RecalledFrom) { $names[$entry.RecalledFrom] } else { '' }
         hint = $entry.Hint; images = $frames; ticks = $ticks
     }
 }
@@ -131,6 +136,7 @@ footer{gap:5px}.controls>button{flex:1}h2{font-size:16px}#post{font-size:12px}
 <aside>
 <input id="find" type="search" aria-label="搜索人物或符卡" placeholder="姓名、拼音、英文名或符卡名" autocomplete="off">
 <select id="filter" aria-label="选择施法者"><option value="">全部施法者</option></select>
+<button id="recall" style="margin:0 12px 10px;color:var(--gold)" aria-pressed="false">切换到古明地觉的「想起」</button>
 <div class="facets"><select id="tier" aria-label="选择难度"><option value="">全部难度</option></select>
 <select id="aim" aria-label="选择狙击类型"><option value="">全部弹幕</option><option value="any">含狙击</option></select></div>
 <div class="row"><span id="count"></span><button id="reset">清空筛选</button></div>
@@ -155,17 +161,18 @@ const $ = id => document.getElementById(id);
 const cards = JSON.parse($('deck').textContent);
 $('deck').remove();
 const actors = [...new Set(cards.map(c=>c.name))];
+const originals = cards.filter(c=>!c.variant);
 const frameButtons = [...$('frames').children];
 const number = n => String(n+1).padStart(2,'0');
 const simplify = str => str.normalize('NFKC').toLowerCase().replace(/[\s·「」]/g,'');
-let selected = cards.find(c=>c.id==='RoyalFlare') || cards[0], frame = 2, visible = cards;
+let selected = cards.find(c=>c.id==='KillingLily') || cards[0], frame = 2, visible = cards;
 for(const key of ['tier','aim']) for(const text of new Set(cards.map(c=>c[key]))) $(key).add(new Option(text,text));
-$('summary').textContent = actors.length+' 位施法者　/　'+cards.length+' 张符卡';
+$('summary').textContent = actors.length+' 位施法者　/　'+originals.length+' 张符卡';
 for(const name of actors) $('filter').add(new Option(name,name));
 for(const [i,c] of cards.entries()){
     const b = c.button = document.createElement('button');
     c.text = simplify([c.name,c.title,c.key,c.py,c.hint,c.tier,c.aim].join('|'));
-    for(const [tag,text] of [['i',number(i)],['b',c.name],['small',c.title]]){
+    for(const [tag,text] of [['i',number(i<originals.length?i:i-originals.length)],['b',c.recalled?'想起 · '+c.recalled:c.name],['small',c.title]]){
         const el = document.createElement(tag); el.textContent = text; b.append(el);
     }
     b.onclick = () => selectCard(c);
@@ -188,7 +195,7 @@ function selectCard(c){
     selected = c;
     for(const item of cards) item.button.setAttribute('aria-pressed',String(item===c));
     for(const key of ['title','post']) $(key).textContent = c[key];
-    $('who').textContent=c.name; $('note').textContent=c.tier+'　·　'+c.aim+'　·　'+c.hint;
+    $('who').textContent=c.name; $('note').textContent=(c.recalled?'原使用者 '+c.recalled+'　·　':'')+c.tier+'　·　'+c.aim+'　·　'+c.hint;
     $('count').textContent='符卡 '+(visible.indexOf(c)+1)+' / '+visible.length;
     const list=$('list'), area=list.getBoundingClientRect(), rect=c.button.getBoundingClientRect();
     if(rect.top < area.top || rect.bottom > area.bottom) list.scrollTop += rect.top-area.top-(area.height-rect.height)/2;
@@ -198,9 +205,14 @@ function selectCard(c){
 function apply(){
     const term=simplify($('find').value), owner=$('filter').value;
     const tier=$('tier').value, aim=$('aim').value;
+    const recall=owner==='古明地觉';
+    $('recall').textContent=recall?'返回原符卡':'切换到古明地觉的「想起」';
+    $('recall').setAttribute('aria-pressed',String(recall));
     visible=cards.filter(c=>{
         const matchesAim=!aim || (aim==='any' ? c.aim!=='无狙击' : c.aim===aim);
-        c.button.hidden=!!((owner && c.name!==owner) || (tier && c.tier!==tier) || !matchesAim || !c.text.includes(term));
+        const text = recall ? simplify(c.recalled)+'|'+c.text : c.text;
+        const match = owner ? owner===c.name : (!c.variant || (term && simplify([c.name,c.key,c.py,'想起'].slice(0,c.recalled?4:3).join('|')).includes(term)));
+        c.button.hidden=!match || (tier && c.tier!==tier) || !matchesAim || !text.includes(term);
         return !c.button.hidden;
     });
     const none=visible.length===0;
@@ -213,6 +225,14 @@ function move(step){
     if(visible.length) selectCard(visible[(visible.indexOf(selected)+step+visible.length)%visible.length]);
 }
 $('find').oninput=$('filter').onchange=$('tier').onchange=$('aim').onchange=apply;
+$('recall').onclick=()=>{
+    const key=selected.id.replace(/^Guest\d+-/,'');
+    const recall=$('filter').value!=='古明地觉';
+    $('find').value=$('tier').value=$('aim').value='';
+    $('filter').value=recall?'古明地觉':'';
+    selected=cards.find(c=>c.id===(recall?'Guest50-':'')+key) || selected;
+    apply();
+};
 $('reset').onclick=()=>{ $('find').value=$('filter').value=$('tier').value=$('aim').value=''; apply() };
 frameButtons.forEach((b,i)=>b.onclick=()=>showFrame(i));
 $('prev').onclick=()=>move(-1); $('next').onclick=()=>move(1);
@@ -241,4 +261,4 @@ apply();
 '@
 $html = $html.Replace('__CARDS__', $json.Replace('<','\u003c'))
 [IO.File]::WriteAllText($Destination, $html, [Text.UTF8Encoding]::new($false))
-Write-Output "$Destination  $($cards.Count) cards / $(($cards.Count * $ticks.Count)) stills / $([IO.FileInfo]::new($Destination).Length) bytes"
+Write-Output "$Destination  $($originals.Count) originals + $($variants.Count) variants / $(($cards.Count * $ticks.Count)) stills / $([IO.FileInfo]::new($Destination).Length) bytes"
