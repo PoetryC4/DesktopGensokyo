@@ -24,7 +24,7 @@ sealed class PlaceWindow(Landmark place) : Glass
         if(Visible)return;
         Show();
         // This form has no owner. It must survive the departure of its host.
-        foreach(var p in pets)if(p.Visible)p.BringToFront();
+        foreach(var p in pets)if(p.Visible)p.RaiseWithoutActivation();
     }
     protected override void OnPaint(PaintEventArgs e)
     {

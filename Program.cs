@@ -52,7 +52,32 @@ static class Program
     }
 }
 
-class Glass : Form
+// A WinForms TopMost form explicitly focuses itself when shown, even with
+// ShowWithoutActivation. Keep these layers topmost via their native style
+// so a new visitor, its owned effects or a spell can never interrupt typing.
+abstract class PassiveWindow : Form
+{
+    protected PassiveWindow()
+    {
+        AutoScaleMode = AutoScaleMode.None;
+        FormBorderStyle = FormBorderStyle.None;
+        ShowInTaskbar = false;
+        StartPosition = FormStartPosition.Manual;
+    }
+    protected override bool ShowWithoutActivation => true;
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            const int WS_EX_TOPMOST = 0x8, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
+            var p = base.CreateParams;
+            p.ExStyle |= WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+            return p;
+        }
+    }
+}
+
+class Glass : PassiveWindow
 {
     // A PNG exported at 150% desktop scaling can carry 144 DPI. Explicit pixel
     // rectangles keep both layers on the same grid on any monitor.
@@ -77,17 +102,8 @@ class Glass : Form
     }
     public Glass()
     {
-        AutoScaleMode = AutoScaleMode.None;
-        FormBorderStyle = FormBorderStyle.None;
-        ShowInTaskbar = false;
-        StartPosition = FormStartPosition.Manual;
-        TopMost = DoubleBuffered = true;
+        DoubleBuffered = true;
         BackColor = TransparencyKey = Color.Fuchsia;
-    }
-    protected override bool ShowWithoutActivation => true;
-    protected override CreateParams CreateParams
-    {
-        get { var p = base.CreateParams; p.ExStyle |= 0x08000080; return p; }
     }
 }
 

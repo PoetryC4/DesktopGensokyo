@@ -147,8 +147,8 @@ sealed partial class Colony
             // Present a matching frame before withdrawing the small windows.
             spell.Show();
             foreach (var f in pausedWindows) f.Hide();
-            if (visitorPanel is {Visible:true}) visitorPanel.BringToFront();
-            if (console.Visible) console.BringToFront();
+            if (visitorPanel is {Visible:true}) visitorPanel.RaiseWithoutActivation();
+            if (console.Visible) console.RaiseWithoutActivation();
             beatRemainder = 0;
             spellLast = last = watch.Elapsed.TotalSeconds;
         }
@@ -213,7 +213,7 @@ sealed partial class Colony
 
 // One non-activating, click-through canvas for the whole round. Neither the
 // daily state machines nor the users' windows move to the play positions.
-internal sealed class SpellStage : Form
+internal sealed class SpellStage : PassiveWindow
 {
     internal bool Trial { get; }
     internal PlayField Field { get; }
@@ -226,21 +226,15 @@ internal sealed class SpellStage : Form
 
     internal SpellStage(Rectangle area, PlayField field, IReadOnlyDictionary<int, PointF> homes, bool trial, Glass[] daily)
     {
-        AutoScaleMode=AutoScaleMode.None;
-        FormBorderStyle=FormBorderStyle.None;
-        ShowInTaskbar=false;
-        StartPosition=FormStartPosition.Manual;
-        TopMost=true;
         Area = Bounds = area;
         Field = field;
         Trial = trial;
         this.homes = homes;
         this.daily = daily;
     }
-    protected override bool ShowWithoutActivation => true;
     protected override CreateParams CreateParams
     {
-        get { var p = base.CreateParams; p.ExStyle |= 0x080800A0; return p; } // layered, no activation, tool, pass through
+        get { var p = base.CreateParams; p.ExStyle |= 0x00080020; return p; } // layered, pass through
     }
     protected override void OnVisibleChanged(EventArgs e)
     {

@@ -79,7 +79,7 @@ sealed class TaleWindow : Glass
         if(!Visible)
         {
             Show();
-            if(above is {Visible:true})above.BringToFront();
+            if(above is {Visible:true})above.RaiseWithoutActivation();
         }
     }
     protected override void OnPaint(PaintEventArgs e)

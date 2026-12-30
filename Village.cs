@@ -69,7 +69,7 @@ sealed partial class Colony
         {
             bool lift=!field.Visible;
             field.Present(page,frame,center,pin);
-            if(lift)foreach(var p in cast)if(p.Visible)p.BringToFront();
+            if(lift)foreach(var p in cast)if(p.Visible)p.RaiseWithoutActivation();
         }
         public void Hide(){field.Hide();foreach(var w in layers)w.Hide();}
         public void Dispose()

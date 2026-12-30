@@ -10,6 +10,16 @@ record struct Edge(nint Id, int Left, int Right, int Y, bool Floor = false)
 
 static class Desktop
 {
+    [DllImport("user32")] static extern bool SetWindowPos(nint hwnd, nint after, int x, int y, int cx, int cy, uint flags);
+    // BringToFront can activate a top-level window. Reorder only, even if
+    // the user has switched from a visible panel to another application.
+    internal static void RaiseWithoutActivation(this Form window)
+    {
+        const uint SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOACTIVATE = 0x10;
+        if (window.Visible && window.IsHandleCreated)
+            SetWindowPos(window.Handle, 0, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+    }
+
     delegate bool Visitor(nint h, nint arg);
     [DllImport("user32")] static extern bool EnumWindows(Visitor visitor, nint arg);
     [DllImport("user32")] static extern bool IsWindowVisible(nint h);

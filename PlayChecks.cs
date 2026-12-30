@@ -31,6 +31,63 @@ sealed partial class Colony
         }
     }
 
+    [DllImport("user32", EntryPoint="SendMessageW")]
+    static extern nint SendChar(nint window, uint message, nint character, nint data);
+
+    void CheckConsoleFocus(Action<bool,string> check)
+    {
+        ToggleConsole();
+        var input=Contents(console).OfType<TextBox>().Single();
+        int losses=0;
+        void Lost(object? sender,EventArgs e) => losses++;
+        input.LostFocus+=Lost;
+        try
+        {
+            input.Text="play cast 狐";
+            input.Select(input.TextLength-1,0);
+            bool Typing() => losses==0 && input.Focused;
+            check(Typing(),"console shortcut focuses the command line");
+            using(var p=new Pet(1))
+            {
+                var area=Screen.PrimaryScreen!.WorkingArea;
+                p.Spawn([],new(area.Left+area.Width/2,area.Top+area.Height/2));
+                p.Show();
+                p.RaiseWithoutActivation();
+                check(p.Light is {Visible:true} && Typing() && input.SelectionStart==10,
+                    "arrival, owned light and scenery reorder preserve the insertion point");
+                // WM_CHAR to this test's focused edit only. No system-wide keystrokes.
+                SendChar(input.Handle,0x102,'纯',1);
+                check(input.Text=="play cast 纯狐","continue typing mid-command after arrival");
+                for(int i=0;i<14;i++) p.UpdatePet([],i*.1,.1,false,true,null);
+                input.Select(10,2);
+                p.F.Depart();
+                for(int i=0;i<3;i++) p.UpdatePet([],i*.1,.1,false,true,null);
+                check(p.Light is {Visible:true} && Typing(),"departure light does not interrupt typing");
+            }
+            check(Typing() && input.SelectedText=="纯狐","disposing a departing guest preserves the selection");
+            Execute("play cast 芙兰 495");
+            check(spell is {Visible:true} && Typing(),"opening a spell stage never blurs the edit");
+            Execute("play cancel");
+            check(spell==null && Typing() && input.SelectedText=="纯狐","restoring desktop windows keeps focus");
+            // A visible console may be in the background by the user's choice.
+            using var other=new Form { ShowInTaskbar=false, Size=new(96,64) };
+            var editor=new TextBox();
+            other.Controls.Add(editor);
+            other.Show();
+            editor.Focus();
+            Execute("play cast 芙兰 495");
+            check(spell is {Visible:true} && editor.Focused,"raising a visible console does not take focus back");
+            Execute("play cancel");
+            check(editor.Focused,"guest restoration respects another editor");
+        }
+        finally
+        {
+            input.LostFocus-=Lost;
+            input.Clear();
+            console.Hide();
+        }
+    }
+
     // The desk is fixed to one guest. Trial-only performers must never
     // take a slot or consume that guest's next spontaneous cast.
     void CheckCastCommand(Action<bool,string> check)
@@ -205,6 +262,7 @@ sealed partial class Colony
             "solo waits, no temporary guests");
         ToggleSpells();
         check(!playEnabled && limit==1, "shortcut also disables during quiet intervals");
+        CheckConsoleFocus(check);
         CheckCastCommand(check);
 
         Execute("limit 6");

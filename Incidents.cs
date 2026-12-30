@@ -322,7 +322,7 @@ sealed partial class Colony
         bool newlyVisible=!d.Scenery.Visible;
         var page=d.Picture();
         d.Scenery.Present(TaleCels.Field(d.Story.Key,page.Phase),page.Frame,center,new(144,84));
-        if(newlyVisible)foreach(var p in pets)if(p.Visible && !p.Leaving)p.BringToFront();
+        if(newlyVisible)foreach(var p in pets)if(p.Visible && !p.Leaving)p.RaiseWithoutActivation();
         d.Scene?.Present();
     }
 }
