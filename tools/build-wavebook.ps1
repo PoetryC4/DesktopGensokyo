@@ -13,7 +13,7 @@ if ([IO.Path]::GetExtension($Destination) -ne '.html') { throw 'Choose an .html 
 # Same order as WaveRoute.Stages. A wave can also be previewed by itself.
 $stages = @(
     @{ name='红魔馆'; place='红魔馆大图书馆'; from='红魔乡 · 四面'; boss='帕秋莉'; card='日符「皇家烈焰」'; keys=@('Fur','Books','Lasers') }
-    @{ name='地狱的月面'; place='地狱的月面'; from='绀珠传 · 五面'; boss='克劳恩皮丝'; card='狱炎「擦弹的狱意」'; keys=@('Sunflowers','Crossfire','StarChains','Ota') }
+    @{ name='地狱的月面'; place='地狱的月面'; from='绀珠传 · 五面'; boss='克劳恩皮丝'; card='狱炎「擦弹的狱意」'; keys=@('Sunflowers','Crossfire','Ota','StarRings') }
     @{ name='静谧之海'; place='静谧之海'; from='绀珠传 · 六面'; boss='纯狐'; card='纯符「纯粹的弹幕地狱」'; keys=@('Revenge','Crossing','Meteor') }
 )
 $notes = @{
@@ -22,8 +22,8 @@ $notes = @{
     Lasers='先找两侧的同心圆，再看针弹的旋心。中心下方先出现细线，随后亮成光柱。外侧两束先亮，中间两束依次跟上。'
     Sunflowers='观察妖精放出的成对光玉。它们飞到外围停住，再向外发射激光。即便妖精已经被击破，离手的光玉仍会开火。'
     Crossfire='短激光先以米弹的形状飞出，两端都在移动。黄色一轮过去后，绿色一轮的扇面更密。看准光尾，就能从后面穿过。'
-    StarChains='看一颗星如何离队。蓝星沿妖精转弯的方向拖出连续曲线，红星先共用一小段尾迹，再向四周散开。两种星链都按固定方向发射。'
-    Ota='两列小妖精从中央分开又交错。飞到发射点的妖精会放出两圈错开的十一向星弹。提前击破它，反而会引来一串瞄准来客的大星。'
+    Ota='蓝星先连成长弧，红星随后分节展开。盯住相邻两截星链的端点，缺口会边下沉边横移。这一段所有人都得自己钻缝。'
+    StarRings='两列小妖精从中央分开又交错。飞到发射点的妖精会放出两圈错开的十一向星弹。提前击破它，反而会引来一串瞄准来客的大星。'
     Revenge='前几批怨灵受到迎击才会还手，自行飘走时不会反击。后段两队沿弧线交错，仍在场的怨灵会在拐弯处打出粉色中玉。'
     Crossing='每批先头怨灵入场时记住目标位置。随后整队朝当时的位置加速冲锋，夹在队列之间的蓝色鳞弹向下散开。'
     Meteor='雨柱由一串独立的蓝色米弹组成。起初只需找雨隙，随后加入的红星会瞄准来客。这里没有可以击破的敌人，全员专心躲避。'
@@ -297,7 +297,7 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();
 });
 const [key,tick]=location.hash.slice(1).split('/');
-const initial=deck.find(item=>item.id===key) || deck.find(item=>item.id==='Ota') || deck[0];
+const initial=deck.find(item=>item.id===(key==='StarChains'?'Ota':key)) || deck.find(item=>item.id==='Ota') || deck[0];
 const at=initial.frames.indexOf(Number(tick));
 selectWave(initial,at>=0?at:3);
 </script>

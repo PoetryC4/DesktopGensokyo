@@ -68,7 +68,7 @@ internal static partial class WaveArt
             }
             else if(actors.TryGetValue(6,out var librarian))Actor(6,Pose.Special,librarian);
         }
-        else if(f.CurrentWave.Kind==WaveKind.Ota && actors.TryGetValue(4,out var ice))
+        else if(f.CurrentWave.Kind==WaveKind.StarRings && actors.TryGetValue(4,out var ice))
         {
             var pos=Keep(ice);
             Actor(4,t<12?Pose.Wave:t<18?Pose.Shock:Pose.Shiver,pos);

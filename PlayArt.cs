@@ -769,7 +769,8 @@ internal static partial class PlayArt
             int split = w / 4;
             Text($"擦弹 {grazes}", small, Mint, x, 33, split, 21);
             Text($"中弹 {hits}", small, Gold, x + split, 33, split, 21);
-            Text(result ? $"无伤过关  {clean} / {field.Runners.Count} 人" : field.IsWave && field.CurrentWave.Kind!=WaveKind.Meteor ? $"击破 {field.Defeated}　·　Ctrl Alt P 收场" : "Ctrl + Alt + P  关闭玩闹",
+            Text(result ? $"无伤过关  {clean} / {field.Runners.Count} 人" : field.IsWave && field.CurrentWave.Kind==WaveKind.Ota ? "钻过星链　·　Ctrl Alt P 收场" :
+                field.IsWave && field.CurrentWave.Kind!=WaveKind.Meteor ? $"击破 {field.Defeated}　·　Ctrl Alt P 收场" : "Ctrl + Alt + P  关闭玩闹",
                 small, Paper, x + split * 2, 33, w - split * 2, 21);
             int remaining = (w - 12) * left / Math.Max(1, field.Duration);
             if (remaining > 0) Box(x + 6, 55, remaining, 2, result ? Mint : tone);

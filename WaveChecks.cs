@@ -21,6 +21,12 @@ sealed partial class Colony
             CommandHints.Find("play wave ",10).Items.Length==WaveRoute.Waves.Length+1 &&
             CommandHints.Find("玩闹 连战 ",6).Items.Length==WaveRoute.Stages.Length+1,
             "wave and chapter completions share the live catalogue");
+        check(new[]{"红蓝星链","太田飞行阵","太行飞行阵","ota","chains"}.All(alias=>
+            WaveRoute.Find(false,alias)?.Parts[0].Kind==WaveKind.Ota) &&
+            WaveRoute.Find(false,"妖精星环阵")?.Parts[0].Kind==WaveKind.StarRings &&
+            WaveRoute.Find(true,"绀五")!.Parts.Select(p=>p.Kind).SequenceEqual(
+                new[]{WaveKind.Sunflowers,WaveKind.Crossfire,WaveKind.Ota,WaveKind.StarRings}),
+            "Ota chains precede the counterfire fairies in stage five");
         Execute("play wave 太行飞行阵");
         var prior=spell;
         Execute("play wave 未知");
@@ -100,7 +106,7 @@ sealed partial class Colony
             int[] cast=route.Parts[0].Kind switch
             {
                 WaveKind.Books or WaveKind.Lasers=>[0,1,6,7,18],
-                WaveKind.Ota=>[0,4,7,8,18],
+                WaveKind.StarRings=>[0,4,7,8,18],
                 WaveKind.Meteor=>[0,1,7,8,88],
                 WaveKind.Crossing=>[0,1,7,8,21],
                 _=>[0,1,7,8,18]
@@ -113,8 +119,8 @@ sealed partial class Colony
                 WaveKind.Lasers=>[12,36,52,71,107,143],
                 WaveKind.Sunflowers=>[17,43,85,102,147,179],
                 WaveKind.Crossfire=>[13,41,74,112,145,178],
-                WaveKind.StarChains=>[15,32,57,93,127,161],
-                WaveKind.Ota=>[22,49,90,119,166,212],
+                WaveKind.Ota=>[29,34,99,103,127,153],
+                WaveKind.StarRings=>[22,49,90,119,166,212],
                 WaveKind.Revenge=>[18,65,119,194,215,230],
                 WaveKind.Crossing=>[19,38,65,107,154,172],
                 _=>[36,82,116,165,223,279]

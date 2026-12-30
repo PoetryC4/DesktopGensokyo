@@ -26,9 +26,9 @@ internal sealed partial class PlayField
     static bool HasCoda(WaveKind kind,int[] ids)=>kind switch
     {
         WaveKind.Books or WaveKind.Lasers=>ids.Any(i=>i is 1 or 6 or 7),
-        WaveKind.Ota when ids.Contains(4)=>true,
+        WaveKind.StarRings when ids.Contains(4)=>true,
         WaveKind.Meteor when ids.Contains(88)=>true,
-        _=>ids.Contains(21) || (kind is WaveKind.Revenge or WaveKind.Ota && ids.Contains(0) && ids.Contains(1))
+        _=>ids.Contains(21) || (kind is WaveKind.Revenge or WaveKind.StarRings && ids.Contains(0) && ids.Contains(1))
     };
     void AttributeReturn(int key,int first)
     {
@@ -67,7 +67,7 @@ internal sealed partial class PlayField
     {
         var e=encounter!;
         e.Squad.Clear();
-        if(CurrentWave.Kind==WaveKind.Meteor || runners.Length==0) return;
+        if(CurrentWave.Kind is WaveKind.Ota or WaveKind.Meteor || runners.Length==0) return;
         var random=new Random(unchecked(Seed+Section*1999));
         int first=random.Next(runners.Length);
         e.Squad.Add(runners[first].Id);
@@ -107,7 +107,7 @@ internal sealed partial class PlayField
             switch(kind)
             {
                 case WaveKind.Fur: case WaveKind.Books: case WaveKind.Lasers: LibraryWave(kind,t);break;
-                case WaveKind.Sunflowers: case WaveKind.Crossfire: case WaveKind.StarChains: case WaveKind.Ota: WaveFive(kind,t);break;
+                case WaveKind.Sunflowers: case WaveKind.Crossfire: case WaveKind.Ota: case WaveKind.StarRings: WaveFive(kind,t);break;
                 default: WaveSix(kind,t);break;
             }
         }

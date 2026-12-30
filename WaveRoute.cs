@@ -1,14 +1,14 @@
 using System.Numerics;
 
 // Encounters use the spell surface and dodging clock but have no owner or deck.
-internal enum WaveKind { Fur, Books, Lasers, Sunflowers, Crossfire, StarChains, Ota, Revenge, Crossing, Meteor }
+internal enum WaveKind { Fur, Books, Lasers, Sunflowers, Crossfire, Ota, StarRings, Revenge, Crossing, Meteor }
 internal enum MobKind { Fur, GreenBook, RedBook, Sunflower, BlueFairy, RedFairy, Fairy, Spirit }
 internal sealed record WaveSpec(WaveKind Kind,string Name,string Place,string Hint,params string[] Aliases)
 {
     public int Beats => Kind switch
     {
         WaveKind.Fur=>100, WaveKind.Books=>114, WaveKind.Lasers=>205,
-        WaveKind.Sunflowers or WaveKind.Crossfire or WaveKind.StarChains or WaveKind.Ota=>PlayField.FiveTicks(Kind),
+        WaveKind.Sunflowers or WaveKind.Crossfire or WaveKind.Ota or WaveKind.StarRings=>PlayField.FiveTicks(Kind),
         _=>PlayField.SixTicks(Kind)
     };
 }
@@ -27,8 +27,8 @@ internal sealed record WaveRoute(string Name,WaveSpec[] Parts,Figure? Finale,par
         new(WaveKind.Lasers,"魔法书激光阵","红魔馆大图书馆","双书弹环，随后四束纵向魔炮交错","红书","激光书","lasers"),
         new(WaveKind.Sunflowers,"向日葵激光阵","地狱的月面","右、左、中三轮放出环形激光阵","向日葵","向日葵妖精激光阵","三向日葵","sunflowers"),
         new(WaveKind.Crossfire,"交叉激光阵","地狱的月面","黄绿短激光从两翼交叉扫过","交叉激光","crossfire"),
-        new(WaveKind.StarChains,"红蓝星链","地狱的月面","先蓝后红，固定方向的高速弯曲星链","星链","蓝红星链","chains"),
-        new(WaveKind.Ota,"太田飞行阵","地狱的月面","妖精群穿过月面，星环与击破狙交错","太行飞行阵","太田","飞行阵","ota"),
+        new(WaveKind.Ota,"太田飞行阵","地狱的月面","红蓝星链弯成弧，钻过移动的缺口","太行飞行阵","太田","飞行阵","红蓝星链","星链","蓝红星链","chains","ota"),
+        new(WaveKind.StarRings,"妖精星环阵","地狱的月面","妖精群穿过月面，黄绿星环与击破狙交错","黄绿星环","星环击返","星环","rings"),
         new(WaveKind.Revenge,"怨灵击返","静谧之海","怨灵聚散，随后左右两列沿弧线发射中玉","怨灵","revenge"),
         new(WaveKind.Crossing,"过马路","静谧之海","四批怨灵倾泻蓝鳞，向先头入场时的位置冲锋","过街","crossing"),
         new(WaveKind.Meteor,"流星雨","静谧之海","蓝色雨柱先行，再加入加速的红星狙","流星","meteor")

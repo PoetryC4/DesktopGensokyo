@@ -9,8 +9,8 @@ internal sealed partial class PlayField
     {
         WaveKind.Sunflowers => 211,
         WaveKind.Crossfire => 212,
-        WaveKind.StarChains => 189,
-        WaveKind.Ota => 249,
+        WaveKind.Ota => 189,
+        WaveKind.StarRings => 249,
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
@@ -20,8 +20,8 @@ internal sealed partial class PlayField
         {
             case WaveKind.Sunflowers: LunarSunflowers(t); break;
             case WaveKind.Crossfire: LunarCrossfire(t); break;
-            case WaveKind.StarChains: LunarWindings(t); break;
-            case WaveKind.Ota: LunarSquadron(t); break;
+            case WaveKind.Ota: OtaFormation(t); break;
+            case WaveKind.StarRings: LunarSquadron(t); break;
         }
     }
 
@@ -145,62 +145,157 @@ internal sealed partial class PlayField
                 path:k=>bolt.At+bolt.Delta*k);
         }
     }
-    // 02:38–02:56. The same wings dive in from alternating sides and
-    // bank across the upper third. The entry lane changes in the red part.
-    static Vector2 WinderWing(float age,float entry,bool right)
+
+    // Stage 5 LNN 02:38.54–02:57. One flight every second for blue,
+    // then every 70/60 s for red. Use the source firing clock inside
+    // each 100 ms desktop beat so the open ends of a chain stay aligned.
+    static Vector2 OtaWing(float frame,float lane,bool right)
     {
-        float u=Clamp01(age/10);
-        float v=Clamp01((age-10)/11);
-        float pivot=entry+.23f;
-        float x=entry+.23f*u*u*u+(1.057f-pivot)*v;
-        float y=.3f-.34f*Pow(1-u,1.6f)-.14f*v*v*(3-2*v);
-        return new(right?1-x:x,y);
+        // Position relative to the entry column, sampled along the bank.
+        // Finish the turn before heading off the opposite edge.
+        ReadOnlySpan<Vector2> track=[
+            new(0,-.10f), new(0,-.03f), new(0,.04f), new(.008f,.10f),
+            new(.022f,.153f), new(.051f,.212f), new(.137f,.253f),
+            new(.232f,.283f), new(.342f,.287f), new(.452f,.269f),
+            new(.587f,.22f), new(.742f,.184f), new(.932f,.141f), new(1.12f,.086f)];
+        float u=Math.Clamp(frame/12,0,track.Length-1);
+        int k=Math.Min((int)u,track.Length-2);
+        var p=Vector2.Lerp(track[k],track[k+1],u-k);
+        p.X+=lane;
+        if(right)p.X=1-p.X;
+        return p;
     }
 
-    void LunarWindings(int t)
+    // Only the gap between a real tail and the next head is a candidate.
+    // The two stars still have their ordinary hitboxes and move independently.
+    readonly record struct OtaGate(PlayBullet Tail,PlayBullet Head);
+    PlayBullet?[]? otaTails;
+    List<OtaGate>? otaGates;
+    Vector2[]? otaOptions;
+    void TrackOtaStar(int key,int arm,int frame,bool red)
     {
-        ReadOnlySpan<float> lanes=[0,0,0,0,0,0,0,.15f,.15f,.25f,.25f,.04f,.04f,.15f,.15f,.31f];
-        for(int i=0;i<lanes.Length;i++)
+        bool beforeBreak=red ? frame is 19 or 39 or 59 : frame==19;
+        bool afterBreak=red ? frame is 25 or 45 or 65 : frame==30;
+        if(!beforeBreak && !afterBreak)return;
+        otaTails??=new PlayBullet?[16*8];
+        int slot=key*8+arm;
+        if(beforeBreak)otaTails[slot]=bullets[^1];
+        else if(otaTails[slot] is {} tail)
         {
-            bool red=i>=7, right=(i&1)!=0;
-            int age=t-(red?70+(i-7)*12:i*10);
-            if(age<0 || age>21) continue;
-            float lane=lanes[i];
-            var point=WinderWing(age,lane,right);
-            bool firing=age is >=1 and <=18 && (!red || (age-1)%9<3);
-            if(!Mob(540+i,red?MobKind.RedFairy:MobKind.BlueFairy,At(point.X,point.Y),age,1,firing) || !firing) continue;
-            // Sample the flight between display beats. Each star keeps its
-            // own launch tangent. They first trail behind the fairy, then
-            // accelerate out of that cusp. Losing the topmost stars to the
-            // screen clip here would remove the leading ends of the chains.
-            const int slices=5;
-            for(int sample=0;sample<slices;sample++)
+            (otaGates??=[]).Add(new(tail,bullets[^1]));
+            otaTails[slot]=null;
+        }
+    }
+
+    static float MinGapSquared(OtaGate gate)
+    {
+        float gap=gate.Head.Radius+gate.Tail.Radius+2*HitRadius;
+        return gap*gap;
+    }
+
+    // Test the projected opening and ordinary sidesteps against the same
+    // swept hitboxes, including other chains and nearby teammates.
+    int OtaChoices(PlayRunner runner)
+    {
+        if(otaOptions==null)
+        {
+            otaOptions=new Vector2[choices.Length+32];
+            choices.CopyTo(otaOptions,0);
+            for(int i=0;i<16;i++)
+                otaOptions[choices.Length+i]=Polar(Tau*i/16,33*scale);
+        }
+        int count=choices.Length+16;
+        if(otaGates==null)return count;
+        float limit=38*scale;
+        foreach(var pair in otaGates)
+        {
+            var a=pair.Tail.Path;
+            var b=pair.Head.Path;
+            var p=(a[0]+b[0])*.5f-runner.Pos;
+            for(int j=1;j<=LookAhead;j++)
             {
-                float delay=sample/(float)slices;
-                var q=WinderWing(age+delay,lane,right);
-                var loc=At(q.X,q.Y);
-                var heading=WinderWing(age+delay+.1f,lane,right)-q;
-                float a=Atan2(heading.Y,heading.X);
-                var back=-Polar(a,1);
-                float bend=.85f-1.7f*Clamp01((age+delay-1)/5f)+.42f*Clamp01((age+delay-9)/7f);
-                int ways=red?14:3;
-                for(int ray=0;ray<ways;ray++)
+                var q=(a[j]+b[j])*.5f-runner.Pos;
+                var d=q-p;
+                float u=Math.Clamp(-Vector2.Dot(p,d)/Max(1,d.LengthSquared()),0,1);
+                float eta=j-1+u;
+                var at=p+d*u;
+                if(eta>=.5f && at.LengthSquared()<=limit*limit*eta*eta &&
+                    Vector2.DistanceSquared(a[j],b[j])>MinGapSquared(pair))
                 {
-                    float dir=red ? Tau*ray/ways+.12f*i+.15f*((age-1)/9)
-                                  : a+(right?1:-1)*bend+(ray-1)*.52f;
-                    var launch=Polar(dir,1);
-                    Vector2 Path(int n)
-                    {
-                        float seconds=(n-delay)*.1f;
-                        // Blue ribbons are continuous. Red packets separate
-                        // into a radial fan after a short, shared trail.
-                        var travel=red
-                            ? back*(.085f*Min(1,seconds*3)) + launch*(.79f*Pow(Max(0,seconds-.22f),2))
-                            : launch*(.5f*seconds*(seconds-.6f));
-                        return loc+At(travel.X,travel.Y);
-                    }
-                    Fire(loc,dir,0,Shot.Star,red?0:1,lifetime:red?17:20,path:Path,keepForPath:true);
+                    otaOptions[count++]=at/eta;
+                    if(count==otaOptions.Length)return count;
+                    break;
                 }
+                p=q;
+            }
+        }
+        return count;
+    }
+
+    void OtaFormation(int t)
+    {
+        otaGates?.RemoveAll(g=>!bullets.Contains(g.Head) || !bullets.Contains(g.Tail));
+        ReadOnlySpan<float> redLanes=[1f/6,1f/6,.25f,.25f,0,0,1f/6,1f/6,1f/3];
+        for(int i=0;i<7+redLanes.Length;i++)
+        {
+            bool red=i>=7;
+            int start=red?420+70*(i-7):60*i;
+            int clock=t*6-start;
+            if(clock+5<0)break;
+            if(clock>=156)continue;
+            bool right=red?(i-7)%2==1:i%2==1;
+            float lane=red?redLanes[i-7]:0;
+            var p=OtaWing(clock+5,lane,right);
+            if(p.X is < -.05f or > 1.05f)continue;
+
+            // A short left pass and a deep right pass, followed by shorter
+            // alternating red banks. The departure of a wing doesn't remove
+            // its stars. Preserve the key passages even with nine visitors.
+            int stop=red?80:right?116:20;
+            bool firing=false;
+            for(int j=Math.Max(0,-clock);j<6;j++)
+            {
+                int frame=clock+j;
+                if(frame>=stop)break;
+                // Red: 15 shots then a five-frame rest. Blue: one break
+                // between the leading bar and the long returning hook.
+                if(red ? frame%20<5 : frame is >=20 and <30)continue;
+                firing=true;
+                OtaVolley(i,frame,j,lane,right,red,frame+1==stop || (red?frame%20==19:frame==19));
+            }
+            Mob(540+i,red?MobKind.RedFairy:MobKind.BlueFairy,At(p.X,p.Y),Math.Max(0,clock/6),0,firing);
+        }
+    }
+
+    void OtaVolley(int key,int frame,int delay,float lane,bool right,bool red,bool end)
+    {
+        // At large resolutions insert stars only WITHIN a segment, never
+        // across a rest. All shots have the same world-space acceleration.
+        int samples=end?1:Math.Clamp((Math.Max(width,height)+1365)/1366,1,4);
+        int size=Math.Clamp((int)Round(height/96f),5,12)-7;
+        for(int k=0;k<samples;k++)
+        {
+            float sub=k/(float)samples;
+            var q=OtaWing(frame+sub,lane,right);
+            var origin=At(q.X,q.Y);
+            float offset=(delay+sub)/60f;
+            // 360/22 degrees between consecutive red packets. Each star
+            // keeps its launch bearing, so the opening itself moves.
+            float phase=(frame+sub)*Tau/440;
+            for(int arm=0;arm<(red?8:3);arm++)
+            {
+                float a=phase+arm*Tau/8;
+                if(right)a=PI-a;
+                var v=Polar(a,.252f);
+                if((q.Y<0 && v.Y<0) || (q.X<=0 && v.X<0) || (q.X>=1 && v.X>0))continue;
+                var accel=At(v.X*7/6,v.Y);
+                Vector2 Path(int n)
+                {
+                    float elapsed=n*.1f-offset;
+                    return origin+accel*(elapsed*elapsed);
+                }
+                Fire(origin,a,0,Shot.Star,red?0:1,size:size,lifetime:25,path:Path,keepForPath:q.Y<0);
+                if(k==0)TrackOtaStar(key,arm,frame,red);
             }
         }
     }

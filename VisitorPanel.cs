@@ -546,7 +546,7 @@ internal sealed class VisitorPanel : Form
         totals.TextAlign = ContentAlignment.MiddleRight;
         porch = Put(p, new Porch(), 18, 54, 644, 155);
         nowPlaying = Note(p, "", 18, 217, 644, 42, 18, Red, true);
-        Note(p, "符卡之外也有道中。小怪来袭时全员避弹，一至两人迎击。", 18, 261, 644, 30, 15);
+        Note(p, "道中全员避弹。遇到能击破的小怪，会有一两人迎击。", 18, 261, 644, 30, 15);
         Note(p, "每位来客一次出场最多出招一次。用过符卡仍能躲弹，离场再来才可出招。", 18, 292, 644, 30, 15);
         selector=Put(p,new ComboBox { DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat,
             BackColor=Card,ForeColor=Plum,AccessibleName="选择道中或连续关卡",MaxDropDownItems=8 },18,322,438,31,15);

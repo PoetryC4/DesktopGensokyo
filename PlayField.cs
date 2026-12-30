@@ -410,6 +410,7 @@ internal sealed partial class PlayField
         if (r.Invincible > PlayRunner.EscapeBeats+1) { r.Move = Vector2.Zero; return; }
         // 喘气结束的第一拍立即选路，不沿用中弹前的惯性。
         bool winter=Card.Figure==Figure.ShiveringStar;
+        bool chains=IsWave && CurrentWave.Kind==WaveKind.Ota && LocalBeat<CurrentWave.Beats;
         if (!winter && !IsWave && beams.Count==0 && r.Invincible == 0 && (Tick + r.Id) % (2 + r.Id % 2) != 0)
         {
             Vector2 keep = Bound(r.Pos + r.Move);
@@ -431,16 +432,18 @@ internal sealed partial class PlayField
         int horizon = !IsWave && beams.Count==0 && !compact && (Tick / 30 + r.Id + Seed % 3) % 3 == 0 ? 2 : LookAhead;
         Vector2 weave=default;
         bool sidestep=winter && ColdStepFor(r,out weave,out horizon);
-        float range = (32 + 18) * scale * horizon + 80;
+        int optionCount=chains?OtaChoices(r):choices.Length;
+        var options=chains?otaOptions!:choices;
+        float range = (32 + (chains?38:18)) * scale * horizon + 80;
         foreach (var b in bullets)
             if (Vector2.DistanceSquared(b.Pos, r.Pos) < range * range ||
                 b.PositionAt!=null && Vector2.DistanceSquared(b.Pos,b.Path[1])>32*32*scale*scale) nearby.Add(b);
 
         Vector2 best = Vector2.Zero;
         float bestCost = float.MaxValue;
-        for (int choice=sidestep ? -1 : 0; choice<choices.Length; choice++)
+        for (int choice=sidestep ? -1 : 0; choice<optionCount; choice++)
         {
-            Vector2 v=choice<0 ? weave : choices[choice];
+            Vector2 v=choice<0 ? weave : options[choice];
             Vector2 end = Bound(r.Pos + v * LookAhead);
             float cost = (Vector2.DistanceSquared(end, r.Home) * .00055f
                 + v.LengthSquared() * .026f + Vector2.DistanceSquared(v, r.Move) * .018f) / (scale * scale);
@@ -485,7 +488,7 @@ internal sealed partial class PlayField
                     if (!b.Live(t)) continue;
                     float d = ClosestSquared(old - b.Path[t - 1], next - b.Path[t]);
                     float radius = b.Radius + HitRadius;
-                    float safe = sidestep ? radius+3 : radius + 15 * Math.Clamp(scale, 1, 1.4f) + 3 * (r.Id % 3);
+                    float safe = sidestep || chains ? radius+3 : radius + 15 * Math.Clamp(scale, 1, 1.4f) + 3 * (r.Id % 3);
                     if (d >= safe * safe) continue;
                     cost += weight * ((safe * safe - d) * .015f + (d <= radius * radius && t >= r.Invincible ? 300 : 0));
                 }

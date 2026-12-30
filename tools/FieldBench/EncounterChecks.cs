@@ -78,18 +78,49 @@ static class EncounterChecks
                 Vector2.DistanceSquared(b.Origin,p.Origin+p.Axis*p.Length)<.01f)));
         }
 
-        f=Solo(StarChains);
-        Check(At(f,1).Bullets.Count==15 && f.Bullets.All(b=>b.KeepForPath && b.ColorIndex==1));
-        Check(At(f,10).Mobs.Single(m=>m.Key==540).Pos==new Vector2(.23f*W,.3f*H));
-        Check(At(f,71).Bullets.Count(b=>b.ColorIndex==0)==70);
-        Check(At(f,74).Bullets.Count(b=>b.ColorIndex==0)==210);
+        OtaPassages();
 
-        f=Solo(Ota);
+        f=Solo(StarRings);
         Check(At(f,12).Bullets.Count==0);
         Check(At(f,13).Bullets.Count(b=>b.ColorIndex==4)==11 && f.Bullets.Count(b=>b.ColorIndex==6)==11);
         Check(At(f,14).Bullets.Count==44);
-        Counter(Ota,8,7);
-        Counter(Ota,16,0);
+        Counter(StarRings,8,7);
+        Counter(StarRings,16,0);
+    }
+
+    static void OtaPassages()
+    {
+        var route=WaveRoute.Find(false,"ota")!;
+        foreach(var (w,h) in new[]{(640,420),(864,1008),(1366,768),(1920,1040),(3840,2160)})
+        {
+            var f=new PlayField(w,h,route.Card(),[],Seed);
+            var crowd=new PlayField(w,h,route.Card(),Team,Seed);
+            // Check a complete 100 ms sweep, not just the rendered endpoints.
+            // Both sides of the moving aperture must be dangerous, so an
+            // empty screen or a sparse fan cannot satisfy the test.
+            bool Blocked(float x,float y)
+            {
+                var p=new Vector2(x*w,y*h);
+                foreach(var b in f.Bullets)
+                {
+                    float radius=PlayField.HitRadius+b.Radius;
+                    if(PlayField.ClosestSquared(p-b.Path[0],p-b.Pos)<=radius*radius)return true;
+                }
+                return false;
+            }
+            At(f,29); // 02:41.5, the blue hook
+            Check(f.Bullets.All(b=>b.Style==Shot.Star && b.ColorIndex==1 && b.TargetId<0));
+            Check(Blocked(.55f,.58f) && !Blocked(.69f,.58f) && Blocked(.80f,.58f));
+            Check(At(f,69).Bullets.Any(b=>b.ColorIndex==1) && f.Bullets.All(b=>b.ColorIndex!=0));
+            Check(At(f,70).Bullets.Any(b=>b.ColorIndex==0));
+            At(f,103); // 02:48.94, red gate is travelling down and left
+            Check(Blocked(.28f,.76f) && !Blocked(.395f,.76f) && Blocked(.48f,.76f));
+            At(crowd,103);
+            Check(crowd.Fired==0 && crowd.Defeated==0 && f.Bullets.All(b=>b.TargetId<0) &&
+                f.Bullets.Select(b=>b.Pos).SequenceEqual(crowd.Bullets.Select(b=>b.Pos)));
+            At(f,104);
+            Check(!Blocked(.345f,.85f) && Blocked(.28f,.85f) && Blocked(.45f,.85f));
+        }
     }
 
     // Hold a homing defender at rest until a single point-blank volley.
@@ -109,7 +140,7 @@ static class EncounterChecks
         f.Step();
         var aimed=f.Bullets.Where(b=>b.TargetId==0).ToArray();
         Check(aimed.Length==count && aimed.All(b=>b.Path[0]==f.Bursts.Single().Pos));
-        if(kind==Ota)
+        if(kind==StarRings)
             Check(aimed.All(b=>b.Style==Shot.Star && b.ColorIndex==9) &&
                   aimed.Select(b=>b.Velocity).Distinct().Count()==count);
         else Check(aimed.All(b=>b.Style==Shot.Rice));
@@ -231,7 +262,7 @@ static class EncounterChecks
                 Check(f.Tick==tick && f.Section==section && f.LocalBeat==tick-start && f.CurrentWave==part);
                 if(tick==start)
                 {
-                    int expected=part.Kind==Meteor?0:Math.Min(team.Length,2);
+                    int expected=part.Kind is Meteor or Ota?0:Math.Min(team.Length,2);
                     Check(team.Count(f.Defender)==expected);
                     if(part.Kind==Meteor) Check(f.Volley.Count==0);
                 }
