@@ -40,6 +40,7 @@ foreach (var (w,h) in new[] { (1366,768), (1920,1040), (800,540), (3840,2112), (
             int[] ready = new int[n];
             var homes = f.Runners.Select(r => r.Pos).ToArray();
             var vx = new float[n];
+            var pinned = new (Vector2 pos,int hits,int grazes)[n];
             var left = f.Runners.Select(r => r.FaceLeft).ToArray();
             Check(f.Tick == 0 && !f.Done);
             while (!f.Done)
@@ -65,7 +66,7 @@ foreach (var (w,h) in new[] { (1366,768), (1920,1040), (800,540), (3840,2112), (
                         if (d <= MathF.Pow(PlayField.HitRadius + b.Radius,2))
                         {
                             still++;
-                            ready[i] = f.Tick + 12;
+                            ready[i] = f.Tick + PlayRunner.Protection;
                         }
                     }
                 }
@@ -74,7 +75,7 @@ foreach (var (w,h) in new[] { (1366,768), (1920,1040), (800,540), (3840,2112), (
                         if (f.Tick >= ready[i] && ray.Clearance(homes[i],homes[i],0)<=PlayField.HitRadius)
                         {
                             still++;
-                            ready[i]=f.Tick+12;
+                            ready[i]=f.Tick+PlayRunner.Protection;
                         }
                 foreach (var m in f.Marks) Check(m.Ticks >= 1 && m.Ticks <= 6);
                 for (int i = 0; i < n; i++)
@@ -89,7 +90,12 @@ foreach (var (w,h) in new[] { (1366,768), (1920,1040), (800,540), (3840,2112), (
                     left[i] = r.FaceLeft;
                     Check(r.Pos.X >= 39 && r.Pos.X <= w - 39 && r.Pos.Y >= 110 && r.Pos.Y <= h - 46);
                     Check(Vector2.DistanceSquared(r.Pos,new(f.Caster.X,f.Caster.Y)) >= 73 * 73);
-                    Check(r.Invincible is >= 0 and <= 12 && r.GrazeFlash is >= 0 and <= 5);
+                    Check(r.Invincible is >= 0 and <= PlayRunner.Protection && r.GrazeFlash is >= 0 and <= 5);
+                    if(r.Resting)
+                    {
+                        if(r.HitAge==0) pinned[i]=(r.Pos,r.Hits,r.Grazes);
+                        Check(pinned[i]==(r.Pos,r.Hits,r.Grazes) && r.Move==Vector2.Zero && r.GrazeFlash==0);
+                    }
                     if (r.Move.LengthSquared() > 0.01f) moved++;
                     if (vx[i] * r.Move.X < -1) flips++;
                     vx[i] = r.Move.X;

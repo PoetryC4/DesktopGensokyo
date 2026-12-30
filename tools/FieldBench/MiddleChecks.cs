@@ -34,14 +34,27 @@ internal static class MiddleChecks
             && At(ShiroAsh,43).Bullets.Any(b=>b.Style==Blossom && b.ColorIndex==2)
             && At(ShiroAsh,58).Bullets.Any(b=>b.Style==Small) && At(ShiroAsh,178).Bullets.Count>0,ShiroAsh);
         Require(!At(AncientNeedles,6).Bullets.Any(b=>b.Style==Needle) && At(AncientNeedles,9).Bullets.Any(b=>b.Style==Needle),AncientNeedles);
-        Require(At(RunawayFusion,5).Bullets.All(b=>b.Style==SunOrb) && At(RunawayFusion,23).Bullets.Any(b=>b.Style==Small),RunawayFusion);
+        var front=At(RunawayFusion,5).Bullets;
+        Require(front.Count==10 && front.All(b=>b.Style==SunOrb && b.Radius>=125) &&
+            At(RunawayFusion,23).Bullets.Any(b=>b.Style==Small),RunawayFusion);
         Require(At(UnconsciousGene,24).Bullets.Any(b=>b.Velocity!=System.Drawing.PointF.Empty),UnconsciousGene);
         var rose=At(SubterraneanRose,12);
-        float r=Vector2.Distance(rose.Bullets[0].Pos,new(rose.Caster.X,rose.Caster.Y));
-        Require(rose.Bullets.Any(b=>b.Style==Rosette) &&
-            rose.Bullets.All(b=>Math.Abs(r-Vector2.Distance(b.Pos,new(rose.Caster.X,rose.Caster.Y)))<.1f),SubterraneanRose);
-        Require(At(SubterraneanRose,584).Bullets.Any(b=>b.Style==Rosette && b.ColorIndex==3 &&
-            Vector2.Distance(b.Pos,new(rose.Caster.X,rose.Caster.Y))<18),SubterraneanRose);
+        var hub=new Vector2(rose.Caster.X,rose.Caster.Y);
+        float r=Vector2.Distance(rose.Bullets[0].Pos,hub);
+        Require(rose.Bullets.Count(b=>b.Style==Rosette)==7 && rose.Bullets.Count(b=>b.Style==Small)==64 &&
+            rose.Bullets.All(b=>Math.Abs(r-Vector2.Distance(b.Pos,hub))<.1f),SubterraneanRose);
+        var faster=At(SubterraneanRose,205);
+        Require(faster.Bullets.Count(b=>b.Style==Small)==48 && faster.Bullets.Count(b=>b.Style==Rosette)==5 &&
+            Vector2.Distance(faster.Bullets[0].Pos,hub)>r/13*1.45f,SubterraneanRose);
+        Require(At(SubterraneanRose,380).Bullets.Count(b=>b.Style==Rosette)==32,SubterraneanRose);
+        var rows=At(SubterraneanRose,581).Bullets.Where(b=>b.Style==Rosette).ToArray();
+        Require(rows.Length==16 && rows.Count(b=>b.ColorIndex==3)==8 &&
+            Vector2.Dot(Vector2.Normalize(rows[0].Pos-hub),Vector2.Normalize(rows[8].Pos-hub))>.9999f,SubterraneanRose);
+        var outside=At(SubterraneanRose,39);
+        var travelling=outside.Bullets.First(b=>b.Style==Rosette);
+        Require(travelling.Pos.Y<0,SubterraneanRose);
+        for(int i=0;i<9;i++) outside.Step();
+        Require(outside.Bullets.Contains(travelling) && travelling.Pos.Y>0,SubterraneanRose);
         Require(At(GoldScanner,0).Beams.Count==6 && !At(GoldScanner,2).Bullets.Any(b=>b.Style==Rice)
             && At(GoldScanner,10).Bullets.Any(b=>b.Style==Rice),GoldScanner);
         Require(At(NightTrain,3).Bullets.Where(b=>b.ColorIndex==1).All(b=>b.Pos.X<683)

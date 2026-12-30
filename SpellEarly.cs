@@ -409,19 +409,22 @@ internal sealed partial class PlayField
     {
         int age=t%50, wave=t/50;
         if(age==0) fireflyOrigin=source;
-        if(age<19)
+        if(age<17)
         {
-            for(int i=0;i<8;i++)
-            for(int j=0;j<2;j++)
+            // Five close pairs. The head travels farther than the tail,
+            // but all points approach the same pair of radii before breakup.
+            var origin=fireflyOrigin;
+            for(int i=0;i<10;i++)
+            for(int j=0;j<3;j++)
             {
-                float u=age+.5f*j;
-                float a=phase+(i/2)*Tau/4-u*.085f+wave*.41f+(i%2)*.12f;
-                float r=(31-u)*(i%2==0?14:9)*scale;
-                var origin=fireflyOrigin;
-                Fire(origin,a,0,Pellet,0,size:1,path:k=>
+                float u=age+j/3f;
+                float a=phase+(i/2)*Tau/5-u*.133f+wave*.41f+(i%2)*.16f;
+                float r=height*(i%2==0?.44f:.27f);
+                float duration=30-u;
+                Fire(origin,a,0,Pellet,0,size:2,path:k=>
                 {
-                    float f=Min(1,k/(31-u));
-                    return origin+Polar(a+(1-f)*.68f,r*f);
+                    float f=Min(1,k/duration);
+                    return origin+Polar(a+(1-f)*.83f,r*f);
                 });
             }
         }
@@ -434,7 +437,7 @@ internal sealed partial class PlayField
             var p=bullets[i].Pos;
             bullets.RemoveAt(i);
             float a=Atan2(p.Y-fireflyOrigin.Y,p.X-fireflyOrigin.X)+Sin(i*2.37f+age)*1.14f;
-            Fire(p,a,12+3*Cos(i),Rice,1+i%3,size:1);
+            Fire(p,a,12+3*Cos(i),Rice,1+i%3,size:2);
         }
     }
 
@@ -499,18 +502,22 @@ internal sealed partial class PlayField
         for(int i=0;i<8;i++)
         {
             float a=phase+i*Tau/8+.152f*t;
-            Fire(source,a,13,Talisman,0,.014f,waitAt:14,
-                then:Polar(a+Sin(t*1.9f+i)*.62f,11+i%4),releaseInk:i%2);
+            for(int j=0;j<2;j++)
+            {
+                float direction=a+.066f*j;
+                Fire(source,direction,13+j*.6f,Talisman,0,.014f,waitAt:14,
+                    then:Polar(direction+Sin(t*1.9f+i+j*.71f)*.62f,11+i%4),size:3,releaseInk:(i+j)%2);
+            }
         }
         // The first red wheel gets a head start. Closely spaced white
         // fronts run through it before separating into red/gold beads.
         if(t<40) return;
         int age=(t-40)%20;
-        if(age is 0 or 2 or 4)
-            for(int i=0;i<52;i++)
+        if(age is 0 or 1 or 2 or 3 or 4 or 5)
+            for(int i=0;i<60;i++)
             {
-                float a=phase+i*Tau/52+t*.013f;
-                Fire(source,a,22,Small,2,waitAt:12,then:Polar(a+.23f*Cos(i*3.1f),14+i%4),
+                float a=phase+i*Tau/60+t*.013f;
+                Fire(source,a,21,Small,2,waitAt:12,then:Polar(a+.23f*Cos(i*3.1f),14+i%4),size:1,
                     releaseInk:i%2);
             }
     }

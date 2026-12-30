@@ -60,6 +60,21 @@ class Glass : Form
     {
         g.DrawImage(source, new Rectangle(offset, source.Size), 0, 0, source.Width, source.Height, GraphicsUnit.Pixel);
     }
+    // Render the exact cached daily cel, including the owner's clipped FX,
+    // without advancing its clock, resampling a pose or taking a screenshot.
+    internal void PaintLayer(Graphics canvas, Rectangle area)
+    {
+        if (IsDisposed || !Bounds.IntersectsWith(area)) return;
+        var state = canvas.Save();
+        try
+        {
+            canvas.TranslateTransform(Left-area.Left, Top-area.Top);
+            canvas.SetClip(ClientRectangle);
+            using var args = new PaintEventArgs(canvas, ClientRectangle);
+            OnPaint(args);
+        }
+        finally { canvas.Restore(state); }
+    }
     public Glass()
     {
         AutoScaleMode = AutoScaleMode.None;

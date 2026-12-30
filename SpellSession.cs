@@ -1,3 +1,5 @@
+using System.Drawing.Imaging;
+
 sealed partial class Colony
 {
     // The mode persists across volleys. The stage exists only while somebody
@@ -139,11 +141,12 @@ sealed partial class Colony
         // before hiding its owner because the owner hides its light as well.
         pausedWindows = group.Cast<Glass>().Concat(group.Select(p=>p.Light).OfType<LightWindow>()
             .Where(w=>w.Visible)).ToArray();
-        spell = new SpellStage(area, field, homes, trial);
+        spell = new SpellStage(area, field, homes, trial, pausedWindows);
         try
         {
-            foreach (var f in pausedWindows) f.Hide();
+            // Present a matching frame before withdrawing the small windows.
             spell.Show();
+            foreach (var f in pausedWindows) f.Hide();
             if (visitorPanel is {Visible:true}) visitorPanel.BringToFront();
             if (console.Visible) console.BringToFront();
             beatRemainder = 0;
@@ -180,11 +183,24 @@ sealed partial class Colony
         string report = $"{Roster.Names[field.CasterId]} {field.CardName} · {(field.Scored ? "完场" : "提前收场")}\n" + Score(field);
         if (trial) trialReport = "上次试放 · " + report;
         else { lastRound = "上局 · " + report; trialReport = null; }
-        spell.Dispose();
+        // Paint restored windows synchronously while the last matching
+        // stage frame still covers them. This also handles early cancellation.
+        var old = spell;
         spell = null;
-        foreach (var f in pausedWindows)
-            if (!f.IsDisposed && !f.Visible) f.Show();
-        pausedWindows = [];
+        try
+        {
+            foreach (var f in pausedWindows)
+            {
+                if (f.IsDisposed) continue;
+                if (!f.Visible) f.Show();
+                f.Refresh();
+            }
+        }
+        finally
+        {
+            pausedWindows = [];
+            old.Dispose();
+        }
         // A natural finish ends the card, not the mode. Roll a fresh
         // interval each time and let the daily world run between casts.
         if (playEnabled && !trial) nextSpell = now + 10 + 36 * spellRandom.NextDouble();
@@ -203,9 +219,12 @@ internal sealed class SpellStage : Form
     internal PlayField Field { get; }
     internal Rectangle Area { get; }
     readonly IReadOnlyDictionary<int, PointF> homes;
+    readonly Glass[] daily;
+    const int TravelBack = 12;
+    internal bool AtHome => Field.Tick==0 || Field.Tick>=Field.ReturnTick+TravelBack;
     SpellSurface? surface;
 
-    internal SpellStage(Rectangle area, PlayField field, IReadOnlyDictionary<int, PointF> homes, bool trial)
+    internal SpellStage(Rectangle area, PlayField field, IReadOnlyDictionary<int, PointF> homes, bool trial, Glass[] daily)
     {
         AutoScaleMode=AutoScaleMode.None;
         FormBorderStyle=FormBorderStyle.None;
@@ -216,6 +235,7 @@ internal sealed class SpellStage : Form
         Field = field;
         Trial = trial;
         this.homes = homes;
+        this.daily = daily;
     }
     protected override bool ShowWithoutActivation => true;
     protected override CreateParams CreateParams
@@ -230,10 +250,22 @@ internal sealed class SpellStage : Form
     internal void Present()
     {
         if (!Visible) return;
+        if (AtHome) { PresentHomes(); return; }
         surface ??= new SpellSurface(Area.Size);
         var g=surface.Canvas;
         g.Clear(Color.Transparent);
         DrawRound(g,Field,Area.Size,homes);
+        surface.Show(Handle,Area);
+    }
+    internal void DrawHomes(Graphics g)
+    {
+        g.Clear(Color.Transparent);
+        foreach (var window in daily) window.PaintLayer(g,Area);
+    }
+    internal void PresentHomes()
+    {
+        surface ??= new SpellSurface(Area.Size);
+        DrawHomes(surface.Canvas);
         surface.Show(Handle,Area);
     }
     protected override void Dispose(bool disposing)
@@ -265,11 +297,14 @@ internal sealed class SpellStage : Form
         {
             var v = r.Velocity;
             bool moving = Math.Abs(v.X) + Math.Abs(v.Y) > .1f;
-            (Pose pose, int age) = r.Invincible >= 8 ? (Pose.Shock, 12 - r.Invincible)
-                : r.Invincible >= 4 ? (Pose.Recover, 7 - r.Invincible)
-                : moving ? (Pose.Cruise, t)
-                : (Pose.Hover, t + r.Id % 17);
-            Actor(r.Id, r.Center, pose, age, r.FaceLeft, r.Result, r.ReactionDelay);
+            if (r.Resting)
+            {
+                var (reaction,age,dim) = HitPose(r.HitAge);
+                PaintActor(g,r.Id,r.Center,reaction,age,r.FaceLeft,dim);
+                continue;
+            }
+            Actor(r.Id, r.Center, moving ? Pose.Cruise : Pose.Hover, moving ? t : t+r.Id%17,
+                r.FaceLeft, r.Result, r.ReactionDelay);
         }
         PlayArt.Announce(g, field, size.Width, size.Height);
 
@@ -292,9 +327,9 @@ internal sealed class SpellStage : Form
             {
                 var home = homes[id];
                 float dx = home.X - center.X, dy = home.Y - center.Y;
-                float fraction = t < 7 ? (7-t)/7f : Math.Min(1, after/12f);
+                float fraction = t < 7 ? (7-t)/7f : Math.Min(1, after/(float)TravelBack);
                 center = new(center.X + dx*fraction, center.Y + dy*fraction);
-                if (dx*dx + dy*dy > 12*12 && after < 12)
+                if (dx*dx + dy*dy > 12*12 && after < TravelBack)
                 {
                     pose = Pose.Cruise;
                     if (Math.Abs(dx)>2) left = t < 7 ? dx>0 : dx<0;
@@ -314,10 +349,24 @@ internal sealed class SpellStage : Form
             _ => (Pose.Hover,Math.Max(0,elapsed-6))
         };
     }
-    static void PaintActor(Graphics g, int id, PointF center, Pose pose, int age, bool left)
+    internal static (Pose pose,int age,bool dim) HitPose(int beat)
+    {
+        if (beat<PlayRunner.FlashBeats) return (Pose.Shock,beat,beat is 0 or 2);
+        // Condense the character's two breaths into nine hand-drawn holds.
+        // No round-end lift here: both the body anchor and hit point stay put.
+        ReadOnlySpan<int> breath = [2,4,8,10,14,16,18,20,22];
+        return (Pose.Winded,breath[beat-PlayRunner.FlashBeats],false);
+    }
+    internal static void PaintActor(Graphics g, int id, PointF center, Pose pose, int age, bool left, bool dim=false)
     {
         var frame = Sprites.Frame(id, pose, Animations.Frame(pose, age / 10d, id), left);
         int x = 2 * (int)Math.Round(center.X / 2), y = 2 * (int)Math.Round(center.Y / 2);
-        Glass.PaintPixels(g, frame, new(x - frame.Width/2, y - frame.Height/2));
+        Point offset = new(x-frame.Width/2,y-frame.Height/2);
+        if (!dim) { Glass.PaintPixels(g,frame,offset); return; }
+        // Change only this sprite's alpha. Shared cels and the transparent
+        // desktop, including enemies and shots behind the visitor, stay intact.
+        using var tint = new ImageAttributes();
+        tint.SetColorMatrix(new ColorMatrix { Matrix33=.36f });
+        g.DrawImage(frame,new Rectangle(offset,frame.Size),0,0,frame.Width,frame.Height,GraphicsUnit.Pixel,tint);
     }
 }

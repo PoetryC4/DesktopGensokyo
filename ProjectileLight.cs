@@ -38,7 +38,7 @@ internal static partial class PlayArt
     {
         void Print(Point p,Shot style,int radius,int turn,Color tone)
         {
-            var key=new TileKey(style,Math.Clamp(radius,2,72),turn&(Turns-1),tone);
+            var key=new TileKey(style,Math.Clamp(radius,2,style is Shot.SunOrb or Shot.Moon ? 240 : 72),turn&(Turns-1),tone);
             var tile=(tiles??=new()).Get(key);
             g.DrawImageUnscaled(tile,p.X-tile.Width/2,p.Y-tile.Height/2);
         }
@@ -99,15 +99,15 @@ internal static partial class PlayArt
         float scale=ShotSizes.Radius(shape)/(float)r;
         float c=Cos(angle)*scale, s=Sin(angle)*scale;
         Masks.TryGetValue(shape,out var mask);
-        if(!orb && shape!=Shot.Moon && mask==null) throw new InvalidOperationException("缺少弹型 "+shape);
-        int half=orb ? (int)Ceiling(1.9f*r)+1 : mask==null ? r+2 :
+        if(!orb && shape!=Shot.Moon && shape!=Shot.Rosette && mask==null) throw new InvalidOperationException("缺少弹型 "+shape);
+        int half=shape==Shot.SunOrb ? (int)Ceiling(1.4f*r) : orb ? (int)Ceiling(1.9f*r)+1 : shape==Shot.Rosette ? (int)Ceiling(r*1.13f) : mask==null ? r+2 :
             (int)Ceiling(Sqrt(mask[0].Length*mask[0].Length+mask.Length*mask.Length)*.5f/scale)+3;
         int side=2*half+1;
         int[] colors=new int[side*side];
 
         int Layer(int x,int y)
         {
-            if(mask==null) return LunarPixel(x,y,r);
+            if(mask==null) return -1;
             int u=mask[0].Length/2+(int)Round(x*c+y*s);
             int v=mask.Length/2+(int)Round(y*c-x*s);
             return (uint)v<mask.Length && (uint)u<mask[v].Length ? "#xot+*".IndexOf(mask[v][u]) : -1;
@@ -123,6 +123,8 @@ internal static partial class PlayArt
             float distance=Sqrt(x*x+y*y);
             Color pixel;
             if(orb) pixel=Pearl(shape,distance,r,tone,edge,dark);
+            else if(shape==Shot.Moon) pixel=LunarPixel(x,y,r);
+            else if(shape==Shot.Rosette) pixel=RosePixel(x,y,r,angle,tone);
             else
             {
                 int layer=Layer(x,y);

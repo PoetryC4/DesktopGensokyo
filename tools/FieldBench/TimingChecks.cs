@@ -7,6 +7,64 @@ static class TimingChecks
         if(!ok) throw new InvalidOperationException($"{c.Name}: {reason}");
     }
 
+    static void CheckCurtain(PlayField f,int age, SpellCard c)
+    {
+        var center=new System.Numerics.Vector2(f.Caster.X,f.Caster.Y);
+        if(age is 0 or 4 or 7)
+        {
+            var ring=f.Bullets.TakeLast(28).ToArray();
+            var offset=ring[0].Path[0]-center;
+            Check(ring.Length==28 && ring.All(b=>b.Path[0]==ring[0].Path[0]) &&
+                offset.Length() is >54 and <56 && (offset.X>0)==(age==4),c,"red ring source or side");
+            if(age==7) Check(f.Bullets.Count==84,c,"three red rings per second");
+        }
+        if(age is 115 or 120 or 216)
+        {
+            bool blue=age==216;
+            int count=blue ? 52 : 10;
+            var rings=f.Bullets.Where(b=>b.ColorIndex==(blue?2:1)).TakeLast(count*2).ToArray();
+            Check(rings.Length==2*count,c,"two side rings");
+            foreach(int side in new[]{-1,1})
+            {
+                var shots=rings.Skip(side<0 ? 0 : count).Take(count);
+                var origin=shots.First().Path[0];
+                Check(shots.All(b=>b.Path[0]==origin) && (origin.X-center.X)*side>(blue?300:100),
+                    c,"side ring launch drifted to the middle");
+            }
+            if(age==120)
+            {
+                var previous=f.Bullets.First(b=>b.ColorIndex==1);
+                var earlierOrigin=previous.Pos-6*new System.Numerics.Vector2(previous.Heading.X,previous.Heading.Y);
+                Check((earlierOrigin-rings[0].Path[0]).Length()>.001f,c,"purple source did not shift");
+            }
+        }
+        if(age is >=338 and <=347)
+        {
+            var rice=f.Bullets.Where(b=>b.Style==Shot.Rice && b.Path[0]==center).ToArray();
+            bool fired=age is 338 or 340 or 342 or 343 or 345 or 347;
+            Check(rice.Length==(fired ? 24 : 0),c,"six 24-way rice volleys per second");
+            foreach(var shot in rice)
+            {
+                float a=MathF.Atan2(shot.Heading.Y,shot.Heading.X);
+                Check(MathF.Abs(MathF.Cos(12*a))<.001f,c,"rice should hold fixed lanes");
+            }
+        }
+    }
+
+    static void CheckShells(PlayField f,SpellCard c)
+    {
+        var center=new System.Numerics.Vector2(f.Caster.X,f.Caster.Y);
+        for(int i=0;i<3;i++)
+        {
+            var shell=f.Bullets.Where(b=>b.ColorIndex==i).ToArray();
+            float[] radii=shell.Select(b=>(b.Pos-center).Length()/768).ToArray();
+            float edge=i switch {0=>.21f,1=>.40f,_=>.59f};
+            Check(radii.Length>150 && radii.Max()>edge && radii.Max()-radii.Min()>.14f &&
+                shell.All(b=>b.Velocity==System.Drawing.PointF.Empty &&
+                    b.Style==(i<2 ? Shot.Rice : Shot.Medium)),c,"frozen radial band "+i);
+        }
+    }
+
     public static void Run()
     {
         var lengths = new Dictionary<Figure,int>();
@@ -53,7 +111,19 @@ static class TimingChecks
                         if(f.Bullets.Any(b=>System.Numerics.Vector2.DistanceSquared(b.Pos,
                             new(f.Caster.X,f.Caster.Y))<400)) frost++;
                         break;
+                    case Figure.Steps:
+                        if(age==50) CheckShells(f,c);
+                        break;
+                    case Figure.Phoenix:
+                        if(age is 0 or 22 or 44 or 47 or 50 or 53 or 56)
+                            Check(f.Bullets.Count(b=>b.Style==Shot.Rice && b.Path[0].X==f.Caster.X &&
+                                b.Path[0].Y==f.Caster.Y)==36,c,"missing phoenix rim");
+                        break;
+                    case Figure.Copies:
+                        if(age==68) Check(f.Bullets.Count(b=>b.ColorIndex==1)==8,c,"eight golden spokes");
+                        break;
                     case Figure.Hell:
+                        CheckCurtain(f,age,c);
                         if(age==103) Check(f.Bullets.All(b=>b.ColorIndex==0),c,"red phase shortened");
                         if(age==153) Check(f.Bullets.Any(b=>b.ColorIndex==1) && f.Bullets.All(b=>b.ColorIndex<=1),c,"purple phase");
                         if(age==252) Check(f.Bullets.Any(b=>b.ColorIndex==2),c,"blue phase");

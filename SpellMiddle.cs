@@ -20,9 +20,9 @@ internal static partial class SpellBook
         new(47,Figure.MiasmaFever,"瘴气「原因不明的热病」",Post.High,"三团毒雾同时凝聚、松脱换色，中心与两翼逆向旋开",[0xff7056,0xff9ca4,0xf590ff,0xd476ed]),
         new(48,Figure.ShiroAsh,"开花爷爷「小白的灰烬」",Post.Roving,"一颗青球分出六枝，粉花沿枝开成红花再落作青珠",[0x6be054,0xffa4c5,0xff746f,0xffdfe8]),
         new(51,Figure.AncientNeedles,"赎罪「古时之针与痛楚的怨灵」",Post.High,"淡蓝怨灵旋开引路，成排赤针在灵火之间摇摆",[0xf4484c,0xffb2aa,0xc2ecff,0xa1a5ff]),
-        new(52,Figure.RunawayFusion,"核热「核反应失控」",Post.High,"白热核球先向外撑开，三股深蓝粒子流再从空心卷出",[0xfe5042,0xff9571,0x445dea,0x7898ff]),
+        new(52,Figure.RunawayFusion,"核热「核反应失控」",Post.High,"十枚白热核球重叠成光幕，三股深蓝粒子流从中心卷出",[0xfe5042,0xff9571,0x445dea,0x7898ff]),
         new(53,Figure.UnconsciousGene,"深层「无意识的基因」",Post.Roving,"青蓝双链沿回环的轨迹交叉，尾端一节节松脱",[0x51fb9e,0x4977ff,0xb9ffd5,0x9baeff]),
-        new(53,Figure.SubterraneanRose,"「地底蔷薇」",Post.High,"橙蓝蔷薇沿红蓝圆环相向滚动，花弧逐轮变长",[0x426cfb,0xff5b44,0x3063ff,0xff921d]),
+        new(53,Figure.SubterraneanRose,"「地底蔷薇」",Post.High,"钴蓝与金橘花簇逆向绕行，同色花簇排成一线，短弧提速后铺成半圈，最后换成密集短簇",[0x426cfb,0xff5b44,0x3063ff,0xff921d]),
 
         new(54,Figure.GoldScanner,"搜符「黄金探测器」",Post.Roving,"六道金线探路，探针逐根扫到屏幕边缘，触壁才撒下金屑",[0xffd24e,0xfff19b,0xffaf38,White]),
         new(55,Figure.NightTrain,"化铁「备用伞特急夜晚狂欢号」",Post.Roving,"蓝色列车沿轨道往返，两轮十六路红弹先后瞄住来客的位置",[0x5677ff,0x65d7ff,0xf83b49,0xff7381]),
@@ -72,7 +72,7 @@ internal sealed partial class PlayField
 
     void MiddleHarvest(int t)
     {
-        int age=t%30, rays=compact ? 4 : 6;
+        int age=t%30, rays=compact ? 6 : 8;
         if(age==0) harvestOrigin=source;
         for(int i=0;i<6;i++)
         {
@@ -82,9 +82,9 @@ internal sealed partial class PlayField
             for(int j=0;j<rays;j++)
             {
                 float angle=a+PI+(j-(rays-1)*.5f)*Tau/(rays*6);
-                if(age<=18) Beam(ear,angle,0,4*scale,age,8,9,ink:i&1);
-                if(age is 10 or 13 or 16 or 19)
-                    Fire(ear,angle,16+(age-10)*.48f,Rice,2+(j&1),size:1);
+                if(age<=18) Beam(ear,angle,0,6*scale,age,5,12,ink:i&1);
+                if(age is 4 or 7 or 10 or 13 or 16 or 19)
+                    Fire(ear,angle+.08f*Sin(j*4+i*2+age),16+(age-10)*.48f,Rice,2+(j&1),size:2);
             }
         }
     }
@@ -96,20 +96,30 @@ internal sealed partial class PlayField
         // The next shell starts about 7.5 s after the last one.
         int row=t%75;
         if(row>=25) return;
+        // Build the whole red wall in the opening second. The inner
+        // edge keeps orbiting after the front ranks start coming apart.
         int side=(t/75%2==0 ? 1 : -1);
-        for(int k=0;k<8;k++)
+        var root=source;
+        if(row<10)
         {
-            float a=phase+k*Tau/8+side*row*.104f;
-            float scatter=Sin(k*33.1f+row*5.53f+phase);
-            int split=32-row/2;
-            Fire(source,a,12+row*.12f,Small,(row/5)&1,side*.009f,
-                waitAt:split,then:Polar(a+scatter*.8f,10+scatter*4),size:3,releaseInk:2);
-            if(row<22 && row%2==0)
-                Fire(source,a+.058f*side,11+row*.14f,Small,1,side*.009f,
-                    waitAt:split,then:Polar(a-scatter*.66f,8+row*.17f),size:1);
-            if(row==12)
-                Fire(source,a,13,Bubble,3,waitAt:20,then:Polar(a+side*.38f,11),size:6,bloom:4);
+            for(int arm=0;arm<8;arm++)
+            for(int j=0;j<7;j++)
+            {
+                float a=phase+arm*Tau/8+side*(row*.107f+j*.089f);
+                float scatter=Sin(arm*33.1f+row*5.53f+j*19.7f+phase);
+                float radius=height*(.315f+.035f*j-.011f*row+scatter*.017f);
+                int split=19+row*2-j;
+                Vector2 Path(int k)
+                {
+                    float turn=a+side*Min(k,split)*.033f;
+                    var anchor=root+Polar(turn,radius*Min(1,k/7f));
+                    return anchor+Polar(turn+scatter*1.25f,Max(0,k-split)*(9+4*scatter)*scale);
+                }
+                Fire(root,a,0,Small,(row+j)%2,size:4,path:Path);
+            }
         }
+        if(row==12) Ring(root,8,phase,12,Bubble,3,size:10);
+        if(row>=15) Ring(root,16,phase+side*row*.22f,13+(row%4),Small,0,size:3);
     }
 
     void MiddleFalls(int t)
@@ -409,18 +419,18 @@ internal sealed partial class PlayField
     void MiddleFusion(int t)
     {
         int age=t%50;
-        // The white front clears the centre before any blue particles
+        // The ten white disks overlap into a solid front before blue particles
         // appear. Neighbouring nuclei touch at first, then open a way out.
         if(age==0)
-            Ring(source,9,phase+t*.008f,14,SunOrb,0,size:Math.Clamp((int)(64*scale),39,71)-25);
+            Ring(source,10,Down,16,SunOrb,0,size:(int)Round(Math.Clamp(138*scale,74,240))-ShotSizes.Radius(SunOrb));
         if(age<20 || age>38) return;
         int side=t/50%2==0?1:-1;
         for(int i=0;i<3;i++)
         for(int j=0;j<(compact?3:5);j++)
         {
-            float a=phase+i*Tau/3+side*(age*.231f+.049f*j);
+            float a=phase+i*Tau/3+side*(age*.1745f+.038f*j);
             float jitter=Sin(phase+i*4+age*1.29f+j*3.6f);
-            Fire(source,a+.135f*jitter,10+j*1.5f+2*jitter,Small,2+(j&1),side*.012f,size:2);
+            Fire(source,a+.095f*jitter,11+j*1.25f+1.4f*jitter,Small,2+(j&1),side*.006f,size:3);
         }
     }
 
@@ -457,30 +467,38 @@ internal sealed partial class PlayField
 
     void MiddleRose(int t)
     {
-        // Each arc rides the very same expanding circumference as its
-        // sparse ring. The two colours move in opposite angular directions.
-        // The recording changes width at ~26 and ~45 s. At ~64 s
-        // alternating rings come twice as often, with shorter flower arcs.
-        const int stageTicks=12*16;
-        int stage=t/stageTicks;
-        int gap=stage<3?16:8;
-        int age=t%stageTicks;
-        if(age%gap!=0) return;
-        int cycle=age/gap;
+        // 6.5, 27, 44.5, 62.6 seconds in EX P13. The field clears
+        // between changes. Keep the source's fractional inter-ring beats.
+        int stage=t<205 ? 0 : t<380 ? 1 : t<561 ? 2 : 3;
+        int age=t-(stage switch { 0=>0,1=>205,2=>380,_=>561 });
+        if(age==0) bullets.Clear();
+        int frames=stage switch { 1=>55,3=>40,_=>100 };
+        int cycle=(age*6+3)/frames;
+        if((cycle*frames+2)/6!=age) return;
         int ink=cycle&1;
-        float dir=ink==0?1:-1;
-        float span=stage switch { 0=>.92f, 1=>2.24f, 2=>4.13f, _=>1.30f };
-        float start=phase+dir*cycle*.59f;
+        int count=stage==1 ? 48 : 64;
+        int petals=stage switch { 0=>7,1=>5,2=>32,_=>4 };
+        float speed=stage==1 ? 16 : 10.6f;
+        float omega=PI/180*(stage==3 ? 6.84f : 18);
+        float dir=ink==0 ? 1 : -1;
+        float spacing=Tau/count;
         var centre=source;
-        int flowers=(int)(span*(compact?15:21));
-        Ring(centre,compact?44:68,start,14,Small,ink,size:1);
-        for(int j=0;j<flowers;j++)
+        Ring(centre,count,cycle*spacing*.5f,speed,Small,ink,size:compact ? 1 : 2);
+
+        // Same-colour garlands share the hand of a single clock:
+        // the leading blooms cross the same spoke at the same time,
+        // even after going above the window and returning to view.
+        float reach=Vector2.Distance(centre,new(width,height))+50;
+        int life=(int)Ceiling(reach/(speed*scale));
+        int radius=(int)Round(Math.Clamp(26*scale,18,38));
+        for(int j=0;j<petals;j++)
         {
-            float a=start+span*j/flowers;
-            Fire(centre,a,14,Rosette,2+ink,size:5,lifetime:90,
-                path:tick=>centre+Polar(a+dir*.214f*tick,14*scale*tick));
+            float a=dir*(-66*PI/180+omega*age+(j-(petals-1)*.5f)*spacing);
+            Fire(centre,a,speed,Rosette,2+ink,size:radius-ShotSizes.Radius(Rosette),lifetime:life,
+                path:tick=>centre+Polar(a+dir*omega*tick,speed*scale*tick));
         }
     }
+
 
     // TH12. A probe only scatters grains after the tip actually hits the
     // wall. The first six feelers then give way to a travelling fan.

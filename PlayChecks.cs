@@ -225,6 +225,16 @@ sealed partial class Colony
         Until(()=>spell!=null,100);
         var stage = spell!;
         var first = stage.Field;
+        byte[] HomePixels()
+        {
+            using var canvas=new Bitmap(stage.Area.Width,stage.Area.Height,PixelFormat.Format32bppPArgb);
+            using(var paint=Graphics.FromImage(canvas)) stage.DrawHomes(paint);
+            using var data=new MemoryStream();
+            canvas.Save(data,ImageFormat.Png);
+            return data.ToArray();
+        }
+        var originalCels=HomePixels();
+        check(stage.AtHome && originalCels.Length>2000,"first frame uses cached daily layers");
         var entry = pets.Select(p=>(p.Id,p.Location,p.Remaining,p.F.State)).ToArray();
         double start = now;
         var lead = pets.Single(p=>p.Id==first.CasterId);
@@ -239,7 +249,7 @@ sealed partial class Colony
         Execute("play cast 芙兰 495");
         check(spell==stage && !stage.IsDisposed && spellCount==1, "trial cannot interrupt an automatic volley");
         Run(12);
-        check(first.Caster==first.StartPost && first.Caster.Y>=158 && first.Bullets.Count==0,
+        check(!stage.AtHome && first.Caster==first.StartPost && first.Caster.Y>=158 && first.Bullets.Count==0,
             "caster reaches the spell’s first firing post before declaration");
         Run(70);
         OpenVisitors();
@@ -253,7 +263,9 @@ sealed partial class Colony
         check(first.Scored && first.CasterResult==RoundMood.Winded &&
             first.Runners.All(r=>(r.Hits==0)==(r.Result==RoundMood.Cheer)) &&
             Execute("play status").Contains("收招歇息"), "caster rests and only perfect dodges celebrate");
-        Run(first.Duration-first.Tick-1);
+        Run(first.Duration-first.Tick-3);
+        check(stage.AtHome && HomePixels().SequenceEqual(originalCels),"land directly on original cels and effects, without an interposed hover");
+        Run(2);
         check(spell==stage && first.Tick==first.Duration-1 && now==start && spellCount==1, "no second cast within a volley");
         Run(1);
         check(playEnabled && spell==null && stage.IsDisposed && pets.All(p=>p.Visible) &&
@@ -341,6 +353,32 @@ sealed partial class Colony
         Until(()=>day==null);
         check(Capacity==6 && Active.Count()==6, "banquet completes and releases extra seats");
 
+        var hitSequence=Enumerable.Range(0,PlayRunner.RestBeats).Select(SpellStage.HitPose).ToArray();
+        check(hitSequence.Take(3).Select(x=>x.dim).SequenceEqual(new[]{true,false,true}) &&
+            hitSequence.Skip(3).All(x=>!x.dim && x.pose==Pose.Winded) &&
+            hitSequence.Skip(3).Select(x=>Animations.Frame(x.pose,x.age/10d,0)).Distinct().Count()>=5,
+            "two local flashes and a planted double breath");
+        using (var strip=new Bitmap(80*hitSequence.Length,192,PixelFormat.Format32bppPArgb))
+        {
+            using var art=Graphics.FromImage(strip);
+            for(int k=0;k<hitSequence.Length;k++)
+            {
+                var (pose,age,dim)=hitSequence[k];
+                for(int id=0;id<2;id++)
+                    SpellStage.PaintActor(art,id,new(k*80+40,48+id*96),pose,age,id==1,dim);
+            }
+            art.Flush();
+            int PeakAlpha(int k)
+            {
+                int alpha=0;
+                for(int y=0;y<strip.Height;y++)
+                for(int x=k*80;x<(k+1)*80;x++) alpha=Math.Max(alpha,strip.GetPixel(x,y).A);
+                return alpha;
+            }
+            check(PeakAlpha(0) is >70 and <120 && PeakAlpha(1)==255 &&
+                PeakAlpha(2) is >70 and <120 && PeakAlpha(3)==255,"only the struck sprite dims, never fully disappears");
+            if(samples) strip.Save("recovery.png",ImageFormat.Png);
+        }
         using var image = new Bitmap(1152, 684);
         using var g = Graphics.FromImage(image);
         // An exactly horizontal lock has a zero vertical slope. The beam
@@ -398,17 +436,23 @@ sealed partial class Colony
                 Figure.Freeze => [19,55,81,102],
                 Figure.WhiteDolls => [19,41,49,91],
                 Figure.KarmicSlash => [19,69,94,104],
-                Figure.FireflyNight => [19,35,75,114],
+                Figure.FireflyNight => [19,47,62,119],
                 Figure.DoubleSpark => [19,51,104,146],
                 Figure.LifeAndDeath => [19,141,330,537],
                 Figure.DanmakuBarrier => [19,95,385,646],
                 Figure.RadiantWorld => [19,60,178,249],
                 Figure.TanukiChanges => [19,93,391,615],
-                Figure.LunarImpact => [19,74,225,375],
+                Figure.September => [19,49,72,128],
+                Figure.PoisonMurder => [19,51,76,124],
+                Figure.FullMoonHowl => [19,46,60,142],
+                Figure.HarvestPromise => [19,41,55,100],
+                Figure.GreatBellFire => [19,48,60,123],
+                Figure.RunawayFusion => [19,53,76,139],
+                Figure.LunarImpact => [19,55,225,375],
                 Figure.SevenIssun => [19,74,185,289],
                 Figure.Banquet => [19,71,142,211],
                 Figure.ChargedYahoo => [19,59,84,128],
-                Figure.SubterraneanRose => [19,107,440,670],
+                Figure.SubterraneanRose => [19,107,438,672],
                 Figure.HeianDream => [19,117,322,510],
                 Figure.Yorimasa => [19,92,288,480],
                 Figure.Fox => [19,74,112,154],

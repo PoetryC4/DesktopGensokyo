@@ -264,28 +264,6 @@ internal static partial class PlayArt
             ".....ot+t+to.....",
             "......ot.to......"
         ],
-        [Shot.Rosette] = [
-            "........ooooo........",
-            ".....ooott+ttooo.....",
-            "...oot++ttoot++too...",
-            "..ot+tooooottttotto..",
-            "..otooottttttooootx..",
-            ".ottoo+ttooooot+otoo.",
-            ".otxo+tootttttotooto.",
-            "otooo+oto++++tooottto",
-            "ottoo+ot+oooottoottoo",
-            "o+tooot+ot++oottootxo",
-            "ot+otoo+oo*toot+ootto",
-            "otto+oottooooot+oot+o",
-            ".oxotoo+ttootttoootx.",
-            ".ottootooott+ooottoo.",
-            "..oxot+tooooooottxo..",
-            "..xttoott+++tttooxx..",
-            "...xotooootttoooxx...",
-            "....xotttoootttxx....",
-            "......xxoooooxx......",
-            "........xxxxx........"
-        ],
         [Shot.WindSeal] = [
             "tooooooooooooot",
             "o+++++++++++++o",
@@ -394,21 +372,28 @@ internal static partial class PlayArt
         [(-18,-20,7),(-8,-26,3),(12,-12,10),(19,-21,4),(23,8,6),(-15,8,9),
          (-22,19,4),(5,22,8),(-3,14,3),(-26,-3,5),(0,-7,4),(30,-2,2)];
 
-    static int LunarPixel(int x,int y,int r)
+    // Quantise the light over a sphere, then inset the craters. The shadow
+    // stays attached to the moon while the target and bearing change.
+    static Color LunarPixel(int x,int y,int r)
     {
-        float d = MathF.Sqrt(x*x+y*y);
-        if (d>r) return -1;
-        if (d>r-1.8f) return 5;
-        int u0=x*38/r,v0=y*38/r;
+        float d=MathF.Sqrt(x*x+y*y);
+        if(d>r) return Color.Transparent;
+        if(d>=r-1.5f) return Rgb(0xe43b58);
+        int u=(int)MathF.Round(x*38f/r),v=(int)MathF.Round(y*38f/r);
+        float z=MathF.Sqrt(MathF.Max(0,38*38-u*u-v*v));
+        float light=(z*.65f-.54f*u-.45f*v)/38;
+        float grain=((u*317+v*127+u*v*13)&15)/140f;
         foreach(var (cx,cy,size) in Craters)
         {
-            int dx=u0-cx,dy=v0-cy,q=dx*dx+dy*dy;
+            int dx=u-cx,dy=v-cy,q=dx*dx+dy*dy;
             if(q>size*size) continue;
-            if(q>(size-2)*(size-2)) return dx+dy<0?1:4;
-            return dx+dy>size/2?3:2;
+            float rim=q/(float)(size*size);
+            light+=rim>.68f ? (dx+dy<0 ? .12f : -.16f) : -.22f+.18f*(dx+dy)/size;
+            break;
         }
-        int light=u0+v0+((x&1)==(y&1)?1:-1);
-        return light>32?1:light>14?2:light>-19?3:4;
+        float shade=MathF.Round(9*(.36f+.6f*light+grain))/9;
+        Color stone=Blend(Rgb(0x403747),Rgb(0xfff6eb),shade);
+        return d>r-4 ? Blend(stone,Rgb(0xff6e65),.40f) : stone;
     }
 
     public static void Draw(Graphics g, PlayField field, int width, int height)
@@ -452,8 +437,13 @@ internal static partial class PlayArt
                 if (left>20)
                     foreach (var b in field.Bullets)
                         if (b.Forming) art.Bloom(b, seal.Tone(b.ColorIndex),field.PixelScale);
+                // Keep live spirals visible against the next wave of white nuclei.
+                bool fusion=field.Card.Figure==Figure.RunawayFusion;
+                if(fusion)
+                    foreach(var b in field.Bullets)
+                        if(b.Style==Shot.SunOrb) art.Bullet(b,field.Tick,left,seal.Tone(b.ColorIndex));
                 foreach (var b in field.Bullets)
-                    if (left<=20 || !b.Forming) art.Bullet(b,field.Tick,left,seal.Tone(b.ColorIndex),field.Card.Figure==Figure.KillingLily);
+                    if ((!fusion || b.Style!=Shot.SunOrb) && (left<=20 || !b.Forming)) art.Bullet(b,field.Tick,left,seal.Tone(b.ColorIndex),field.Card.Figure==Figure.KillingLily);
                 foreach (var runner in field.Runners)
                     art.Reaction(runner, field.Tick, width, height);
             }
@@ -543,7 +533,6 @@ internal static partial class PlayArt
                 return;
             }
             if (b.Style==Shot.Doll) { AlicePuppets.Draw(g, b, tick); return; }
-            if (b.Style==Shot.Moon) tone=Rgb(0x8b849c);
             if (b.Style is Shot.Moon)
             {
                 Color halo=Rgb(0xff3252);
@@ -556,7 +545,8 @@ internal static partial class PlayArt
                 Shot.Moon or Shot.SunOrb or Shot.Square or Shot.Beast or Shot.Bird or Shot.PaperMan or Shot.Doll => 0,
                 Shot.WindSeal => (int)MathF.Round(b.StampAngle*Turns/MathF.Tau),
                 Shot.Star => tick/2+b.ColorIndex*3,
-                Shot.Rosette or Shot.Blossom => tick/5+b.ColorIndex*3,
+                Shot.Rosette => (b.ColorIndex==2 ? 1 : -1)*tick/3+(int)MathF.Round(MathF.Atan2(v.Y,v.X)*Turns/MathF.Tau),
+                Shot.Blossom => tick/5+b.ColorIndex*3,
                 _ => (int)MathF.Round(MathF.Atan2(v.Y,v.X)*Turns/MathF.Tau)
             };
             if(lily && b.Style==Shot.Bubble)
@@ -652,15 +642,15 @@ internal static partial class PlayArt
                 for (int i = 0; i < 12; i++)
                 {
                     float angle = (tick + i * 4) * MathF.Tau / 48;
-                    int radius = inv > 7 ? 44 + 3 * (12 - inv) : 45;
+                    int radius = runner.HitAge<5 ? 44 + 3 * runner.HitAge : runner.Resting ? 45 : 45+2*(PlayRunner.EscapeBeats-inv);
                     var a = Offset(p, radius, angle);
-                    var b = inv > 7 ? Offset(a, inv - 2, angle) : Offset(p, radius, angle + .25f);
+                    var b = runner.HitAge<5 ? Offset(a, 10-runner.HitAge, angle) : Offset(p, radius, angle + .25f);
                     Line(a, b, Ink, 4);
-                    Line(a, b, inv > 7 ? Gold : Mint, 2);
+                    Line(a, b, runner.HitAge<5 ? Gold : Mint, 2);
                 }
-                if (inv <= 7) return;
+                if (runner.HitAge>=5) return;
             }
-            int age = inv > 0 ? 12 - inv : 5 - runner.GrazeFlash;
+            int age = inv > 0 ? runner.HitAge : 5 - runner.GrazeFlash;
             // Only milestone grazes get a caption; dense streams still get a tiny spark.
             int sign = p.X + 74 > width ? -1 : 1;
             int x = p.X + 54 * sign;

@@ -15,7 +15,25 @@ internal sealed class PlayRunner(int id, Vector2 home)
     public bool FaceLeft { get; internal set; }
     public int Hits { get; internal set; }
     public int Grazes { get; internal set; }
-    public int Invincible { get; internal set; }
+    // Two quick flashes followed by a short, planted breathing cycle.
+    // The contact frame counts as beat zero. Plan a fresh escape on expiry.
+    internal const int FlashBeats = 3, RestBeats = 12, EscapeBeats = 3, Protection = RestBeats+EscapeBeats;
+    internal bool Resting => Invincible>EscapeBeats;
+    public int Invincible { get; private set; }
+    internal int HitAge => Protection - Invincible;
+    internal void Hit()
+    {
+        Hits++;
+        Invincible = Protection;
+        GrazeFlash = 0;
+        Move = Vector2.Zero;
+    }
+    internal void CoolDown()
+    {
+        if (Invincible > 0) Invincible--;
+        if (GrazeFlash > 0) GrazeFlash--;
+    }
+    internal void ClearReaction() => Invincible = GrazeFlash = 0;
     public int GrazeFlash { get; internal set; }
     internal readonly Vector2 Home = home;
     internal Vector2 Pos = home, Move;
@@ -71,7 +89,12 @@ internal sealed class PlayBullet(Vector2 origin, Vector2 speed, Shot style, int 
     internal ulong Touched;
     private int age;
     private int extraPause;
-    internal void Recolor(int ink)=>ColorIndex=ink;
+    internal void FreezeWhite(bool glint)
+    {
+        ColorIndex=5;
+        // A few white points catch the light. No extra projectile or hitbox.
+        if (glint && Style==Shot.Small && pause>0 && age<stopAge+pause) Style=Shot.Crystal;
+    }
     internal void RevealKnifeTurn()
     {
         if (Style!=Shot.Knife || releaseInk<0 || release is not Vector2 next) return;
@@ -148,8 +171,12 @@ internal sealed class PlayBullet(Vector2 origin, Vector2 speed, Shot style, int 
         delta = Path[1] - Pos;
         Pos = Path[1];
         if (extraPause>0) { extraPause--; return false; }
+        if (Style==Shot.Crystal && age==stopAge+pause) Style=Shot.Small;
         if (releaseInk>=0 && age==stopAge+pause) ColorIndex=releaseInk;
         age++;
+        // An orbit can cross the upper edge and curl back. Its authored
+        // lifetime, rather than the first exit, ends this flower.
+        if (Style==Shot.Rosette && PositionAt!=null) return age>lifetime;
         float margin=MathF.Max(24,Radius+2);
         return age > lifetime || Pos.X < -margin || Pos.X > width + margin || Pos.Y < -margin || Pos.Y > height + margin;
     }
@@ -327,6 +354,7 @@ internal sealed partial class PlayField
                 if(Tick==ResultTick)
                 {
                     bullets.Clear();
+                    foreach (var r in runners) r.ClearReaction();
                     FinishRound();
                 }
                 return;
@@ -336,7 +364,7 @@ internal sealed partial class PlayField
             foreach (var r in runners)
             {
                 r.Move = Vector2.Zero;
-                r.Invincible = r.GrazeFlash = 0;
+                r.CoolDown();
             }
             return;
         }
@@ -366,9 +394,10 @@ internal sealed partial class PlayField
     private void Steer(int index)
     {
         PlayRunner r = runners[index];
-        // 每人隔两至三拍换一次步法，错开反应拍；撞上队友或中弹时立即重算。
+        if (r.Invincible > PlayRunner.EscapeBeats+1) { r.Move = Vector2.Zero; return; }
+        // 喘气结束的第一拍立即选路，不沿用中弹前的惯性。
         bool winter=Card.Figure==Figure.ShiveringStar;
-        if (!winter && beams.Count==0 && r.Invincible < 12 && (Tick + r.Id) % (2 + r.Id % 2) != 0)
+        if (!winter && beams.Count==0 && r.Invincible == 0 && (Tick + r.Id) % (2 + r.Id % 2) != 0)
         {
             Vector2 keep = Bound(r.Pos + r.Move);
             bool free = Vector2.DistanceSquared(keep, source) >= 90 * 90 &&
@@ -447,7 +476,6 @@ internal sealed partial class PlayField
             }
         }
         r.Move = Bound(r.Pos + best) - r.Pos;
-        if (Math.Abs(r.Move.X) > .1f) r.FaceLeft = r.Move.X < 0;
     }
 
     private Vector2 Reserved(int other, int index) =>
@@ -465,15 +493,14 @@ internal sealed partial class PlayField
     private void Resolve(int index)
     {
         PlayRunner r = runners[index];
-        if (r.Invincible > 0) r.Invincible--;
-        if (r.GrazeFlash > 0) r.GrazeFlash--;
+        r.CoolDown();
         Vector2 end = r.Pos + r.Move;
         ulong bit = 1UL << index;
         foreach (var beam in beams)
         {
             float gap = beam.Clearance(r.Pos,end,0)-HitRadius;
             if (gap>22 || r.Invincible>0) continue;
-            if (gap<=0) { r.Hits++; r.Invincible=12; }
+            if (gap<=0) r.Hit();
             else if ((beamGrazed[beam.Lane]&bit)==0) { r.Grazes++; r.GrazeFlash=5; }
             beamGrazed[beam.Lane]|=bit;
         }
@@ -488,8 +515,7 @@ internal sealed partial class PlayField
             {
                 b.Touched |= bit;
                 if (r.Invincible > 0) continue;
-                r.Hits++;
-                r.Invincible = 12;
+                r.Hit();
             }
             else if (r.Invincible == 0 && (b.Touched & bit) == 0 &&
                      d < near * near && Vector2.Dot(z, z - a) > 0)
@@ -501,5 +527,6 @@ internal sealed partial class PlayField
             }
         }
         r.Pos = end;
+        if (Math.Abs(r.Move.X) > .1f) r.FaceLeft = r.Move.X < 0;
     }
 }

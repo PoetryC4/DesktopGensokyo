@@ -17,6 +17,7 @@ static class PlacementChecks
         MiddleChecks.Run();
         LateMechanics.Verify();
         CheckResults();
+        CheckHitRecovery();
         string context="";
         void Check(bool ok,string what)
         {
@@ -242,6 +243,8 @@ static class PlacementChecks
         var frost=At(Figure.Freeze,32);
         Require(frost.Bullets.Any() && frost.Bullets.All(b=>b.ColorIndex==5 && b.Velocity==PointF.Empty),
             "freeze must whiten existing ice");
+        Require(frost.Bullets.Any(b=>b.Style==Shot.Crystal) && At(Figure.Freeze,66).Bullets.All(b=>b.Style!=Shot.Crystal),
+            "ice sparkles only during the freeze");
         var clock=At(Figure.DollKnives,58);
         var frozen=clock.Bullets.ToDictionary(b=>b,b=>b.Pos);
         for(int i=1;i<12;i++)
@@ -420,6 +423,36 @@ static class PlacementChecks
         Console.WriteLine("wave alignment and fixed pattern OK");
     }
 
+    static void CheckHitRecovery()
+    {
+        // Force an early hit in a populated field. Test collision immunity,
+        // the fixed anchor and the first new route after the pause.
+        foreach(var id in new[]{Figure.Hell,Figure.KillingLily,Figure.DoubleSpark,Figure.LunarImpact})
+        {
+            var f=new PlayField(1366,768,SpellBook.All.Single(c=>c.Figure==id),[3,6,14,20,25],51);
+            while(f.Tick<PlayField.Release+8) f.Step();
+            var r=f.Runners[0];
+            r.Hit();
+            var contact=(r.Pos,r.Hits,r.Grazes);
+            for(int k=1;k<PlayRunner.RestBeats;k++)
+            {
+                f.Step();
+                if (r.HitAge!=k || r.Move!=Vector2.Zero || contact!=(r.Pos,r.Hits,r.Grazes))
+                    throw new InvalidOperationException($"hit drift or stacked damage in {id} beat {k}");
+            }
+            for(int k=PlayRunner.EscapeBeats;k>0;k--)
+            {
+                f.Step();
+                if(r.Resting || r.Invincible!=k || r.Hits!=contact.Hits)
+                    throw new InvalidOperationException("lost immunity while escaping "+id);
+            }
+            bool resumed=false;
+            while(f.Tick<f.ClearTick && !resumed) { f.Step(); resumed=r.Invincible==0 && r.Pos!=contact.Pos; }
+            if(!resumed) throw new InvalidOperationException("no new dodge after impact "+id);
+        }
+        Console.WriteLine("Hit recovery: stationary, immune, then replans OK");
+    }
+
     static void CheckTargeting()
     {
         string[] retired=["壶中","壺中","湖葬","捕梦网","捕夢網","Dream Catcher","梦我梦中"];
@@ -476,6 +509,14 @@ static class PlacementChecks
                         aimedCount++;
                     }
                     if(n==1) baseline.Add((fixedCount,aimedCount));
+                    // A moon is one persistent body per launch. Locking a
+                    // different visitor changes its next wall, time and stars.
+                    if (card.Figure==Figure.LunarImpact)
+                    {
+                        Check(perTarget.Count<=cap,"too many simultaneous moon locks");
+                        if (aimedCount>0) aimedBeats++;
+                        continue;
+                    }
                     var expected=baseline[field.Tick-1];
                     Check(fixedCount==expected.Fixed,"non-aimed volley changed with crowd size");
                     Check(aimedCount==expected.Aimed*cap,"aimed volley did not scale up to three");
@@ -485,6 +526,7 @@ static class PlacementChecks
                     foreach(int count in perTarget.Values)
                         Check(count==expected.Aimed,"unequal volleys per target");
                 }
+                if(card.Figure==Figure.LunarImpact) Check(aimedBeats>1,"missing moon relocks");
                 if(n>cap && aimedBeats>1)
                     Check(targeted.Count>cap,"later volleys never reached a different guest");
             }

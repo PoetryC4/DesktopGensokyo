@@ -202,7 +202,7 @@ const originals = cards.filter(c=>!c.variant);
 const frameButtons = [...$('frames').children];
 const number = n => String(n+1).padStart(2,'0');
 const simplify = str => str.normalize('NFKC').toLowerCase().replace(/[\s·「」]/g,'');
-let selected = cards.find(c=>c.id==='DivineWind') || cards[0], frame = 1, visible = cards;
+let selected = cards.find(c=>c.id==='SubterraneanRose') || cards[0], frame = 2, visible = cards;
 const backgrounds=[['深色底','#283047'],['浅色底','#faf6ee'],['双色底','linear-gradient(90deg,#1a1c32 50%,#faf6ee 50%)']];
 let shade=0;
 $('backdrop').onclick=()=>{

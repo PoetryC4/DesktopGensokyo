@@ -21,32 +21,94 @@ static class LateMechanics
 
             var moon=Cast(Figure.LunarImpact);
             var seen=new HashSet<PlayBullet>();
-            var contacts=new List<int>();
             var launches=new List<int>();
+            var targets=new HashSet<int>();
+            var parked=new Dictionary<PlayBullet,int>();
+            int contacts=0,sideHits=0;
+            var snapshots=new Dictionary<int,Vector2>();
             while(moon.Tick<moon.ClearTick)
             {
                 int t=moon.Tick-PlayField.Release;
                 var fresh=moon.Bullets.Where(seen.Add).ToArray();
-                if(fresh.Any(b=>b.Style==Shot.Moon)) launches.Add(t);
-                var stars=fresh.Where(b=>b.Style==Shot.Star).ToArray();
-                if(stars.Length>0)
+                var bodies=moon.Bullets.Where(b=>b.Style==Shot.Moon).ToArray();
+                Expect(bodies.Length<=4 && bodies.Where(b=>b.TargetId>=0).Select(b=>b.TargetId)
+                    .Distinct().Count()<=3,"duplicated moon or too many locks");
+                int arrivals=0,topRows=0;
+                foreach(var b in bodies)
                 {
-                    contacts.Add(t);
-                    bool down=stars[0].Velocity.Y>0;
-                    Expect(stars.Length==35 && stars.All(b=>
-                        down ? b.Pos.Y<60 && b.Velocity.Y>0 : b.Pos.Y>708 && b.Velocity.Y<0),"mixed star rain");
-                    Expect(moon.Bullets.Any(b=>b.Style==Shot.Moon &&
-                        Math.Abs((down?768-b.Pos.Y:b.Pos.Y)-b.Radius)<.1f),"moon not on opposite edge");
+                    var v=b.Pos-b.Path[0];
+                    if(fresh.Contains(b))
+                    {
+                        if(b.TargetId<0)
+                        {
+                            launches.Add(t);
+                            Expect(b.Path[0]==new Vector2(moon.Caster.X,moon.Caster.Y) &&
+                                Math.Abs(v.X)<.01f && v.Y>0,"initial descent left caster");
+                        }
+                        else
+                        {
+                            targets.Add(b.TargetId);
+                            var previous=parked.Keys.FirstOrDefault(p=>p.Pos==b.Path[0] &&
+                                parked[p]==t-8 && !bodies.Contains(p));
+                            Expect(previous!=null,"relaunch requires seven motionless beats");
+                            parked.Remove(previous!);
+                            var aim=snapshots[b.TargetId]-b.Path[0];
+                            Expect(Vector2.Dot(Vector2.Normalize(v),Vector2.Normalize(aim))>.99999f,
+                                "lock must use current, not old or future runner position");
+                        }
+                    }
+                    if(parked.ContainsKey(b))
+                    {
+                        Expect(v==Vector2.Zero,"drift at edge");
+                        continue;
+                    }
+                    Expect(v.LengthSquared()>1,"motionless before wall");
+                    if(Vector2.DistanceSquared(b.Path[2],b.Path[1])>0)
+                        Expect(Vector2.DistanceSquared(v,b.Path[2]-b.Path[1])<.0001f,"curved moon");
+                    bool side=b.Pos.X==0 || b.Pos.X==1366;
+                    if(!side && b.Pos.Y!=0 && b.Pos.Y!=768) continue;
+                    parked.Add(b,t);
+                    if(side) sideHits++;
+                    if(v.Y>=0) topRows++;
+                    arrivals++;
                 }
+                var stars=fresh.Where(b=>b.Style==Shot.Star).ToArray();
+                Expect(stars.Length==arrivals*35 && stars.All(b=>b.TargetId==-1),"star row without impact");
+                Expect(stars.Count(b=>b.Pos.Y<60 && b.Velocity.Y>0)==topRows*35 &&
+                    stars.Count(b=>b.Pos.Y>708 && b.Velocity.Y<0)==(arrivals-topRows)*35,
+                    "wrong star rain direction");
+                contacts+=arrivals;
+                foreach(var r in moon.Runners) snapshots[r.Id]=r.Pos;
                 moon.Step();
             }
-            Expect(launches.SequenceEqual(new[]{0,90,180,270}),"four staggered moons");
-            var impacts=new List<int>();
-            foreach(int launch in launches)
-                for(int tick=launch+24;tick<395;tick+=25) impacts.Add(tick);
-            Expect(contacts.SequenceEqual(impacts.Order()),"missing moon impact: "+string.Join(',',contacts));
+            Expect(launches.SequenceEqual(new[]{0,84,168,252}),"four staggered moons");
+            Expect(contacts>=32 && targets.Count==5 && sideHits>0,"moon lock rotation or side impact missing");
+
+            var claws=Cast(Figure.PoisonMurder);
+            while(claws.Tick<PlayField.Release+21) claws.Step();
+            foreach(int band in new[]{0,1})
+            {
+                var teeth=claws.Bullets.Where(b=>b.ColorIndex==band).ToArray();
+                Expect(teeth.Length>300 && teeth.All(b=>b.Style==Shot.Scale) &&
+                    teeth.Max(b=>b.Pos.X)-teeth.Min(b=>b.Pos.X)>720,"missing serrated jaw");
+                Expect((teeth.Average(b=>b.Pos.Y)>claws.Caster.Y)==(band==1),"jaw orientation");
+            }
+
+            var howl=Cast(Figure.FullMoonHowl);
+            while(howl.Tick<PlayField.Release+16) howl.Step();
+            Expect(howl.Bullets.Count(b=>b.Style==Shot.Large)>100 &&
+                howl.Bullets.All(b=>b.Style!=Shot.Small || b.Forming),"red pearls emerged too early");
+            while(howl.Tick<PlayField.Release+29) howl.Step();
+            Expect(howl.Bullets.Count>120 && howl.Bullets.All(b=>b.Style==Shot.Small && !b.Forming),
+                "mist failed to dissolve");
+
+            var petals=Cast(Figure.September);
+            Expect(petals.Bullets.Count==720 && petals.Bullets.GroupBy(b=>b.ColorIndex)
+                .Count(c=>c.Count()==120)==6,"six-color September rings");
 
             var inferno=Cast(Figure.GrazeInferno);
+            Expect(inferno.Bullets.Count(b=>b.Style==Shot.Small)>=280 &&
+                inferno.Bullets.Count(b=>b.Style==Shot.Medium)==32,"broken front or wrong inner ring");
             int freezes=0, waves=0;
             seen.Clear();
             while(inferno.Tick<inferno.ClearTick)
@@ -137,7 +199,7 @@ static class LateMechanics
                     .Select(b=>b.Origin.X).Order().ToArray();
                 Expect(roots.Length==3 && Math.Abs(roots[1]-x)<.01f,"lily moved after launch");
             }
-            Console.WriteLine($"LateMechanics {owner} OK, impacts {contacts.Count}, graze freezes {freezes}, pulses {pulses}, bursts {bursts.Count}");
+            Console.WriteLine($"LateMechanics {owner} OK, impacts {contacts}, graze freezes {freezes}, pulses {pulses}, bursts {bursts.Count}");
         }
     }
 }

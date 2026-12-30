@@ -27,7 +27,7 @@ internal static partial class SpellBook
         new(87,Figure.GrazeInferno,"狱炎「擦弹的狱意」",Post.Roving,"密外环与疏内环向外推进，擦过的红珠原地停留",[Red,0xff4250,Rose,0xff828f]),
         new(88,Figure.KillingLily,"「杀意的百合」",Post.Roving,"先掷白球，撞墙后从落点抽出红白花束，三纵对齐投球处，与两横交叉绽放",[Red,0xff596e,0xff8c93,White]),
         new(88,Figure.ShiveringStar,"「战栗的寒冷之星」",Post.High,"每组八圈冷白珠，相邻圈错开半个弹距，沿交替空隙左右穿行",[0x8f83ff,0x868aff,0xb1baff,White]),
-        new(89,Figure.LunarImpact,"月「月狂冲击」",Post.Roving,"红月在天地间反弹，撞击一边时从对边震出蓝色星潮",[Red,0x7687ff,0xa5caff,White])
+        new(89,Figure.LunarImpact,"月「月狂冲击」",Post.Roving,"红月触边震出星潮，停住后锁定来客，沿直线冲向下一处边缘",[Red,0x7687ff,0xa5caff,White])
     ];
 }
 
@@ -131,21 +131,27 @@ internal sealed partial class PlayField
     {
         int claw=t/55, beat=t%55;
         if(beat>=15) return;
-        // 两排爪尖各走一条锯齿。每齿从两侧长到齿尖，再回到底部。
+        // The needles form two jaws, not a radial star. Successive strokes
+        // start at alternate ends and unfold into teeth along each arc.
+        const int points=120;
         for(int side=-1;side<=1;side+=2)
-        for(int i=0;i<9;i++)
+        for(int band=0;band<4;band++)
+        for(int j=0;j<8;j++)
         {
-            float u=beat/15f;
-            float tip=1-Abs(2*u-1);
-            float a=Down+claw*.31f+Tau*(i+side*(u+.14f))/9;
-            float radius=72+tip*117;
+            int n=beat*8+j;
+            float u=n/(float)(points-1);
+            int hand=((band+claw)&1)==0 ? side : -side;
+            float tooth=1-Abs((n+band*3)%12-6)/3f;
+            float angle=side*Down+hand*(u-.5f)*2.75f+.28f*Sin(claw*1.76f+band*.7f);
+            float length=163+band*56+tooth*17;
             var origin=source;
-            var vertex=Polar(a,radius*scale);
-            float exit=a+side*(.65f-.99f*u);
-            var velocity=Polar(exit,(10+beat%3*2)*scale);
-            int split=23-beat;
-            Fire(origin,a,13,Crystal,side>0?1:0,size:1,bloom:2,path:age=>
-                origin+vertex*Min(1,age/(float)split)+velocity*Max(0,age-split));
+            var toothTip=Polar(angle,length*scale);
+            toothTip.X*=1.38f;
+            float fan=angle+.46f*Sin(n*1.85f+claw+band);
+            var velocity=Polar(fan,(8+(n*7+band)%10)*scale);
+            int split=23-beat+band;
+            Fire(origin,angle,13,Scale,side>0?1:0,size:1,bloom:2,path:age=>
+                origin+toothTip*Min(1,age/8f)+velocity*Max(0,age-split));
         }
     }
 
@@ -359,15 +365,15 @@ internal sealed partial class PlayField
             }
         }
         if(beat>=12) return;
-        for(int i=0;i<23;i++)
+        for(int i=0;i<36;i++)
         {
-            float a=phase+Tau*i/23+beat*.17f;
-            float v=14+Sin(i*4.53f+beat*3.71f)*3;
+            float a=phase+Tau*i/36+beat*.17f;
+            float v=14+Sin(i*4.53f+beat*3.71f)*4.2f;
             // 雾团自身会消散，雾里藏着的小珠才是第二波。小珠提前冲出月晕。
-            Fire(source,a,v,beat%3==0?Bubble:Medium,beat%2,bloom:4,lifetime:27-beat);
+            Fire(source,a,v,beat%3==0?Large:Medium,beat%2,size:3,bloom:4,lifetime:23+(i*7+beat)%6-beat);
             if((i+beat)%2==0)
-                Fire(source,a,v,Small,2+i%2,waitAt:17-beat,
-                    then:Polar(a+.21f*Sin(i),19+i%4),bloom:16-beat,size:1,lifetime:62);
+                Fire(source,a,v,Small,2+i%2,waitAt:21-beat,
+                    then:Polar(a+.21f*Sin(i),19+i%4),bloom:20-beat,size:1,lifetime:62);
         }
     }
 
@@ -535,16 +541,16 @@ internal sealed partial class PlayField
         {
             float bearing=phase+t/77*.24f+Tau*i/10;
             var start=source;
-            var stem=Polar(bearing,208*scale);
+            var stem=Polar(bearing,246*scale);
             for(int j=0;j<6;j++)
-            for(int k=0;k<7;k++)
+            for(int k=0;k<12;k++)
             {
                 float petal=-Down+j*Tau/6;
-                float a=Tau*k/7+petal;
-                var offset=(Polar(petal,36)+Polar(a,16))*scale;
+                float a=Tau*k/12+petal;
+                var offset=(Polar(petal,40)+Polar(a,20))*scale;
                 var exit=Polar(a+.19f*Sin(i*4.14f+k),(7+(j+k*3+i)%6)*scale);
-                int release=20+(i+k)%3;
-                Fire(start,bearing,14,Small,j,size:1,bloom:10,lifetime:77,path:age=>
+                int release=22+(i+k)%3;
+                Fire(start,bearing,14,Small,j,size:2,bloom:10,lifetime:77,path:age=>
                     start+stem*Min(1,age/17f)+offset*Min(1,age/14f)+exit*Max(0,age-release));
             }
         }
@@ -609,9 +615,11 @@ internal sealed partial class PlayField
                 for(int k=0;k<3;k++)
                 {
                     float a=Down+side*((u-.5f)*4.65f+k*Tau/3);
-                    float d=Max(0,age-9)*33*scale;
-                    float length=(age<5?5:Min(5,age-4))*33*scale;
-                    Beam(p+Polar(a,d),a,0,2.9f*scale,age,5,17,length:length,ink:k==1?1:0);
+                    // Long luminous feathers unfurl along the recorded flight,
+                    // stay attached at the root, then slide away as a fan.
+                    float d=Max(0,age-14)*54*scale;
+                    float length=(age<5?4:Min(10,age-3))*54*scale;
+                    Beam(p+Polar(a,d),a,0,6.8f*scale,age,5,17,length:length,ink:k==1?1:0);
                 }
             }
         }
@@ -622,8 +630,10 @@ internal sealed partial class PlayField
         if(t%20!=0) return;
         // 没有预留的缺口。擦弹判定命中时只冻结被擦过的珠子，后排仍在向外推进。
         float bearing=phase+t*.031f;
-        Ring(source,98,bearing,14,Small,0,size:1);
-        Ring(source,30,bearing+PI/30,12,Medium,1);
+        // The leading ring should read as a continuous white cord until grazed.
+        int beads=Math.Clamp((int)Round(height*.38f),160,368);
+        Ring(source,beads,bearing,14,Small,0,size:1);
+        Ring(source,32,bearing+PI/32,11,Medium,1);
     }
 
     // Each seed follows the chord from Junko's hand to a real edge. The beam
@@ -743,39 +753,83 @@ internal sealed partial class PlayField
         return true;
     }
 
+    // 月心触边时仍露出半个月。每条轨迹只含一段直线和贴边停顿，
+    // 让六拍预判读到落点，但不能提前知道停顿结束时来客会在哪里。
+    const int LunarRest=7, LunarEntry=22, LunarInterval=84;
+    readonly record struct LunarLeg(PlayBullet? Body, int Hit, bool Downward);
+    LunarLeg[]? satellites;
+    int lunarCursor;
+
+    Target LunarLock()
+    {
+        if(runners.Length==0) return new(-1,At(.5f,.5f));
+        // Each moon already exists. Distribute those bodies instead of cloning
+        // the stage hazard per guest. Reuse a lock if three guests are busy.
+        var occupied=new HashSet<int>();
+        foreach(var leg in satellites!)
+            if(leg.Body is {TargetId:>=0} b) occupied.Add(b.TargetId);
+        bool share=occupied.Count>=MaxLocks || occupied.Count>=runners.Length;
+        for(int i=0;i<runners.Length;i++)
+        {
+            var r=runners[lunarCursor];
+            lunarCursor=(lunarCursor+1)%runners.Length;
+            if(occupied.Contains(r.Id)==share)
+                return new(r.Id,r.Pos);
+        }
+        var fallback=runners[lunarCursor];
+        return new(fallback.Id,fallback.Pos);
+    }
+
+    // Choose the first wall intersected by the ray through the snapshot.
+    // Runners lie strictly inside the playfield, even on very wide screens.
+    Vector2 LunarEdge(Vector2 from,Vector2 direction)
+    {
+        float dx=direction.X>0 ? (width-from.X)/direction.X :
+            direction.X<0 ? -from.X/direction.X : float.PositiveInfinity;
+        float dy=direction.Y>0 ? (height-from.Y)/direction.Y :
+            direction.Y<0 ? -from.Y/direction.Y : float.PositiveInfinity;
+        var end=from+direction*Min(dx,dy);
+        if(dx<dy) end.X=direction.X>0 ? width : 0;
+        else end.Y=direction.Y>0 ? height : 0;
+        return Vector2.Clamp(end,Vector2.Zero,new(width,height));
+    }
+
     void LateLunarImpact(int t)
     {
-        const int first=25, traverse=25, interval=90;
-        // 月球在上下边界间反复折返；撞击下沿时只有上沿发星，撞击上沿时反之。
-        for(int moon=0;moon<4;moon++)
+        satellites??=new LunarLeg[4];
+        if(t==0 && runners.Length>0) lunarCursor=(int)((uint)Seed%(uint)runners.Length);
+        for(int slot=0;slot<satellites.Length;slot++)
         {
-            int launch=interval*moon, age=t-launch;
-            if(age<0) break;
-            if(age==0)
+            ref var leg=ref satellites[slot];
+            bool first=t==slot*LunarInterval;
+            if(first || leg.Body!=null && t==leg.Hit+LunarRest+1)
             {
-                var start=source;
-                float dx=(moon%2==0?-1:1)*(13+3*moon)*scale;
-                const int radius=49;
-                // 每个月球都留到本轮最后一次实际触边。随后只让星潮飞行。
-                int last=first+(AttackTicks-launch-first)/traverse*traverse;
-                Fire(start,Down,17,Moon,0,size:radius-ShotSizes.Radius(Moon),bloom:3,lifetime:last,path:k=>
+                Vector2 start=first ? source : leg.Body!.Pos;
+                if(!first)
                 {
-                    float w=width-2*radius;
-                    float x=width-radius-Abs(Abs(start.X-radius+dx*k)%(2*w)-w);
-                    float u=Min(1,k/(float)first);
-                    float y=k<first?start.Y+(height-radius-start.Y)*u*(2-u):
-                        height*.5f+(height*.5f-radius)*Cos((k-first)*PI/traverse);
-                    return new Vector2(x,y);
-                });
+                    bullets.Remove(leg.Body!);
+                    leg=default;
+                }
+                var target=first ? new Target(-1,new(start.X,height)) : LunarLock();
+                var edge=first ? target.Position : LunarEdge(start,target.Position-start);
+                int travel=first ? LunarEntry :
+                    Math.Clamp((int)Round(Vector2.Distance(start,edge)*15/Max(height,width*.56f)),5,27);
+                int hit=t+travel-1;
+                if(hit>=AttackTicks) continue;
+                int radius=Math.Clamp((int)Round(Min(height,width)*.105f),32,220);
+                Fire(start,target.From(start),0,Moon,0,size:radius-ShotSizes.Radius(Moon),
+                    target:target.Id,bloom:first ? 3 : 0,lifetime:travel+LunarRest,
+                    path:k=>k>=travel ? edge : Vector2.Lerp(start,edge,k/(float)travel));
+                // A side impact also sends a horizontal row, never a vertical
+                // curtain. Its upper/lower origin follows the incoming stroke.
+                leg=new(bullets[^1],hit,edge.Y>=start.Y);
             }
-            int elapsed=age+1-first;
-            if(elapsed<0 || elapsed%traverse!=0) continue;
-            bool down=elapsed/traverse%2==0;
+            if(leg.Body==null || leg.Hit!=t) continue;
             for(int i=0;i<35;i++)
             {
                 float x=(i+.5f+.26f*Sin(i*1.39f+t))/35;
-                float speed=14+3.8f*Sin(i*.47f+phase+moon)+i%3*1.32f;
-                Fire(At(x,down?.01f:.99f),(down?Down:-Down)+.083f*Cos(i),
+                float speed=14+3.8f*Sin(i*.47f+phase+slot)+i%3*1.32f;
+                Fire(At(x,leg.Downward?.01f:.99f),(leg.Downward?Down:-Down)+.025f*Cos(i),
                     speed,Star,1+i%2,bloom:2);
             }
         }
