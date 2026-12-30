@@ -107,12 +107,9 @@ internal static class EarlyPageant
                         if(b.Style==Shot.Doll) g.DrawLine(thread,field.Caster,b.Center);
                 break;
             case Figure.GuardianDance:
-                if(t%100>=92) break;
-                var p=field.DancePoint(t);
-                var previous=field.DancePoint(t%100==0?t:t-1);
+                var previous=field.DanceTrail;
                 using(var pen=new Pen(Color.FromArgb(134,255,229,186),2))
-                    g.DrawLine(pen,previous.X,previous.Y,p.X,p.Y);
-                Sprite(g,p,field.CasterId,t,p.X<previous.X);
+                    g.DrawLine(pen,previous.X,previous.Y,field.Caster.X,field.Caster.Y);
                 break;
             case Figure.Stygian:
                 int singer=field.Card.RecalledFrom??field.CasterId;

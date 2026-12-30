@@ -40,10 +40,10 @@ internal sealed partial class PlayField
         if(cycle>0 && age is 10 or 13 or 16)
         {
             var from=Mirror(1+(cycle+1)%3);
-            Snipe(from,cycle,13,.149f,15,Medium,2);
+            Fan(from,13,Down,.149f,15,Medium,3);
         }
         if(cycle>0 && age is 20 or 22 or 24)
-            Ring(Mirror(1+(cycle+2)%3),38,phase+.045f*age,16,Medium,3);
+            Ring(Mirror(1+(cycle+2)%3),38,phase+.045f*age,16,Medium,2);
     }
 
     void PerfectFreeze(int t)
@@ -60,7 +60,7 @@ internal sealed partial class PlayField
         if(age==32)
             foreach(var b in bullets) b.Recolor(5);
         if(age is 40 or 46 or 52)
-            foreach(var target in LockOn(t/102))
+            foreach(var target in LockOn(t))
                 for(int line=0;line<(age==46?10:11);line++)
                     for(int depth=0;depth<3;depth++)
                         Fire(source,target.From(source)+(line-(age==46?4.5f:5))*.18f,
@@ -69,16 +69,35 @@ internal sealed partial class PlayField
 
     void TwelveGenerals(int t)
     {
-        if(t%2==0)
-            for(int i=0;i<EmitterCount;i++)
+        for(int i=0;i<EmitterCount;i++)
+        {
+            int pair=i/2, age=t-pair*7, hand=(i&1)==0 ? -1 : 1;
+            var p=Emitter(i);
+            if(age<28)
             {
-                float hand=(i&1)==0?1:-1;
-                float direction=Down+hand*(t*.115f+i*.77f);
-                Fire(Emitter(i),direction,12,Scale,i/2%3,spin:hand*.012f);
+                if(age%2==0)
+                    Fire(p,Down-hand*1.02f,10,Scale,pair<3?0:3,spin:hand*.028f);
+                continue;
             }
-        if(t%13==0) Snipe(source,t/13,9,.163f,16,Butterfly,3);
+            // The violet lines keep fixed axes. The cyan and blue
+            // chains on the other circles wind in opposite directions.
+            if((pair&1)!=0)
+            {
+                if(t%2==0)
+                    for(int j=0;j<4;j++) Fire(p,j*Down,12,Scale,3);
+            }
+            else
+            {
+                float angle=Down+hand*(age-28)*.13f;
+                Fire(p,angle,12,Scale,pair<4?1:2,spin:-hand*.025f);
+            }
+        }
+        if(t<40 && t%2==0) Fan(source,5,Down,.45f,14,Scale,0);
+        if(t>=40 && t%5==0) Fan(source,7,Down,.22f,13,Butterfly,2);
+        if(t>=75 && t%11==0) Ring(source,18,phase+t*.02f,11,Small,2);
     }
 
+    Vector2 diveOrigin;
     // One radial wave followed by a diving bird. Feather trails peel off
     // from both wings, at their current positions, after the head has passed.
     void PhoenixDive(int t)
@@ -88,9 +107,10 @@ internal sealed partial class PlayField
         int age=lap-(wing==0 ? 0 : wing==1 ? 40 : 62), volley=3*(t/94)+wing;
         if(age==0) Ring(source,36,phase+volley*.23f,15,Scale,1,size:2);
         if(age<3 || age>16) return;
+        if(age==3) diveOrigin=source;
         foreach(var target in LockOn(volley))
         {
-            float dir=target.From(source);
+            float dir=target.From(diveOrigin);
             if(age==3)
             {
                 Fire(source,dir,22,Flame,2,size:7,target:target.Id);
@@ -104,12 +124,14 @@ internal sealed partial class PlayField
             }
             if(age%2==0)
             {
-                float elapsed=age-3;
+                int elapsed=age-3;
                 for(int side=-1;side<=1;side+=2)
                 for(int j=1;j<=4;j++)
                 {
                     float u=j/4f;
-                    var p=source+Polar(dir+side*u*.68f,(21-7*Sin(PI*u))*elapsed*scale);
+                    var p=diveOrigin;
+                    for(int step=1;step<=elapsed;step++)
+                        p+=Polar(dir+side*(u*.71f+step*.011f),(21-7*Sin(PI*u))*scale);
                     Fire(p,dir+side*(.4f+.78f*u),9+j,Petal,j%2,
                         spin:side*.019f,target:target.Id);
                 }

@@ -233,8 +233,8 @@ sealed partial class Colony
         Execute("play cast 芙兰 495");
         check(spell==stage && !stage.IsDisposed && spellCount==1, "trial cannot interrupt an automatic volley");
         Run(12);
-        check(first.Caster.X==stage.Width/2f && first.Caster.Y>=158 && first.Bullets.Count==0,
-            "caster arrives at centre before declaration");
+        check(first.Caster==first.StartPost && first.Caster.Y>=158 && first.Bullets.Count==0,
+            "caster reaches the spell’s first firing post before declaration");
         Run(70);
         OpenVisitors();
         Snapshot("playing");
@@ -362,11 +362,13 @@ sealed partial class Colony
                 [new(102,175),new(259,512),new(532,393),new(890,563),new(1002,207)]);
             int peak = 0;
             bool aimed=false, shared=false;
+            var track=new List<int[]>();
             int[] ticks=card.Figure switch
             {
                 Figure.MasterSpark => [19,39,59,146],
                 Figure.FinalSpark => [19,64,109,246],
                 Figure.Moonlight => [19,36,46,55],
+                Figure.RisingGame => [19,38,48,89],
                 Figure.DollKnives => [19,43,51,62],
                 Figure.RoyalFlare => [19,47,92,138],
                 Figure.Selene => [19,45,106,155],
@@ -403,6 +405,8 @@ sealed partial class Colony
             while (!round.Done)
             {
                 round.Step();
+                if(samples && round.Tick>=PlayField.Release && round.Tick<PlayField.Release+round.AttackTicks)
+                    track.Add([(int)Math.Round(round.Caster.X),(int)Math.Round(round.Caster.Y)]);
                 if (!aimed) aimed=round.Bullets.Any(b=>b.TargetId>=0) || round.Beams.Any(b=>b.TargetId>=0);
                 if (!shared) shared=round.Bullets.Any(b=>b.TargetId<0);
                 peak = Math.Max(peak,round.Bullets.Count);
@@ -419,7 +423,7 @@ sealed partial class Colony
             check(peak>0 && round.Bullets.Count==0 && round.Marks.Count==0 && round.Beams.Count==0, $"telegraph, volleys and clear {card.Name} peak={peak}");
             if (samples) (variant ? variants : index).Add(new {
                 Id=sampleId, card.Name, card.Owner, card.Tier, card.Hint, Ticks=ticks, round.AttackTicks, round.TailTicks, round.Duration, card.RecalledFrom,
-                Post=card.Post.ToString(), Targeting=aimed ? (shared ? "混合狙击" : "全狙击") : "无狙击"
+                Track=track, StartTick=PlayField.Release, Post=card.Post.ToString(), Targeting=aimed ? (shared ? "混合狙击" : "全狙击") : "无狙击"
             });
         }
         if (samples)

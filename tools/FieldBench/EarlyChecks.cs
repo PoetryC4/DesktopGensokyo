@@ -42,7 +42,7 @@ internal static class EarlyChecks
             frost.Bullets.All(b=>b.Style==Scale),TableTurning,"displaced pivots");
         var dance=At(GuardianDance,26);
         Require(dance.Bullets.Where(b=>b.ColorIndex==1).Any(b=>
-            Vector2.Distance(b.Path[0],dance.DancePoint(26))<16),GuardianDance,"moving emitter");
+            Vector2.Distance(b.Path[0],Center(dance))<16),GuardianDance,"emit from Chen herself");
 
         foreach(bool recall in new[]{false,true})
         {
@@ -61,12 +61,17 @@ internal static class EarlyChecks
         var music=At(Stygian,9);
         Require(music.Bullets.Where(b=>b.Style==Needle).Select(b=>b.Path[0]).Distinct().Count()==2,
             Stygian,"two accompanying musicians");
+        Require(music.Musician(-1,0).X<music.Musician(1,0).X &&
+            music.Musician(-1,55).X>music.Musician(1,55).X,Stygian,"sisters exchange sides");
         var slash=At(KarmicSlash,64);
         var balls=slash.Bullets.Select(b=>b.Pos).ToHashSet();
         slash.Step();
         Require(balls.Count>0 && slash.Bullets.All(b=>b.Style==Small && balls.Contains(b.Path[0])) &&
             slash.Bullets.Select(b=>b.Path[0]).Distinct().Count()==balls.Count,
             KarmicSlash,"break the surviving spheres at their actual positions");
+        var secondArc=At(KarmicSlash,70);
+        Require(secondArc.Bullets.Any(b=>b.Style==Bubble && b.Path[0].X>1366*.65f),
+            KarmicSlash,"second blue arc still enters from the upper right");
         Require(At(LifeAndDeath,500).Bullets.Select(b=>b.ColorIndex).Distinct().Count()==6,
             LifeAndDeath,"all six layers survive into the finale");
         var gate=At(DanmakuBarrier,4);
@@ -80,6 +85,10 @@ internal static class EarlyChecks
             At(FireflyNight,39).Bullets.All(b=>b.Style!=Pellet),FireflyNight,"breakup on the white arc");
         Require(At(OwlCry,8).Bullets.All(b=>b.ColorIndex==0) && At(OwlCry,21).Bullets.Any(b=>b.ColorIndex==2),
             OwlCry,"blue overtakes red");
+        var cry=At(OwlCry,33);
+        var newborn=cry.Bullets.Where(b=>b.Pos==b.Path[0]).ToArray();
+        Require(newborn.Length==16 && newborn.All(b=>b.Pos.X<Center(cry).X &&
+            MathF.Abs(b.Pos.Y-Center(cry).Y)<60),OwlCry,"second arc starts beside current singer");
         var lattice=At(GensokyoLegend,10);
         Require(lattice.Beams.Select(b=>b.Origin).Distinct().Count()==3 &&
             lattice.Bullets.All(b=>b.Style!=Small) && At(GensokyoLegend,24).Bullets.Any(b=>b.Style==Small),
@@ -98,8 +107,16 @@ internal static class EarlyChecks
         Require(At(RadiantWorld,215).Bullets.Select(b=>b.ColorIndex).Distinct().Count()==6,
             RadiantWorld,"six-colour finale");
         var bridge=At(ReturningBridge,9);
-        Require(bridge.Bullets.All(b=>b.PositionAt!=null) && At(ReturningBridge,78).Bullets.Any(b=>b.TargetId>=0),
-            ReturningBridge,"curved ribbons then aimed orbs");
+        Require(bridge.Bullets.All(b=>b.PositionAt!=null),ReturningBridge,"curved opening ribbons");
+        HashSet<PlayBullet> observed=[];
+        for(int tick=10;tick<=153;tick++)
+        {
+            bridge.Step();
+            var orbs=bridge.Bullets.Where(b=>b.TargetId>=0 && observed.Add(b)).ToArray();
+            Require(orbs.Length==(tick is 70 or 106 or 142 ? 3 : 0) &&
+                orbs.All(b=>b.Style==Bubble && Close(b.Path[0],Center(bridge))),
+                ReturningBridge,"one orb per guest from the current caster on each dense flower");
+        }
         // Check the far ends explicitly. The old 13-second cutoff
         // stopped these spells before the last passage could be played.
         Require(At(GuardianDance,175).Bullets.Any(b=>b.ColorIndex==3),GuardianDance,"return trip");
@@ -110,9 +127,33 @@ internal static class EarlyChecks
         var lastGate=At(DanmakuBarrier,613);
         Require(lastGate.Bullets.Count>=7*108 &&
             lastGate.AttackTicks+lastGate.TailTicks>613+65,DanmakuBarrier,"last closure can finish");
-        var third=At(DoubleSpark,173);
-        Require(third.Beams.Count==2 && third.Beams[0].Angle>cannon.Beams[0].Angle,
-            DoubleSpark,"third salvo comes back across the middle");
+        // The first pair is fixed. Each later telegraph freezes a separate
+        // pair on each of at most three guests. Stars stay shared.
+        var fire=At(DoubleSpark,79);
+        HashSet<int> selected=[];
+        foreach(int start in new[]{80,160})
+        {
+            while(fire.Tick<PlayField.Release+start-1) fire.Step();
+            var before=fire.Runners.ToDictionary(r=>r.Id,r=>r.Pos);
+            fire.Step();
+            var telegraph=fire.Beams.ToArray();
+            Require(telegraph.Length==6 && telegraph.All(b=>b.WidthAt(0)==0 && before.ContainsKey(b.TargetId)) &&
+                telegraph.Select(b=>b.TargetId).Distinct().Count()==3,DoubleSpark,"one pair per locked guest");
+            foreach(var pair in telegraph.GroupBy(b=>b.TargetId))
+            {
+                selected.Add(pair.Key);
+                var d=before[pair.Key]-Center(fire);
+                float a=MathF.Atan2(d.Y,d.X);
+                Require(pair.Count()==2 && MathF.Abs(pair.Min(b=>b.Angle)-a+.175f)<.001f &&
+                    MathF.Abs(pair.Max(b=>b.Angle)-a-.175f)<.001f,DoubleSpark,"bracket warning snapshot");
+            }
+            for(int i=0;i<13;i++) fire.Step();
+            Require(fire.Beams.Count==6 && fire.Beams.Zip(telegraph).All(pair=>
+                pair.First.WidthAt(0)>0 && pair.First.Angle==pair.Second.Angle &&
+                pair.First.TargetId==pair.Second.TargetId && pair.First.Origin==pair.Second.Origin) &&
+                fire.Bullets.All(b=>b.TargetId<0),DoubleSpark,"do not retarget or multiply stars");
+        }
+        Require(selected.Count==5,DoubleSpark,"next salvo rotates to new guests");
         Require(At(BuddhistDiamond,143).Beams.All(b=>b.WidthAt(0)>0),BuddhistDiamond,"fifth flash");
         Require(At(ReturningBridge,153).Bullets.Any(b=>b.TargetId>=0 && b.Style==Bubble),
             ReturningBridge,"final aimed orb");

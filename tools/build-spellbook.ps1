@@ -24,7 +24,16 @@ if (Test-Path -LiteralPath $visitors) {
     $panel = Get-Content -LiteralPath $visitors -Encoding utf8 -Raw
     $pinyin = [regex]::Match($panel,'(?s)pinyin\s*=\s*"""(.*?)"""').Groups[1].Value.Trim() -split '\s+'
 }
-$posts = @{ High = '中上方'; Center = '正中央'; Roving = '中央缓移' }
+$posts = @{ High = '中上方'; Center = '正中央'; Roving = '分段走位' }
+$observations = @{}
+foreach ($line in Get-Content -LiteralPath (Join-Path $Source 'SPELL-MOTION.md') -Encoding utf8) {
+    $parts = @($line.Split('|') | ForEach-Object { $_.Trim() })
+    if ($parts.Count -eq 6 -and $parts[2] -in @('走位','定点')) {
+        $observations[($parts[1] -split ' · ',2)[1]] = @($parts[3],$parts[4])
+    }
+}
+$byId = @{}
+foreach ($original in $originals) { $byId[$original.Id] = $observations[$original.Name] }
 if (!$entries.Count) { throw 'Run --test-play --samples first' }
 $index = @{}
 $cards = foreach ($entry in $entries) {
@@ -33,6 +42,8 @@ $cards = foreach ($entry in $entries) {
     $post = $posts[$entry.Post]
     if ($index.ContainsKey($id) -or !$post -or !$names[$owner]) { throw "Invalid card $id" }
     $index[$id] = $true
+    $notes = $byId[($id -replace '^Guest\d+-','')]
+    if (!$notes -or $entry.Track.Count -ne $entry.AttackTicks) { throw "Missing track or motion notes for $id" }
     $ticks = @($entry.Ticks)
     if ($ticks.Count -ne 4 -or $ticks[0] -ne 19) { throw "Invalid gallery timing for $id" }
     $frames = foreach ($tick in $ticks) {
@@ -48,6 +59,7 @@ $cards = foreach ($entry in $entries) {
         variant = $id.StartsWith('Guest')
         recalled = if ($null -ne $entry.RecalledFrom) { $names[$entry.RecalledFrom] } else { '' }
         hint = $entry.Hint; images = $frames; ticks = $ticks
+        track = $entry.Track; first = $entry.StartTick; move = $notes[0]; targeting = $notes[1]
         attack = $entry.AttackTicks; tail = $entry.TailTicks; duration = $entry.Duration
     }
 }
@@ -105,6 +117,15 @@ h2{font-size:clamp(17px,1.4vw,23px)}
 .controls button{min-height:37px;padding:6px 14px;font-size:14px}
 .frames{gap:6px}
 .frames button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);font-weight:bold;color:#24203c}
+#route{border-top:1px solid var(--line);margin:10px 0 0;padding-top:8px;color:#e2ddf5;font-size:14px}
+#route summary{cursor:pointer;color:var(--gold)}
+.explain{display:flex;gap:16px;flex-wrap:wrap;padding:10px 0 0}
+.explain>div:first-child{flex:1 1 195px;max-width:285px}
+.explain>div:last-child{flex:2 1 290px}
+#map{background:#121329;border:1px solid var(--line);display:block;width:100%}
+#scrub{display:block;width:100%;margin:8px 0;padding:0;accent-color:var(--pink);cursor:ew-resize}
+#phase{font:13px var(--mono);color:var(--gold)}
+#route p+p{margin-top:8px}
 #note{color:#d2d4ed;font-size:14px}
 #note::before{content:"✦";color:var(--pink);margin:0 8px 0 3px}
 footer{color:var(--muted);justify-content:space-between;padding:15px 0 18px;flex-wrap:wrap;font-size:13px}
@@ -151,6 +172,19 @@ footer{gap:5px}.controls>button{flex:1}h2{font-size:16px}#post{font-size:12px}
 <button>宣告</button><button>8.2 秒</button><button>11.2 秒</button><button>13.8 秒</button>
 </div><button id="next">下一张　▶</button></div>
 <p id="note"></p>
+<details id="route">
+<summary>查看实测走位与瞄准依据</summary>
+<div class="explain"><div>
+<svg id="map" viewBox="0 0 1152 684" role="img" aria-label="本场施法者的飞行路线">
+<path d="M0 171H1152M0 342H1152M0 513H1152M288 0V684M576 0V684M864 0V684" stroke="#343958" stroke-width="4"/>
+<polyline id="trail" fill="none" stroke="#9092b8" stroke-width="9" stroke-linejoin="round"/>
+<polyline id="past" fill="none" stroke="#ffda94" stroke-width="10" stroke-linejoin="round"/>
+<circle id="pin" r="26" stroke="#fff" stroke-width="6" fill="#ed5080"/>
+</svg>
+<input type="range" id="scrub" min="0" step="1" aria-label="拖动查看施法者位置">
+<output for="scrub" id="phase"></output></div>
+<div><p id="movement"></p><p id="aiming"></p><p style="color:var(--muted);font-size:13px">文字时间取自参考录像。拖动滑块只查看本场的走位，上方静帧保持不变。</p></div>
+</div></details>
 </article>
 </main>
 <footer><span>程序绘制的静帧样片采用纯色底，桌面运行时背景透明。</span>
@@ -166,20 +200,31 @@ const originals = cards.filter(c=>!c.variant);
 const frameButtons = [...$('frames').children];
 const number = n => String(n+1).padStart(2,'0');
 const simplify = str => str.normalize('NFKC').toLowerCase().replace(/[\s·「」]/g,'');
-let selected = cards.find(c=>c.id==='KillingLily') || cards[0], frame = 2, visible = cards;
+let selected = cards.find(c=>c.id==='RisingGame') || cards[0], frame = 3, visible = cards;
 for(const key of ['tier','aim']) for(const text of new Set(cards.map(c=>c[key]))) $(key).add(new Option(text,text));
 $('summary').textContent = actors.length+' 位施法者　/　'+originals.length+' 张符卡';
 for(const name of actors) $('filter').add(new Option(name,name));
 for(const [i,c] of cards.entries()){
     const b = c.button = document.createElement('button');
-    c.text = simplify([c.name,c.title,c.key,c.py,c.hint,c.tier,c.aim].join('|'));
+    c.text = simplify([c.name,c.title,c.key,c.py,c.hint,c.tier,c.aim,c.post].join('|'));
     for(const [tag,text] of [['i',number(i<originals.length?i:i-originals.length)],['b',c.recalled?'想起 · '+c.recalled:c.name],['small',c.title]]){
         const el = document.createElement(tag); el.textContent = text; b.append(el);
     }
     b.onclick = () => selectCard(c);
     $('list').append(b);
 }
+function showPoint(i){
+    const [x,y]=selected.track[i];
+    $('pin').setAttribute('cx',x);
+    $('pin').setAttribute('cy',y);
+    $('past').setAttribute('points',selected.track.slice(0,i+1).join(' '));
+    $('phase').textContent='出招 '+(i/10).toFixed(1)+' 秒　'+(i+1)+' / '+selected.track.length+' 拍';
+}
+$('scrub').oninput=()=>showPoint(+$('scrub').value);
 function showFrame(i){
+    const pos=Math.max(0,Math.min(selected.track.length-1,selected.ticks[(i+4)%4]-selected.first));
+    $('scrub').value=String(pos);
+    showPoint(pos);
     frame = (i+4)%4;
     frameButtons.forEach((b,j)=>{
         b.setAttribute('aria-pressed',String(j===frame));
@@ -194,6 +239,10 @@ function showFrame(i){
 }
 function selectCard(c){
     selected = c;
+    $('movement').textContent=c.move;
+    $('aiming').textContent=c.targeting;
+    $('trail').setAttribute('points',c.track.join(' '));
+    $('scrub').max=String(c.track.length-1);
     for(const item of cards) item.button.setAttribute('aria-pressed',String(item===c));
     for(const key of ['title','post']) $(key).textContent = c[key];
     $('who').textContent=c.name; $('note').textContent=(c.recalled?'原使用者 '+c.recalled+'　·　':'')+c.tier+'　·　'+c.aim+'　·　弹幕 '+((c.attack+c.tail)/10).toFixed(1)+' 秒　·　含进退场 '+(c.duration/10).toFixed(1)+' 秒　·　'+c.hint;
@@ -241,7 +290,7 @@ $('view').onclick=()=>{ $('zoom').showModal(); showFrame(frame) };
 $('large').onclick=$('close').onclick=()=>$('zoom').close();
 document.addEventListener('keydown',e=>{
     if(e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
-    if(e.target.tagName==='SELECT') return;
+    if(e.target.tagName==='SELECT' || e.target===$('scrub')) return;
     if(e.target===$('find')){
         if(e.key==='Enter') $('find').blur();
         if(!['ArrowUp','ArrowDown'].includes(e.key)) return;

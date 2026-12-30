@@ -45,6 +45,26 @@ internal static class LateArt
                 g.Restore(state);
                 break;
             }
+            case Figure.TanukiChanges:
+            {
+                if(beat<17 || beat>=field.AttackTicks) break;
+                int size=(int)Math.Clamp(46*field.PixelScale,32,66);
+                var state=g.Save();
+                g.InterpolationMode=InterpolationMode.NearestNeighbor;
+                g.PixelOffsetMode=PixelOffsetMode.Half;
+                for(int side=-1;side<=1;side+=2)
+                {
+                    var clone=Sprites.Frame(71,Pose.Stand,0,side<0);
+                    for(int group=0;group<=Math.Min(2,(beat-17)/220);group++)
+                    for(int row=group==0?0:-1;row<=1;row+=2)
+                    {
+                        var p=field.TanukiAt(group,side,row);
+                        g.DrawImage(clone,new Rectangle((int)p.X-size/2,(int)p.Y-size*11/18,size,size*11/9));
+                    }
+                }
+                g.Restore(state);
+                break;
+            }
         }
     }
 }

@@ -161,7 +161,9 @@ internal sealed partial class PlayField
     public int Accent => Palette[0];
     public const int Entry = 12, Release = 30;
     public bool Entering => Tick < Entry;
-    public bool Leftward => Entering ? start.X > perch.X : drift < 0;
+    public bool Leftward => Entering ? start.X > perch.X : facingLeft;
+    internal PointF StartPost => new(perch.X,perch.Y);
+    internal bool CasterMoving { get; private set; }
     public int Seed { get; }
     public int Tick { get; private set; }
     // The spell owns its attack and travel time. Only entrance, fade,
@@ -181,7 +183,7 @@ internal sealed partial class PlayField
     {
         get
         {
-            Vector2 p = Entering ? Vector2.Lerp(start, perch, Tick / (float)Entry) : source;
+            Vector2 p = Entering && start!=perch ? Vector2.Lerp(start, perch, Tick / (float)Entry) : source;
             return new(p.X,p.Y);
         }
     }
@@ -197,7 +199,8 @@ internal sealed partial class PlayField
     private readonly bool compact, onDesktop;
     private readonly Vector2 start, perch, min, max;
     private Vector2 source;
-    private int drift;
+    private bool facingLeft;
+    private readonly Vector2[]? course;
     private readonly PlayRunner[] runners;
     private readonly Vector2[] choices = new Vector2[17];
     private readonly List<PlayMark> marks = new(24);
@@ -220,10 +223,10 @@ internal sealed partial class PlayField
         onDesktop = origin.HasValue || positions != null;
         min = onDesktop ? new(36, 44) : new(40, 113);
         max = Vector2.Max(min, onDesktop ? new(width - 36, height - 44) : new(width - 40, height - 48));
-        float altitude = card.Post switch { Post.Center => .48f, Post.High => .25f, _ => .32f };
-        source = perch = new(width / 2f, Math.Max(158, height * altitude));
+        course = BuildCourse();
+        source = perch = course?[0] ?? new(width / 2f, Math.Max(158, height * (card.Post==Post.Center ? .48f : .25f)));
         start = origin is PointF p ? Vector2.Clamp(new(p.X,p.Y), min, max) : perch;
-        drift = card.Post == Post.Roving ? ((seed & 1)==0 ? 1 : -1) : 0;
+        facingLeft = start.X > perch.X;
         runners = new PlayRunner[dodgerIds.Length];
         // 先保留原位，再处理落在边界和战报下的人，最后挪开重叠的人。
         for (int pass = 0; pass < 3; pass++)
@@ -309,6 +312,7 @@ internal sealed partial class PlayField
     {
         if (Done) return;
         Tick++;
+        CasterMoving=false;
         marks.Clear();
         beams.Clear();
         if (Tick >= ClearTick)
@@ -332,16 +336,7 @@ internal sealed partial class PlayField
             return;
         }
 
-        if (Tick>=Release && Tick<Release+AttackTicks && drift!=0 && (Tick-Release)%2==0 &&
-            (Card.Figure!=Figure.FinalSpark || Tick-Release>=FinalIntro && (Tick-Release-FinalIntro)%FinalPeriod>=54))
-        {
-            // Two-beat steps, with a hard turn at the ends. Don't cut
-            // through somebody dodging in front of the caster.
-            var step = source + new Vector2((Card.Figure==Figure.FinalSpark ? 18 : 5) * scale * drift, 0);
-            if (Math.Abs(step.X - perch.X) > width*.105f ||
-                runners.Any(r=>Vector2.DistanceSquared(r.Pos,step)<78*78)) drift = -drift;
-            else source = step;
-        }
+        MoveCaster(Tick-Release);
         if (Tick >= Release - 6) Pattern(Tick-Release);
         if (Entering) return;
         foreach (var b in bullets) b.Predict();
@@ -371,7 +366,8 @@ internal sealed partial class PlayField
         if (!winter && beams.Count==0 && r.Invincible < 12 && (Tick + r.Id) % (2 + r.Id % 2) != 0)
         {
             Vector2 keep = Bound(r.Pos + r.Move);
-            bool free = Vector2.DistanceSquared(keep, source) >= 90 * 90;
+            bool free = Vector2.DistanceSquared(keep, source) >= 90 * 90 &&
+                (course==null || ClosestSquared(keep-source,keep-Upcoming(3)) >= 100*100);
             for (int i = 0; i < runners.Length && free; i++)
             {
                 if (i == index) continue;
@@ -408,6 +404,8 @@ internal sealed partial class PlayField
                 Vector2 next = Bound(old + v);
                 float weight = LookAhead + 1 - t;
                 float casterDistance = Vector2.DistanceSquared(next, source);
+                if (course!=null && Vector2.DistanceSquared(next,Upcoming(t)) < 105 * 105)
+                    cost += 160 * weight;
                 if (casterDistance < 90 * 90) cost += 80 * weight;
                 if (t == 1 && casterDistance < 74 * 74) cost = float.MaxValue;
                 for (int i = 0; i < runners.Length; i++)

@@ -85,22 +85,58 @@ static class LateMechanics
             while(echo.Tick<echo.ClearTick)
             {
                 int t=echo.Tick-PlayField.Release;
-                var fresh=echo.Bullets.Where(seen.Add).Where(b=>b.TargetId!=-1).ToArray();
-                if(fresh.Length>0)
+                var fresh=echo.Bullets.Where(seen.Add).ToArray();
+                Expect(fresh.All(b=>b.TargetId==-1),"echo must spread without locking");
+                if(t%66==42)
                 {
                     bursts.Add(t);
-                    bool upper=bursts.Count%2==1;
-                    Expect(fresh.All(b=>upper?b.Pos.Y<210:b.Pos.Y>558),"wrong echo exit");
+                    var p=echo.EchoDisk(t/66,42).Center;
+                    Expect(fresh.Length==96 && fresh.All(b=>Vector2.Distance(b.Pos,p)<60),
+                        "wrong echo exit");
+                    Expect(fresh.Select(b=>(b.Velocity.X>0,b.Velocity.Y>0)).Distinct().Count()==4,
+                        "echo must burst to all four quadrants");
+                }
+                if(t<echo.AttackTicks && t%66==33)
+                {
+                    var caster=new Vector2(echo.Caster.X,echo.Caster.Y);
+                    Expect(fresh.Length==24 && fresh.All(b=>Vector2.Distance(b.Pos,caster)<16),
+                        "lost independent caster ring");
                 }
                 if(t<echo.AttackTicks && t%66<42)
                 {
                     var disk=echo.EchoDisk(t/66,t%66+1);
-                    Expect(echo.Bullets.Where(b=>b.TargetId==-1).All(b=>
+                    Expect(echo.Bullets.Where(b=>b.PositionAt!=null).All(b=>
                         Vector2.Distance(b.Pos,disk.Center)<=disk.Radius+.01f),"sound field escape");
                 }
                 echo.Step();
             }
             Expect(bursts.SequenceEqual(new[]{42,108,174,240}),"incomplete echo sequence");
+
+            var egret=Cast(Figure.Egret);
+            int lights=0;
+            while(egret.Tick<egret.ClearTick)
+            {
+                var emitters=egret.Beams.Where(b=>b.Age==0).ToArray();
+                if(emitters.Length>0)
+                {
+                    var p=new Vector2(egret.Caster.X,egret.Caster.Y);
+                    Expect(emitters.Length==6 && emitters.All(b=>b.Origin==p),"egret light detached from wing");
+                    lights++;
+                }
+                egret.Step();
+            }
+            Expect(lights==8*13,"incomplete egret passes");
+
+            var lily=Cast(Figure.KillingLily);
+            foreach(int launch in new[]{72,188})
+            {
+                while(lily.Tick<PlayField.Release+launch) lily.Step();
+                float x=lily.Caster.X;
+                for(int i=0;i<18;i++) lily.Step();
+                var roots=lily.Beams.Where(b=>b.Origin.Y==0 && b.Axis.Y>.999f)
+                    .Select(b=>b.Origin.X).Order().ToArray();
+                Expect(roots.Length==3 && Math.Abs(roots[1]-x)<.01f,"lily moved after launch");
+            }
             Console.WriteLine($"LateMechanics {owner} OK, impacts {contacts.Count}, graze freezes {freezes}, pulses {pulses}, bursts {bursts.Count}");
         }
     }

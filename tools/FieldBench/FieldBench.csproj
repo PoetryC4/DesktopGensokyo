@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../CasterMotion.cs" Link="CasterMotion.cs" />
     <Compile Include="../../PlayField.cs" Link="PlayField.cs" />
     <Compile Include="../../SpellTiming.cs" Link="SpellTiming.cs" />
     <Compile Include="../../SpellBook.cs" Link="SpellBook.cs" />

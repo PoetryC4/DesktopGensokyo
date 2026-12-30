@@ -259,7 +259,7 @@ internal sealed class SpellStage : Form
             10 => Pose.Trick,
             _ => Pose.Special
         };
-        Pose lead = field.Entering ? Pose.Cruise : t<PlayField.Release ? Pose.Flourish : cast;
+        Pose lead = field.Entering || field.CasterMoving ? Pose.Cruise : t<PlayField.Release ? Pose.Flourish : cast;
         Actor(who, field.Caster, lead, t, field.Leftward,field.CasterResult,0);
         foreach (var r in field.Runners)
         {

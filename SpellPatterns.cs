@@ -180,14 +180,18 @@ internal sealed partial class PlayField
         }
     }
 
-    internal int EmitterCount => Card.Figure==Figure.Fox ? Math.Clamp(2+2*((Tick-Release)/5),2,12) : 0;
+    // Ran's six pairs fan out in sequence. Once posted, their crosses
+    // stay on the field when Ran flies to the right and back.
+    internal int EmitterCount => Card.Figure==Figure.Fox && Tick>=Release
+        ? Math.Clamp(2+2*((Tick-Release)/7),2,12) : 0;
     internal Vector2 Emitter(int i)
     {
-        float age=Max(0,Tick-Release-(i/2)*5);
-        int side=(i&1)==0 ? -1 : 1;
-        float wave=age*.041f+(i/2)*1.07f;
-        var post=At(.5f+side*(.24f+.158f*Cos(wave)),.39f+.207f*Sin(wave*1.12f));
-        return Vector2.Lerp(source,post,Min(age/9,1));
+        ReadOnlySpan<Vector2> posts=[new(.42f,.825f),new(.395f,.75f),new(.455f,.565f),
+            new(.36f,.49f),new(.12f,.37f),new(.16f,.23f)];
+        int pair=i/2;
+        var p=posts[pair];
+        float u=Math.Clamp((Tick-Release-pair*7)/28f,0,1);
+        return Vector2.Lerp(perch,At(.5f+((i&1)==0 ? -p.X : p.X),p.Y),u);
     }
 
     Vector2 At(float x, float y) => new(width*x,height*y);
@@ -195,10 +199,19 @@ internal sealed partial class PlayField
     {
         if(i==0) return source;
         float jump=Max(0,Min(1,(Tick-Entry)/14f));
-        float x=i switch {1=>.21f,2=>.79f,_=>.5f};
-        float y=i==3 ? .37f : .21f;
-        float t=Max(0,Tick-Release);
-        return Vector2.Lerp(source,At(x+.105f*Sin(t*.067f+i*2.5f),y+.041f*Cos(t*.082f+i)),jump);
+        // The three copies take short hops between bursts. Both the
+        // visible clone and the emission point read this exact position.
+        ReadOnlySpan<Vector2> pads=i switch
+        {
+            1 => [new(.19f,.27f),new(.29f,.31f),new(.18f,.22f),new(.31f,.27f)],
+            2 => [new(.81f,.24f),new(.76f,.33f),new(.88f,.27f),new(.78f,.21f)],
+            _ => [new(.52f,.40f),new(.43f,.38f),new(.58f,.43f),new(.39f,.42f)]
+        };
+        int t=Math.Clamp(Tick-Release-4*i,0,AttackTicks-1);
+        int j=t/38;
+        float u=Math.Clamp((t%38-25)/12f,0,1);
+        var pad=Vector2.Lerp(pads[j%4],pads[(j+1)%4],u);
+        return Vector2.Lerp(source,At(pad.X,pad.Y),jump);
     }
 
     // Constant angular acceleration of the emitter, never of a flying grain.

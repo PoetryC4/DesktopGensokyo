@@ -32,7 +32,7 @@ internal sealed partial class PlayField
     void KillingDoll(int t)
     {
         const int period=KnifePeriod, freeze=FreezeAt, resume=ResumeAt;
-        int volley = t / period, age = t % period;
+        int age = t % period;
         // Freeze survivors too, without resetting their colour or direction.
         if (age==freeze)
             foreach (var knife in bullets) knife.HoldOlderThan(freeze,resume-freeze);
@@ -47,14 +47,6 @@ internal sealed partial class PlayField
                 Fire(source, a, 24 + j, Knife, 0, waitAt:freeze-age, hold:resume-freeze,
                     then:turn ? Polar(next, 13 + i % 5) : null, releaseInk:turn ? 2 : -1);
             }
-
-            // Only the straight, three-deep blue stream is aimed. The rest of
-            // the clock is shared by all visitors, including its eight red hands.
-            if (age is 0 or 3 or 6)
-                foreach (var target in LockOn(volley))
-                    for (int j = 0; j < 3; j++)
-                        Fire(source, target.From(source), 20 + 2 * j, Knife, 0,
-                            waitAt:freeze-age, hold:resume-freeze, target:target.Id);
         }
 
         if (age is >= 6 and < 12)

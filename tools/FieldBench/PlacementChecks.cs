@@ -9,6 +9,7 @@ static class PlacementChecks
         CheckSegments();
         CheckShiveringStar();
         CheckWave();
+        MotionChecks.Run();
         CheckTargeting();
         CheckRecordedPatterns();
         EarlyChecks.Run();
@@ -44,11 +45,11 @@ static class PlacementChecks
                 {
                     f.Step();
                     if(f.Tick<PlayField.Release) Check(f.Bullets.Count==0,"subtitle must precede firing");
-                    if(f.Tick==PlayField.Entry) Check(Math.Abs(f.Caster.X-w*.5f)<.01f,"centre");
+                    if(f.Tick==PlayField.Entry) Check(f.Caster==f.StartPost && (card.Post==Post.Roving || f.Caster.X==w*.5f),"entry post");
                     if(!f.Entering)
                     {
                         Check(InArea(f.Caster) && f.Caster.Y>=158 && f.Caster.Y<=h*.5f,"caster band");
-                        if(Math.Abs(f.Caster.X-w*.5f)>.01f) drifted=true;
+                        if(f.Caster!=f.StartPost) drifted=true;
                     }
                     for(int j=0;j<f.Runners.Count;j++)
                     {

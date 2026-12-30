@@ -6,28 +6,28 @@ internal static partial class SpellBook
 {
     private static SpellCard[] MiddleCards() =>
     [
-        new(37,Figure.HarvestPromise,"丰收「谷物神的允诺」",Post.High,"六簇谷穗的金芒穿过彼此，红米沿光路追出",[0xffca54,0xffed97,0xfd7849,0xe63241]),
-        new(38,Figure.GreatBellFire,"悲运「大钟婆之火」",Post.High,"八条火舌盘成钟口，外缘的火珠先散，内圈接连涌出",[0xf93355,0xff6393,0xff7753,0xffade4]),
-        new(39,Figure.KappaFalls,"水符「河童之幻想大瀑布」",Post.High,"整道水线先压低，浪花向上翻，瀑布从左到右分段倾落",[Sky,Blue,0xb8edff,Aqua]),
+        new(37,Figure.HarvestPromise,"丰收「谷物神的允诺」",Post.Roving,"六簇谷穗的金芒穿过彼此，红米沿光路追出",[0xffca54,0xffed97,0xfd7849,0xe63241]),
+        new(38,Figure.GreatBellFire,"悲运「大钟婆之火」",Post.Roving,"八条火舌盘成钟口，外缘的火珠先散，内圈接连涌出",[0xf93355,0xff6393,0xff7753,0xffade4]),
+        new(39,Figure.KappaFalls,"水符「河童之幻想大瀑布」",Post.Roving,"水线先压低再回升，翻起的浪花下方交替落下几段瀑布",[Sky,Blue,0xb8edff,Aqua]),
         new(33,Figure.PeerlessWind,"「无双风神」",Post.Roving,"浅绿米雨渐密，迟来的赤色横风自两侧交替掠过",[0xb6fba6,0x70eacc,0xff504b,0xff9991]),
         new(33,Figure.RadiantNation,"塞符「天上天下的照国」",Post.High,"成对的金羽一圈圈展开，明亮的光环自后方穿过羽列",[Yellow,0xffa729,0xffeb96,White]),
-        new(41,Figure.FamilySecret,"秘术「一脉单传之弹幕」",Post.High,"内外两层五芒星先分开，星笔的末梢卷起再四散",[0xa398ff,0xffd5a2,0x66c7ff,0xff9a6a]),
-        new(42,Figure.YamatoTorus,"神秘「大和环面」",Post.High,"翡翠梭弹先左后右弯成两道宽弧，三层长带交替穿过彼此",[0x47eaa6,0xa9ffef,0x58d7ef,0x68fe72]),
-        new(43,Figure.ShrineRitual,"开宴「二拜二拍一拜」",Post.High,"两拜扫出朱线，空心大玉夹着蓝珠扑向来客，青光收尾",[0x707dfb,0xb0acff,White,0xff8763,0x5ad4fc]),
-        new(43,Figure.RainFrog,"土著神「小小青蛙不输风雨」",Post.High,"白色水柱向上打弯，水冠展开后才降下冰蓝米雨",[0x92dbff,0xb9f4ff,0x5f91fa,0x53eeeb]),
+        new(41,Figure.FamilySecret,"秘术「一脉单传之弹幕」",Post.Roving,"内外两层五芒星先分开，星笔的末梢卷起再四散",[0xa398ff,0xffd5a2,0x66c7ff,0xff9a6a]),
+        new(42,Figure.YamatoTorus,"神秘「大和环面」",Post.Roving,"翡翠梭弹先左后右弯成两道宽弧，三层长带交替穿过彼此",[0x47eaa6,0xa9ffef,0x58d7ef,0x68fe72]),
+        new(43,Figure.ShrineRitual,"开宴「二拜二拍一拜」",Post.Roving,"朱线与青光交错扫过，蓝珠与空心大玉每轮瞄住来客连拍两下",[0x707dfb,0xb0acff,White,0xff8763,0x5ad4fc]),
+        new(43,Figure.RainFrog,"土著神「小小青蛙不输风雨」",Post.Roving,"白色水柱向上打弯，水冠展开后才降下冰蓝米雨",[0x92dbff,0xb9f4ff,0x5f91fa,0x53eeeb]),
 
         new(47,Figure.MiasmaFever,"瘴气「原因不明的热病」",Post.High,"三团毒雾同时凝聚、松脱换色，中心与两翼逆向旋开",[0xff7056,0xff9ca4,0xf590ff,0xd476ed]),
         new(48,Figure.ShiroAsh,"开花爷爷「小白的灰烬」",Post.Roving,"一颗青球分出六枝，粉花沿枝开成红花再落作青珠",[0x6be054,0xffa4c5,0xff746f,0xffdfe8]),
         new(51,Figure.AncientNeedles,"赎罪「古时之针与痛楚的怨灵」",Post.High,"淡蓝怨灵旋开引路，成排赤针在灵火之间摇摆",[0xf4484c,0xffb2aa,0xc2ecff,0xa1a5ff]),
         new(52,Figure.RunawayFusion,"核热「核反应失控」",Post.High,"白热核球先向外撑开，三股深蓝粒子流再从空心卷出",[0xfe5042,0xff9571,0x445dea,0x7898ff]),
         new(53,Figure.UnconsciousGene,"深层「无意识的基因」",Post.Roving,"青蓝双链沿回环的轨迹交叉，尾端一节节松脱",[0x51fb9e,0x4977ff,0xb9ffd5,0x9baeff]),
-        new(53,Figure.SubterraneanRose,"「地底蔷薇」",Post.Center,"橙蓝蔷薇沿红蓝圆环相向滚动，花弧逐轮变长",[0x426cfb,0xff5b44,0x3063ff,0xff921d]),
+        new(53,Figure.SubterraneanRose,"「地底蔷薇」",Post.High,"橙蓝蔷薇沿红蓝圆环相向滚动，花弧逐轮变长",[0x426cfb,0xff5b44,0x3063ff,0xff921d]),
 
         new(54,Figure.GoldScanner,"搜符「黄金探测器」",Post.Roving,"六道金线探路，探针逐根扫到屏幕边缘，触壁才撒下金屑",[0xffd24e,0xfff19b,0xffaf38,White]),
-        new(55,Figure.NightTrain,"化铁「备用伞特急夜晚狂欢号」",Post.High,"两侧列车错时往返，蓝色车窗间穿过一阵阵红色放射弹",[0x5677ff,0x65d7ff,0xf83b49,0xff7381]),
+        new(55,Figure.NightTrain,"化铁「备用伞特急夜晚狂欢号」",Post.Roving,"蓝色列车沿轨道往返，两轮十六路红弹先后瞄住来客的位置",[0x5677ff,0x65d7ff,0xf83b49,0xff7381]),
         new(55,Figure.UmbrellaFlash,"光晕「唐伞惊吓闪光」",Post.High,"伞缘凝成光环，伞骨在预告后突然闪亮，下一圈错开半格",[0xee95ff,0xfe596c,0x7387ff,0xf9d5ff]),
         new(58,Figure.FlawlessVajra,"法灯「无瑕佛法之独钴杵」",Post.Center,"碧绿长杵从一字转为十字，再分开绕行，红米从中央涌出",[0x47ed47,0xabff67,0xff6054,0xffac93]),
-        new(59,Figure.Superhuman,"超人「圣白莲」",Post.Roving,"横纵疾驰的银线先后交叠，旧折线松成弯曲的珠链",[0x829bff,0xd1e6ff,0x7179ec,0xc8a2ff]),
+        new(59,Figure.Superhuman,"超人「圣白莲」",Post.Roving,"沿四角折返，横纵两道银线交叠，旧折线松成弯曲的珠链",[0x829bff,0xd1e6ff,0x7179ec,0xc8a2ff]),
         new(60,Figure.HeianDream,"「平安京的恶梦」",Post.Center,"朱线拆成错行红珠又合拢，白影穿街过巷，终成棋盘",[0xff4056,0xff99aa,White,0xffdbed]),
         new(60,Figure.Yorimasa,"恨弓「源三位赖政之弓」",Post.High,"成对光矢朝天张开，第二重弓从上方扫回并洒下白羽",[0xecadff,0xff74af,0xffdaec,0xc9bdff])
     ];
@@ -66,13 +66,16 @@ internal sealed partial class PlayField
 
     // TH10 P3. The rays from different parts of the ear cross before
     // spreading. A shower follows the same lines while they fade.
+    private Vector2 harvestOrigin;
+
     void MiddleHarvest(int t)
     {
         int age=t%30, rays=compact ? 4 : 6;
+        if(age==0) harvestOrigin=source;
         for(int i=0;i<6;i++)
         {
             float a=phase+i*Tau/6+t/30*.31f;
-            var ear=source+Polar(a,68*scale);
+            var ear=harvestOrigin+Polar(a,68*scale);
             if(age==0) Fire(ear,a,0,Medium,0,bloom:3,lifetime:10);
             for(int j=0;j<rays;j++)
             {
@@ -113,8 +116,12 @@ internal sealed partial class PlayField
         // spills over the lip. The pouring section then travels sideways.
         int n=compact ? 17 : 29;
         if(t%2!=0) return;
-        float y=.055f+.32f*Min(1,t/24f)+.018f*Sin(t*.075f);
-        float centre=.5f-.43f*Cos((t-26)*Tau/110);
+        float y=.07f+.21f*Min(1,t/28f)+.041f*Sin((t-26)*Tau/45);
+        // The water pours on the left first, then spreads across the
+        // field and subsides from the left. This repeats above a moving
+        // player, independently of the magic circle below the waterline.
+        int wave=(t-26)%45;
+        float centre=-.25f+wave*.041f;
         for(int i=0;i<n;i++)
         {
             float x=(i+.5f+.26f*Sin(3.2f*i+t))/n;
@@ -123,7 +130,7 @@ internal sealed partial class PlayField
             Fire(lip,Down,0,Small,2,hold:5,lifetime:5,size:2);
             if((i+t/2)%4==0)
                 Fire(lip,-Down+u*.56f,6+4*Abs(u),Small,2,gravity:.93f,lifetime:16);
-            if(t>=26 && Abs(x-centre)<.23f+.10f*u)
+            if(t>=26 && wave<38 && Abs(x-centre)<.39f+.12f*u)
                 Fire(lip,Down+u*.26f,9+u*4,Small,i%2,gravity:.37f,bloom:3,size:2);
         }
     }
@@ -174,11 +181,14 @@ internal sealed partial class PlayField
             Ring(source,compact?42:68,phase+t*.03f,20,Small,2);
     }
 
+    private Vector2 starOrigin;
+
     void MiddlePentagrams(int t)
     {
         // Stagger concentric stars at the origin. Each entire star travels
         // out as a rigid shape before its five strokes curl and separate.
         int cycle=t/65, age=t%65, steps=compact?7:10;
+        if(age==0) starOrigin=source;
         if(age>=steps*2) return;
         int band=age/steps;
         float radius=(band==0?93:68)*scale;
@@ -191,7 +201,7 @@ internal sealed partial class PlayField
                 float p=b+edge*Tau*2/5;
                 float u=(age%steps)/(float)steps;
                 var v=Vector2.Lerp(Polar(p,radius),Polar(p+Tau*2/5,radius),u);
-                var origin=source;
+                var origin=starOrigin;
                 var turn=Polar(p+Down,(1-2*band)*(6+u*5)*scale);
                 Fire(origin+v,p,0,Small,band,bloom:3,lifetime:72,
                     path:tick=>{
@@ -222,22 +232,26 @@ internal sealed partial class PlayField
 
     void MiddleClap(int t)
     {
-        // Two successive bows start in the lower left, sweeping up.
-        // The blue rays and a pair of compressed bubble clouds mark the claps.
-        int age=t%63;
-        for(int k=0;k<3;k++)
+        // The bows repeat every six seconds. The separate bubble clouds
+        // alternate up and down at ~2 s intervals: only the descending
+        // pair (10, 14, 18 ... s in the clip) takes a target snapshot.
+        // Close the third sweep fully. The last pair of bubbles can
+        // still fire without starting a fourth, truncated laser cycle.
+        int age=t%60;
+        for(int k=0;k<3 && t<180;k++)
         {
-            int j=age-k*21;
-            if(j<0 || j>=21) continue;
+            int j=age-k*20;
+            if(j<0 || j>=20) continue;
             float angle=1.98f+.094f*Max(0,j-5);
             for(int i=-2;i<=2;i++)
-                Beam(source,angle+i*.041f,j<5?0:.094f,3*scale,j,5,16,ink:k==2?4:3);
+                Beam(source,angle+i*.041f,j<5?0:.094f,3*scale,j,5,15,ink:k==2?4:3);
         }
-        if(age<6)
+        int clap=t%40;
+        if(clap<6)
             for(int i=-3;i<=3;i++)
-                Fire(source,-Down+i*.26f,9+age*1.1f,i%3==0?Bubble:Small,i&1,size:i%3==0?6:2);
-        if(age is not (16 or 19 or 37 or 40)) return;
-        foreach(var target in LockOn(t/63*2+(age>=37?1:0)))
+                Fire(source,-Down+i*.26f,9+clap*1.1f,i%3==0?Bubble:Small,i&1,size:i%3==0?6:2);
+        if(clap is not (24 or 27)) return;
+        foreach(var target in LockOn(t/40))
         {
             float a=target.From(source);
             for(int i=-5;i<=5;i++)
@@ -329,10 +343,17 @@ internal sealed partial class PlayField
             int age=t-wave*interval;
             if(age<4) break;
             var centre=ashOrigins[wave];
-            float heading=phase+wave*.72f;
+            // The first six shoots point straight up/down. The next star
+            // branches left/right, halfway between the previous shoots.
+            float heading=(wave&1)==0?Down:0;
+            // Edge seeds have less room. Keep the last blossom and its
+            // secondary emission in bounds even if a guest interrupted
+            // the approach, without separating the branch from its bud.
+            float room=Min(Min(centre.X,width-centre.X),Min(centre.Y,height-centre.Y));
+            float pace=Math.Clamp((room/scale-31)/18,1,16);
             if(age==4)
             {
-                Ring(centre,6,heading,16,Bubble,0,size:10);
+                Ring(centre,6,heading,pace,Bubble,0,size:10);
                 continue;
             }
             for(int row=7;row<=22;row+=3)
@@ -344,7 +365,7 @@ internal sealed partial class PlayField
                 {
                     float a=heading+k*Tau/6;
                     float aim=a+side*(.78f+.24f*Sin(row));
-                    var tip=centre+Polar(a,16*(row-4)*scale);
+                    var tip=centre+Polar(a,pace*(row-4)*scale);
                     if(age!=row)
                     {
                         var bloom=tip+Polar(aim,swell*5*scale);
@@ -401,33 +422,25 @@ internal sealed partial class PlayField
         }
     }
 
-    // Keep the sprite in the desktop flight band and away from the guests;
-    // the spell's moving tip can complete the rest of the route below it.
-    void MiddleTravel(Vector2 wanted)
-    {
-        drift=0;
-        var next=Vector2.Clamp(wanted,new(42,158),new(width-42,height*.5f));
-        if(Vector2.Distance(source,next)>65*scale)
-            next=source+Vector2.Normalize(next-source)*(65*scale);
-        foreach(var r in runners)
-            if(Vector2.DistanceSquared(r.Pos,next)<76*76) return;
-        source=next;
-    }
+    private Vector2 helixPrevious, helixTangent;
 
     void MiddleHelix(int t)
     {
-        Vector2 Track(float beat)
+        // Lay each section along the route actually flown, including any
+        // pauses caused by other guests. A second free-running curve used
+        // to detach the chain when the sprite reached the flight limit.
+        if(t==0)
         {
-            float u=beat*Tau/168;
-            return At(.5f-.348f*Sin(u)+.072f*Sin(2*u),.49f-.245f*Cos(2*u));
+            helixPrevious=source;
+            helixTangent=Vector2.Normalize(new Vector2(-1,1));
         }
-        MiddleTravel(Track(t));
+        var step=source-helixPrevious;
+        if(step.LengthSquared()>.01f) helixTangent=Vector2.Normalize(step);
+        var normal=new Vector2(-helixTangent.Y,helixTangent.X);
         for(int j=0;j<3;j++)
         {
-            float beat=t+j/3f;
-            var centre=Track(beat);
-            var tangent=Vector2.Normalize(Track(beat+.05f)-Track(beat-.05f));
-            var normal=new Vector2(-tangent.Y,tangent.X);
+            float beat=Max(0,t-(2-j)/3f);
+            var centre=Vector2.Lerp(helixPrevious,source,(j+1)/3f);
             for(int s=-1;s<=1;s+=2)
             {
                 float d=s*Sin(beat*Tau/21);
@@ -437,6 +450,7 @@ internal sealed partial class PlayField
                 if(j==0) Fire(at,a,0,Medium,s>0?2:3,bloom:2,lifetime:2,size:3);
             }
         }
+        helixPrevious=source;
     }
 
     void MiddleRose(int t)
@@ -468,7 +482,7 @@ internal sealed partial class PlayField
 
     // TH12. A probe only scatters grains after the tip actually hits the
     // wall. The first six feelers then give way to a travelling fan.
-    private Vector2 goldOrigin;
+    private readonly Vector2[] goldOrigins=new Vector2[36];
 
     void MiddleGold(int t)
     {
@@ -479,8 +493,7 @@ internal sealed partial class PlayField
         int age=t-start;
         if(age==0)
         {
-            goldOrigin=source;
-            Fire(goldOrigin,0,0,Medium,1,bloom:5,size:6,lifetime:5);
+            Fire(source,0,0,Medium,1,bloom:5,size:6,lifetime:5);
         }
         int count=sweep==0?6:sweep==2?(compact?16:24):(compact?24:36);
         for(int i=0;i<count;i++)
@@ -495,12 +508,17 @@ internal sealed partial class PlayField
                 2=>Down+(i%2==0?1:-1)*1.57f*u,
                 _=>PI-.78f+4.7f*u
             };
-            var p=goldOrigin+Polar(angle,55*scale);
+            // Launch the next ray from the moving detector, but never
+            // drag the head of a growing ray away from its own launch.
+            if(elapsed==0) goldOrigins[i]=source;
+            var p=goldOrigins[i]+Polar(angle,55*scale);
             var v=Polar(angle,1);
             float x=(v.X>0?width-p.X:p.X)/Max(.0001f,Abs(v.X));
             float y=(v.Y>0?height-p.Y:p.Y)/Max(.0001f,Abs(v.Y));
             float reach=Min(x,y);
-            int travel=4+(int)Min(5,reach/(125*scale));
+            // Keep the beat even if a nearby guest blocked the caster.
+            // Stretch the tip to the actual wall on the scheduled beat.
+            int travel=4+(int)Round(3*Abs(v.X)+2*Max(0,v.Y));
             if(elapsed>=3+travel) continue;
             Beam(p,angle,0,4*scale,elapsed,3,travel,ink:i%2,
                 length:reach*Min(1,(elapsed+1)/(float)travel));
@@ -548,8 +566,18 @@ internal sealed partial class PlayField
             for(int i=-3;i<=3;i++)
                 Fire(At(x,0)+new Vector2(i*16*scale,0),Down,16,Square,0,size:2);
         }
-        if(t%15<4)
-            Ring(source,compact?14:20,phase+.23f*(t/15),16,Rice,2,size:1);
+        // At ~6, 10.2, 14.4 and 18.6 s the observed spokes are about
+        // 0, -12, -2 and -13 degrees from vertical. The second red
+        // burst within each stop turns again while the blue tracks stay put.
+        int ageAtStop=t%42;
+        int pulse=ageAtStop<15?0:1;
+        if(ageAtStop-15*pulse>=4) return;
+        foreach(var target in LockOn(t/42*2+pulse))
+        {
+            float angle=target.From(source);
+            for(int i=0;i<16;i++)
+                Fire(source,angle+Tau*i/16,16,Rice,2,size:1,target:target.Id);
+        }
     }
 
     void MiddleUmbrella(int t)
@@ -610,14 +638,19 @@ internal sealed partial class PlayField
             Vector2 Joint(int j)
             {
                 float u=j/8f;
-                float x=(j&1)==0?.92f:.08f;
-                float y=.12f+u*.52f;
-                if(cycle%4>=2) x=1-x;
-                return horizontal?At(x,y):At(.92f-u*.84f,.12f+(1-x)*.55f);
+                // The tip visits the bottom-right, bottom-left, top-left
+                // and top-right corners in that order. Each next line
+                // starts at the previous endpoint instead of jumping back.
+                float v=(j&1)==0?1:0;
+                (float x,float y)=(cycle%4) switch
+                {
+                    0=>(v,u),
+                    1=>(1-u,v),
+                    2=>(1-v,1-u),
+                    _=>(u,1-v)
+                };
+                return At(.12f+.76f*x,Max(.2f*height,158)*(1-y)/height+.5f*y);
             }
-            // The glowing tip can dash across the whole monitor at once.
-            // The visible caster follows the end of that dash in short steps.
-            if(cycle==t/gap) MiddleTravel(Joint(Math.Min(8,age+1)));
             for(int i=0;i<8;i++)
             {
                 var from=Joint(i);

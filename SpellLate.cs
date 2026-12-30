@@ -7,25 +7,25 @@ internal static partial class SpellBook
     private static SpellCard[] LateCards() =>
     [
         new(19,Figure.CherrySnow,"樱符「西行樱吹雪」",Post.High,"粉白樱瓣从花心成束涌出，旋向交替，余瓣乘风飘落",[Rose,White,Purple,0xff98d8]),
-        new(65,Figure.ChargedYahoo,"大声「激动 Yahoo」",Post.Roving,"紫色回声在声场内折返，圆心上下移动，收紧后朝来客爆开",[Purple,Rose,0xe674fe,White]),
+        new(65,Figure.ChargedYahoo,"大声「激动 Yahoo」",Post.Roving,"响子另发紫环，移动的声场收紧，在异处向四周爆开",[Purple,Rose,0xe674fe,White]),
         new(66,Figure.PoisonMurder,"毒爪「剧毒杀害」",Post.Roving,"两色锯齿交叉，爪尖与爪根脱开，毒针成束飞散",[0x706bff,0xfc69dd,Purple,White]),
         new(68,Figure.Gagouji,"雷矢「元兴寺的龙卷」",Post.Roving,"金珠牵出螺旋箭尾，箭尾追着金珠数次转折",[Yellow,Amber,0xffec95,White]),
-        new(69,Figure.Banquet,"圣童女「大物忌正餐」",Post.Center,"三股红白珠链从结心卷出，蓝色方符逐层接替",[0xff786a,White,0x6552ff,Blue]),
-        new(71,Figure.TanukiChanges,"「猯藏化弹幕十变化」",Post.Center,"绿兽纵行、交叉换阵，红鸟弯飞与上下对行的纸人陆续加入",[Green,Red,0xff817f,Sky]),
+        new(69,Figure.Banquet,"圣童女「大物忌正餐」",Post.Roving,"红白三叶结留在原处，布都升至上方，游走抛出蓝色方符",[0xff786a,White,0x6552ff,Blue]),
+        new(71,Figure.TanukiChanges,"「猯藏化弹幕十变化」",Post.Roving,"分身分守两翼，绿兽交叉换阵，红鸟和纸人陆续加入",[Green,Red,0xff817f,Sky]),
         new(73,Figure.TidalScale,"鳞符「逆鳞的大惊涛」",Post.Roving,"四色鳞片依序追上浪尖，打旋后从弧边飞出",[Green,Aqua,Sky,Rose]),
         new(74,Figure.NinthHead,"飞头「第九个头」",Post.High,"九颗飞头高低就位，双束红光夹射，蓝珠从头畔散开",[Red,Rose,Blue,Sky]),
-        new(75,Figure.FullMoonHowl,"咆哮「满月的远吠」",Post.Roving,"蓝白雾环短促迸发，雾中小红珠加速飞出",[0x8d96ff,White,Red,0xff727a]),
-        new(77,Figure.KotoRequiem,"筝曲「下克上安魂曲」",Post.Roving,"银蓝琴弦错拍上扬，沿曲线交替扫向内侧",[0xb9beff,White,0x808aff,Sky]),
+        new(75,Figure.FullMoonHowl,"咆哮「满月的远吠」",Post.High,"蓝白雾环短促迸发，雾中小红珠加速飞出",[0x8d96ff,White,Red,0xff727a]),
+        new(77,Figure.KotoRequiem,"筝曲「下克上安魂曲」",Post.Roving,"银蓝琴弦从下方错拍上扬，八桥往返两侧，折返时拨出白珠",[0xb9beff,White,0x808aff,Sky]),
         new(78,Figure.ReverseBow,"逆弓「天壤梦弓的诏敕」",Post.Roving,"两肩的倒箭向上射出，越过顶边后从脚下换色穿回",[Red,Rose,Sky,Green]),
         new(79,Figure.SevenIssun,"「七个一寸法师」",Post.High,"七色双弧轮转张开，绿、黄、蓝、红大玉逐层加入",[Red,Amber,Yellow,Green,Aqua,Blue,Rose]),
         new(80,Figure.SpiritDrum,"二鼓「怨灵绫鼓」",Post.Roving,"金鼓先敲向边缘，接触后从落点反向推出三列红色雁阵",[Yellow,Red,White,Rose]),
         new(80,Figure.Sticking,"六鼓「Alternate Sticking」",Post.Roving,"金色大玉先行，细珠成波跟进，再换手从另一侧敲入",[Yellow,0xffed84,Amber,White]),
-        new(83,Figure.EagleShot,"弹符「鹰已击中」",Post.High,"两重烟环下的红鳞沿切线折射，交织成星芒",[Red,0xff8a88,White,0xffccd4]),
-        new(84,Figure.September,"赏月酒「月狂的九月」",Post.High,"十朵六色小环从花心推出，各自展开，花瓣向内外散落",[Red,Purple,Blue,Aqua,Green,Yellow]),
+        new(83,Figure.EagleShot,"弹符「鹰已击中」",Post.Roving,"两重烟环下的红鳞沿切线折射，交织成星芒",[Red,0xff8a88,White,0xffccd4]),
+        new(84,Figure.September,"赏月酒「月狂的九月」",Post.Roving,"十朵六色小环从花心推出，各自展开，花瓣向内外散落",[Red,Purple,Blue,Aqua,Green,Yellow]),
         new(85,Figure.IndigoDream,"月符「绀色的狂梦」",Post.High,"绀色梦带向上绕出四角，粉色卷线随后沿环绕行",[0x687cff,0xf58ee6,Blue,Rose]),
-        new(86,Figure.Egret,"「孤翼的白鹭」",Post.Roving,"金色光源交替掠过两翼，沿弧线撒出一束束飞光",[Yellow,0xffef96,White,Amber]),
+        new(86,Figure.Egret,"「孤翼的白鹭」",Post.Roving,"探女交替斜掠两翼，俯冲折返，沿途留下成束的金光",[Yellow,0xffef96,White,Amber]),
         new(87,Figure.GrazeInferno,"狱炎「擦弹的狱意」",Post.Roving,"密外环与疏内环向外推进，擦过的红珠原地停留",[Red,0xff4250,Rose,0xff828f]),
-        new(88,Figure.KillingLily,"「杀意的百合」",Post.High,"先掷白球，撞墙后从落点抽出红白花束，三纵两横交叉绽放",[Red,0xff596e,0xff8c93,White]),
+        new(88,Figure.KillingLily,"「杀意的百合」",Post.Roving,"先掷白球，撞墙后从落点抽出红白花束，三纵对齐投球处，与两横交叉绽放",[Red,0xff596e,0xff8c93,White]),
         new(88,Figure.ShiveringStar,"「战栗的寒冷之星」",Post.High,"每组八圈冷白珠，相邻圈错开半个弹距，沿交替空隙左右穿行",[0x8f83ff,0x868aff,0xb1baff,White]),
         new(89,Figure.LunarImpact,"月「月狂冲击」",Post.Roving,"红月在天地间反弹，撞击一边时从对边震出蓝色星潮",[Red,0x7687ff,0xa5caff,White])
     ];
@@ -88,7 +88,10 @@ internal sealed partial class PlayField
     {
         float u=Math.Clamp((beat-18)/(float)(EchoBurst-18),0,1);
         float r=Min(height*.25f,194*scale)*(1-.82f*u*u);
-        var end=At(.5f+.08f*Sin(phase+cycle*2.6f),cycle%2==0?.13f:.83f);
+        var end=cycle switch
+        {
+            0=>At(.5f,.12f), 1=>At(.52f,.62f), 2=>At(.35f,.58f), _=>At(.62f,.57f)
+        };
         return (Vector2.Lerp(echoOrigin,end,u*u),r);
     }
 
@@ -110,18 +113,17 @@ internal sealed partial class PlayField
                     });
             }
         }
+        // 收缩时本体仍有另一圈外发的紫弹。声场解体时向四周散开。
+        if(beat is 33 or 37 or 41)
+            Ring(source,24,phase+beat*.043f,15,Scale,2,size:1);
         if(beat!=EchoBurst) return;
         var (mouth,radius)=EchoDisk(cycle,beat);
-        foreach(var target in LockOn(cycle))
+        for(int i=0;i<96;i++)
         {
-            float aim=target.From(mouth);
-            for(int i=0;i<41;i++)
-            {
-                float a=phase+i*2.4f;
-                float offset=.78f*Sin(a)*(1-.082f*(i%6));
-                Fire(mouth+Polar(a,radius*(.18f+.13f*(i%7))),aim+offset,11+i%9*1.55f,
-                    Scale,i%3==0?1:0,size:1,target:target.Id);
-            }
+            float a=phase+Tau*i/96+cycle*.31f;
+            float v=10+(i*5%13)*1.12f;
+            Fire(mouth+Polar(a,radius*(.18f+.13f*(i%7))),a+.21f*Sin(i*7.3f),v,
+                Scale,i%3==0?1:0,size:1);
         }
     }
 
@@ -147,15 +149,16 @@ internal sealed partial class PlayField
         }
     }
 
+    private Vector2 thunderHead;
     void LateGagouji(int t)
     {
         int turn=t/20, beat=t%20;
-        if(beat>=25) return;
+        if(beat==0) thunderHead=source;
         int sign=turn%2==0?1:-1;
         for(int i=0;i<20;i++)
         {
             float bearing=phase+Tau*i/20+sign*turn*.27f;
-            var origin=source;
+            var origin=thunderHead;
             // 金珠先行，同一条尾巴上的箭矢依次抵达相同的拐点。
             Fire(origin,bearing,15,beat==0?Medium:Arrow,beat%4==3?2:0,path:age=>
             {
@@ -166,12 +169,14 @@ internal sealed partial class PlayField
         }
     }
 
+    private Vector2 banquetOrigin;
     void LateBanquet(int t)
     {
         // 珠链从结心穿出，绕三叶的外缘回卷。蓝方符逐层接替红线。
         if(t<210)
         {
-            var knot=At(.5f,.61f);
+            if(t==0) banquetOrigin=source;
+            var knot=banquetOrigin;
             for(int i=0;i<3;i++)
             for(int j=0;j<2;j++)
             {
@@ -198,6 +203,10 @@ internal sealed partial class PlayField
         }
     }
 
+    // 两翼、外四角、内四角。化身到达的落点也是下一段真正的发射点。
+    internal Vector2 TanukiAt(int group,int side,int row)=>
+        At(.5f+side*(group==2?.29f:.37f),.5f+row*.39f);
+
     void LateTanukiChanges(int t)
     {
         // 录像中有三次布阵，每次先用红光移到新的发射位，再拉开兽列。
@@ -207,10 +216,10 @@ internal sealed partial class PlayField
         if(beat==0)
         {
             for(int side=-1;side<=1;side+=2)
-            for(int dir=-round;dir<=round;dir++)
+            for(int dir=round==0?0:-1;dir<=1;dir+=2)
             {
-                var start=source;
-                var end=At(.5f+side*.34f,.5f+dir*.212f);
+                var start=round==0 ? source : TanukiAt(0,side,0);
+                var end=TanukiAt(round,side,dir);
                 Fire(start,side==1?0:PI,16,Medium,1,bloom:17,lifetime:17,
                     path:age=>Vector2.Lerp(start,end,age/17f));
             }
@@ -223,7 +232,6 @@ internal sealed partial class PlayField
         };
         int walk=beat-17;
         int step=walk%39;
-        bool cross=step>=14 && step<29;
         // 切换前给上一批留出退场时间。
         if((beat>=173 && round<2) || step>=32) return;
         if(step%2==0)
@@ -231,30 +239,32 @@ internal sealed partial class PlayField
             for(int side=-1;side<=1;side+=2)
             for(int dir=-1;dir<=1;dir+=2)
             {
-                float offset=act<2?.34f:.34f+.041f*Sin(walk*.11f);
-                var p=cross?At(.5f+side*.47f,.5f-dir*.47f):At(.5f+side*offset,.5f);
-                float a=cross?Atan2(dir*height,-side*width):dir*Down;
-                Fire(p,a,cross?24:16,Beast,0,size:1,bloom:2,lifetime:64);
+                // 先直上直下，再逐发转向场内，在中央交叉。
+                var p=TanukiAt(0,side,0);
+                float turn=Math.Clamp((step-10)/18f,0,1);
+                float a=dir*(Down+side*(1.74f+.08f*Sin(act))*turn);
+                Fire(p,a,16+9*turn,Beast,0,size:1,bloom:2,lifetime:64);
             }
         }
         if(round>=1 && step%2==1 && (step<16 || act>=4))
         {
             for(int side=-1;side<=1;side+=2)
+            for(int row=-1;row<=1;row+=2)
             {
-                int direction=side, sign=act%2==0?1:-1;
-                var p=At(.5f-side*.48f,sign==1?.27f:.73f);
-                Fire(p,side>0?0:PI,18,Bird,1,bloom:2,lifetime:64,path:age=>
-                    p+new Vector2(direction*age*22,sign*101*Sin(age*.155f))*scale);
+                int direction=-side, sign=-row;
+                var p=TanukiAt(1,side,row);
+                float drift=.39f+.19f*Sin(step*.24f+act);
+                Fire(p,side>0?PI:0,18,Bird,1,bloom:2,lifetime:64,path:age=>
+                    p+new Vector2(direction*age*18,sign*(age*18*drift+77*Sin(age*.155f)))*scale);
             }
         }
         if(round==2 && walk%5==0)
         {
-            int lanes=act-3;
-            for(int i=0;i<lanes;i++)
+            for(int side=-1;side<=1;side+=2)
             for(int dir=-1;dir<=1;dir+=2)
             {
-                float x=(i+.5f+dir*.22f+.14f*Sin(act+i))/lanes;
-                Fire(At(x,dir==1?.01f:.99f),dir*Down,15,PaperMan,dir==1?2:3,bloom:2);
+                var p=TanukiAt(2,side,-dir);
+                Fire(p,dir*Down,15,PaperMan,dir==1?2:3,bloom:2);
             }
         }
     }
@@ -265,7 +275,7 @@ internal sealed partial class PlayField
         if(t%80>=60) return;
         int wave=t/80*4+t%80/15, beat=t%80%15;
         int side=(wave/4)%2==0?1:-1;
-        var start=At(.5f-.19f*side,.34f);
+        var start=source;
         // 四色鳞片沿同一条浪脊前进。各鳞片抵达卷曲的浪尖才从圆弧上松开。
         for(int i=0;i<4;i++)
         {
@@ -363,6 +373,9 @@ internal sealed partial class PlayField
 
     void LateKotoRequiem(int t)
     {
+        // 每逢左右折返，另有一圈白珠留在刚才的拨弦处。
+        if(t is 22 or 72 or 122)
+            Ring(source,20,Down,11,Medium,1);
         // 同一根弦上的小珠走相同的曲线，拨弦时左右相差半个周期。
         for(int side=-1;side<=1;side+=2)
         {
@@ -496,21 +509,23 @@ internal sealed partial class PlayField
     void LateEagleShot(int t)
     {
         int wave=t/75, beat=t%75;
+        if(beat==0) eagleOrigin=source;
         if(beat is 0 or 8)
             for(int i=0;i<32;i++)
-                Fire(source,phase+i*Tau/32+beat*.22f,12,Bubble,2,bloom:4,lifetime:21);
+                Fire(eagleOrigin,phase+i*Tau/32+beat*.22f,12,Bubble,2,bloom:4,lifetime:21);
         if(beat is 20 or 32)
-            Ring(source,31,phase+t*.09f,13,Scale,1);
+            Ring(eagleOrigin,31,phase+t*.09f,13,Scale,1);
         if(beat>=18) return;
         // 烟团包住第一截弹道。鳞片在同一圈顶点上向两侧折弯，交织出星芒。
         for(int i=0;i<10;i++)
         {
             float a=phase+wave*.24f+Tau*i/10;
             for(int side=-1;side<=1;side+=2)
-                Fire(source,a,11,Scale,0,waitAt:14,then:Polar(a+side*1.55f,14),
+                Fire(eagleOrigin,a,11,Scale,0,waitAt:14,then:Polar(a+side*1.55f,14),
                     bloom:13,lifetime:78);
         }
     }
+    private Vector2 eagleOrigin;
 
     void LateSeptember(int t)
     {
@@ -570,24 +585,34 @@ internal sealed partial class PlayField
         }
     }
 
+    private Vector2[]? egretLights;
     void LateEgret(int t)
     {
-        int cycle=t/35, beat=t%35;
-        float side=(cycle&1)==0?1:-1;
-        // 光源从一侧掠向另一侧，依次留下有限长的光条。下一趟镜像飞回。
-        for(int i=0;i<26;i++)
+        // 每 25 拍换向，第八趟结束仍让余光走完。存下发射点，避免光条跟着本体平移。
+        egretLights ??= new Vector2[26];
+        for(int cycle=Math.Max(0,t/25-1);cycle<=Math.Min(7,t/25);cycle++)
         {
-            int age=beat-i/2;
-            if(age<0 || age>=22) continue;
-            float u=i/25f;
-            var p=At(.5f+side*(.86f*u-.43f),.37f-.22f*Sin(u*PI));
-            if(age==0) Fire(p,0,0,Medium,0,bloom:2,lifetime:8);
-            for(int k=0;k<3;k++)
+            int beat=t-cycle*25;
+            int slot=cycle%2*13;
+            float side=(cycle&1)==0?1:-1;
+            if(beat<13)
             {
-                float a=Down+side*((u-.5f)*4.65f+k*Tau/3);
-                float d=Max(0,age-9)*33*scale;
-                float length=(age<5?5:Min(5,age-4))*33*scale;
-                Beam(p+Polar(a,d),a,0,2.9f*scale,age,5,17,length:length,ink:k==1?1:0);
+                egretLights[slot+beat]=source;
+                Fire(source,0,0,Medium,0,bloom:2,lifetime:8);
+            }
+            for(int i=0;i<26;i++)
+            {
+                int age=beat-i/2;
+                if(age<0 || age>=22) continue;
+                float u=i/25f;
+                var p=egretLights[slot+i/2];
+                for(int k=0;k<3;k++)
+                {
+                    float a=Down+side*((u-.5f)*4.65f+k*Tau/3);
+                    float d=Max(0,age-9)*33*scale;
+                    float length=(age<5?5:Min(5,age-4))*33*scale;
+                    Beam(p+Polar(a,d),a,0,2.9f*scale,age,5,17,length:length,ink:k==1?1:0);
+                }
             }
         }
     }
@@ -604,6 +629,7 @@ internal sealed partial class PlayField
     // Each seed follows the chord from Junko's hand to a real edge. The beam
     // starts on the following beat, at the exact last centre of the orb.
     const int LilyFlight=10;
+    private float lilyCenter;
     void LateKillingLily(int t)
     {
         int cycle=t/116;
@@ -617,8 +643,9 @@ internal sealed partial class PlayField
             {
                 // Three downward flowers and a pair crossing from the side
                 // walls. In the film the side-wall seeds land a beat apart.
-                for (int j=0;j<3;j++)
-                    LilySeed(At(.33f+.17f*j,0),Vector2.UnitY,age,true);
+                if(age==0) lilyCenter=Math.Clamp(source.X/width,.20f,.80f);
+                for (int j=-1;j<=1;j++)
+                    LilySeed(At(lilyCenter+.17f*j,0),Vector2.UnitY,age,true);
                 LilySeed(At(1,.52f),-Vector2.UnitX,age-1,true);
                 LilySeed(At(0,.64f),Vector2.UnitX,age-2,true);
             }
@@ -727,7 +754,7 @@ internal sealed partial class PlayField
             if(age==0)
             {
                 var start=source;
-                float dx=(moon%2==0?1:-1)*(13+3*moon)*scale;
+                float dx=(moon%2==0?-1:1)*(13+3*moon)*scale;
                 const int radius=49;
                 // 每个月球都留到本轮最后一次实际触边。随后只让星潮飞行。
                 int last=first+(AttackTicks-launch-first)/traverse*traverse;

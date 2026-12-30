@@ -26,7 +26,8 @@ internal static class MiddleChecks
         Require(At(RadiantNation,1).Bullets.Count(b=>b.Style==Scale)==54 && At(RadiantNation,9).Bullets.Any(b=>b.Style==Small),RadiantNation);
         Require(At(FamilySecret,15).Bullets.Select(b=>b.ColorIndex).Distinct().Count()==2,FamilySecret);
         Require(At(YamatoTorus,0).Bullets.Count==3 && At(YamatoTorus,10).Bullets.Any(b=>b.Velocity.X>0),YamatoTorus);
-        Require(At(ShrineRitual,16).Bullets.Where(b=>b.TargetId>=0).Select(b=>b.TargetId).Distinct().Count()==3,ShrineRitual);
+        Require(!At(ShrineRitual,23).Bullets.Any(b=>b.TargetId>=0) &&
+            At(ShrineRitual,24).Bullets.Where(b=>b.TargetId>=0).Select(b=>b.TargetId).Distinct().Count()==3,ShrineRitual);
         Require(At(RainFrog,8).Bullets.All(b=>b.Style==Small) && At(RainFrog,25).Bullets.Any(b=>b.Style==Rice),RainFrog);
         Require(At(MiasmaFever,2).Bullets[0].ColorIndex!=At(MiasmaFever,63).Bullets.Last(b=>b.PositionAt!=null).ColorIndex,MiasmaFever);
         Require(At(ShiroAsh,0).Bullets.Count==1 && At(ShiroAsh,4).Bullets.Count(b=>b.Style==Bubble)==6
@@ -56,6 +57,45 @@ internal static class MiddleChecks
             && At(HeianDream,188).Beams.Count==7 && At(HeianDream,404).Beams.Count==13 && At(HeianDream,680).Beams.Count(b=>b.WidthAt(0)>0)==13,HeianDream);
         Require(At(Yorimasa,17).Beams.Any(b=>b.Origin.Y==0) && At(Yorimasa,24).Bullets.Any(b=>b.Style==Rice)
             && At(Yorimasa,515).Beams.Where(b=>b.Origin.Y==0).Select(b=>b.Ink).Distinct().Count()==2,Yorimasa);
+        // Test the snapshots against actual guest positions before this beat,
+        // rather than assuming that assigning a TargetId is enough to aim.
+        CheckAim(ShrineRitual,24,27,64);
+        CheckAim(NightTrain,0,3,15);
+        Require(At(HarvestPromise,30).Caster.X<At(HarvestPromise,20).Caster.X,HarvestPromise);
+        Require(At(UnconsciousGene,28).Caster.X<370 && At(UnconsciousGene,112).Caster.X>990,UnconsciousGene);
+        Require(At(Superhuman,8).Caster.X>1000 && At(Superhuman,41).Caster.X<360,Superhuman);
         Console.WriteLine("22 middle-deck phase checks passed");
+
+        static void CheckAim(Figure spell,int first,int repeat,int next)
+        {
+            var f=At(spell,first-1);
+            var saved=new Dictionary<int,Vector2>();
+            for(int t=first;t<=next;t++)
+            {
+                var before=f.Runners.ToDictionary(r=>r.Id,r=>r.Pos);
+                var old=f.Bullets.ToHashSet();
+                f.Step();
+                var fresh=f.Bullets.Where(b=>!old.Contains(b)).ToArray();
+                var aimed=fresh.Where(b=>b.TargetId>=0).GroupBy(b=>b.TargetId).ToArray();
+                Require(f.Beams.All(b=>b.TargetId<0),spell);
+                if(t!=first && t!=repeat && t!=next)
+                {
+                    if(spell==ShrineRitual || t>repeat) Require(aimed.Length==0,spell);
+                    continue;
+                }
+                Require(aimed.Length==3,spell);
+                if(t==next) Require(aimed.Any(g=>!saved.ContainsKey(g.Key)),spell);
+                foreach(var g in aimed)
+                {
+                    if(t==first) saved[g.Key]=before[g.Key];
+                    if(t==repeat) Require(saved.ContainsKey(g.Key),spell);
+                    var goal=t==repeat?saved[g.Key]:before[g.Key];
+                    var aim=Vector2.Normalize(goal-new Vector2(f.Caster.X,f.Caster.Y));
+                    Require(g.Count()==(spell==NightTrain?16:14),spell);
+                    Require(g.All(b=>spell==NightTrain?b.Style==Rice:b.Style is Bubble or Small),spell);
+                    Require(g.Any(b=>Vector2.Dot(aim,Vector2.Normalize(new(b.Velocity.X,b.Velocity.Y)))>.99999f),spell);
+                }
+            }
+        }
     }
 }
