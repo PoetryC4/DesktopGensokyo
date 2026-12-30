@@ -7,7 +7,6 @@ internal readonly record struct SpellTiming(int AttackTicks, int TailTicks)
     {
         Figure.Barrier               => new(196, 62),
         Figure.FinalSpark            => new(257, 25),
-        Figure.MasterSpark           => new(195, 23),
         Figure.Moonlight             => new( 46, 24),
         Figure.Freeze                => new(184, 23),
         Figure.Rainbow               => new(122, 27),
@@ -53,6 +52,7 @@ internal readonly record struct SpellTiming(int AttackTicks, int TailTicks)
         Figure.RadiantNation         => new(178, 27),
         Figure.FamilySecret          => new(150, 54),
         Figure.YamatoTorus           => new(185, 29),
+        Figure.DivineWind            => new(PlayField.WindBeats, 26),
         Figure.ShrineRitual          => new(189, 27),
         Figure.RainFrog              => new(260, 29),
         Figure.MiasmaFever           => new( 76, 52),

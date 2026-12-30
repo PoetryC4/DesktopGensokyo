@@ -24,7 +24,7 @@ internal sealed class PlayRunner(int id, Vector2 home)
 internal readonly record struct PlayMark(PointF Center, int ColorIndex, int Ticks, float Radius);
 
 internal enum Shot { Small, Medium, Large, Rice, Scale, Talisman, Knife, Star, Butterfly, Crystal, Heart, Bubble, Pellet, Petal, Flame, Needle,
-    Doll, Blossom, Rosette, SunOrb, Square, Moon, Beast, Bird, PaperMan, Arrow, Dream, Lily }
+    Doll, Blossom, Rosette, SunOrb, Square, Moon, Beast, Bird, PaperMan, Arrow, Dream, Lily, WindSeal }
 
 // The painted pixel masters and collision discs share their nominal size.
 internal static class ShotSizes
@@ -34,7 +34,7 @@ internal static class ShotSizes
         Shot.Pellet => 3,
         Shot.Rice or Shot.Needle or Shot.Arrow => 4,
         Shot.Crystal or Shot.Flame or Shot.Square or Shot.Dream => 6,
-        Shot.Star or Shot.Butterfly or Shot.Heart => 7,
+        Shot.Star or Shot.Butterfly or Shot.Heart or Shot.WindSeal => 7,
         Shot.Blossom or Shot.Beast or Shot.Bird or Shot.PaperMan => 8,
         Shot.Medium or Shot.Doll => 9,
         Shot.Rosette => 10, Shot.Bubble => 12, Shot.Large => 15,
@@ -63,6 +63,10 @@ internal sealed class PlayBullet(Vector2 origin, Vector2 speed, Shot style, int 
     // Absolute position after n active beats. Cache the overlapping predictions:
     // a curved shot needs only one new sample per beat after launch.
     internal Func<int,Vector2>? PositionAt { get; init; }
+    internal float SealAngle { get; init; }
+    internal float ExitAngle { get; init; }
+    internal int TurnAge { get; init; }=int.MaxValue;
+    internal float StampAngle => age>=TurnAge ? ExitAngle : SealAngle;
     int cachedAge=-1;
     internal ulong Touched;
     private int age;
@@ -224,7 +228,8 @@ internal sealed partial class PlayField
         min = onDesktop ? new(36, 44) : new(40, 113);
         max = Vector2.Max(min, onDesktop ? new(width - 36, height - 44) : new(width - 40, height - 48));
         course = BuildCourse();
-        source = perch = course?[0] ?? new(width / 2f, Math.Max(158, height * (card.Post==Post.Center ? .48f : .25f)));
+        float elevation=card.Figure==Figure.DivineWind ? .378f : card.Post==Post.Center ? .48f : .25f;
+        source = perch = course?[0] ?? new(width / 2f, Math.Max(158, height*elevation));
         start = origin is PointF p ? Vector2.Clamp(new(p.X,p.Y), min, max) : perch;
         facingLeft = start.X > perch.X;
         runners = new PlayRunner[dodgerIds.Length];

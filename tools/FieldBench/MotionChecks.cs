@@ -39,15 +39,13 @@ internal static class MotionChecks
             if(moved) moving++;
         }
 
-        foreach(var card in new[]{MasterSpark,FinalSpark})
+        var spark=Start(FinalSpark);
+        while(!spark.Done)
         {
-            var f=Start(card);
-            while(!f.Done)
-            {
-                f.Step();
-                foreach(var ray in f.Beams)
-                    Require(!f.CasterMoving && ray.Origin==new Vector2(f.Caster.X,f.Caster.Y),card,"cannon left its post");
-            }
+            spark.Step();
+            foreach(var ray in spark.Beams)
+                Require(!spark.CasterMoving && ray.Origin==new Vector2(spark.Caster.X,spark.Caster.Y),
+                    FinalSpark,"cannon left its post");
         }
         foreach(var card in new[]{DollKnives,Fox,Copies})
         {

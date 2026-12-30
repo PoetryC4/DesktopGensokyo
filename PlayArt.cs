@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 
@@ -19,7 +18,7 @@ internal static partial class PlayArt
             return field.Card.Figure switch
             {
                 Figure.Barrier => new(8,2,Shot.Talisman,c),
-                Figure.MasterSpark => new(5,2,Shot.Star,c),
+                Figure.DivineWind => new(5,2,Shot.WindSeal,c),
                 Figure.FinalSpark => new(10,3,Shot.Star,c),
                 Figure.Moonlight => new(6,2,Shot.Small,c),
                 Figure.Freeze => new(6,2,Shot.Crystal,c),
@@ -67,107 +66,109 @@ internal static partial class PlayArt
     static readonly Dictionary<Shot, string[]> Masks = new()
     {
         [Shot.Rice] = [
-            "....ooooo....",
-            "..ootttttoo..",
-            ".ot++++++tto.",
+            ".....ooo.....",
+            "...ot+++to...",
+            ".ot+++++++to.",
             "ot+++++++++to",
-            ".ot++++++tto.",
-            "..xoottttoo..",
-            "....xxooo...."
+            ".ot+++++++to.",
+            "...ot+++to...",
+            ".....ooo....."
         ],
         [Shot.Scale] = [
-            "ooo..........",
-            "xotoo........",
-            ".xtttoo......",
-            "..xt++too....",
-            "..ot++++too..",
-            "...ot+++++too",
-            "...ot++++++tt",
-            "...ot+++++too",
-            "..ot++++too..",
-            "..xt++too....",
-            ".xtttoo......",
-            "xotoo........",
-            "ooo.........."
+            ".............",
+            "oooot........",
+            ".xt+ttoo.....",
+            "..oootttoo...",
+            "....xxooo+to.",
+            "...ot++too+to",
+            "..ot++++tooto",
+            "...ot++too+to",
+            "....xxooo+to.",
+            "..oootttoo...",
+            ".xt+ttoo.....",
+            "oooot........",
+            "............."
         ],
         [Shot.Talisman] = [
             "ooooooooooooooo",
-            "ottttttttttttto",
-            "o+ooo+o+ooo+++o",
-            "o+oto+o++o++o+o",
-            "o+ooo+o+ooooo+o",
-            "o+++++o++o++o+o",
-            "o+o+o+o++ooo++o",
-            "ottttttttttttto",
-            "xxxxxxxxxxxxxxx"
+            "ot+++++++++++to",
+            "o+oo+o+ooooo++o",
+            "o++ooo+o+++oo+o",
+            "o+ooo++oooo+++o",
+            "o++ooo+o+o+oo+o",
+            "o+oo+o+oooo+++o",
+            "ot+++++++++++to",
+            "ooooooooooooooo"
         ],
         [Shot.Knife] = [
-            "......oo...............",
-            "......toooo............",
-            "oooooo*ttttoooooooo....",
-            "ottttt*++++++++++++ttoo",
-            "xxxxxx*ttttttttttoooo..",
-            "......xoooooooo........",
-            "......xx..............."
+            ".....oo................",
+            ".....ot................",
+            ".....otottttt..........",
+            "oooooott+++++++ttt.....",
+            "ot++too+++++++++++++tto",
+            "xooooxo+++++++++tttoo..",
+            ".....oxotttttoo........",
+            ".....ox................",
+            ".....oo................"
         ],
         [Shot.Star] = [
-            ".......o.......",
-            "......oto......",
-            "......oto......",
-            ".....ot+to.....",
-            ".....ot+to.....",
-            "ooooot+++tooooo",
-            ".ottt+++++ttto.",
-            "..ot+++++++to..",
+            ".......t.......",
+            "......tot......",
+            "......txt......",
+            ".....totot.....",
+            ".....tt+tt.....",
+            "tttto+++++otttt",
+            ".txot+++++toxt.",
+            "..tot+++++tot..",
             "...ot+++++to...",
-            "....t+++++t....",
-            "...ot++t++to...",
-            "...otttottto...",
-            "...otox.xoto...",
-            "..oox.....xoo..",
-            "..x.........x.."
+            "....tt+++tt....",
+            "...tootttoot...",
+            "...txt...txt...",
+            "..tot.....tot..",
+            "..tt.......tt..",
+            "..............."
         ],
         [Shot.Butterfly] = [
-            ".............ooooo.",
-            "...........oot++to.",
-            "..........ot+ottox.",
-            ".........ot+ttoox..",
-            "..oooo..ot++toox...",
-            ".ottttoot+tttox....",
-            ".ot+ot+totttto.....",
-            ".xotttttt+otx..o...",
-            "..xxoott++oo..o....",
-            ".....xxot+++oo.....",
-            "..xxoott++oo..o....",
-            ".xotttttt+otx..o...",
-            ".ot+ot+totttto.....",
-            ".ottttoot+tttox....",
-            "..oooo..ot++toox...",
-            ".........ot+ttoox..",
-            "..........ot+ottox.",
-            "...........oot++to.",
-            ".............ooooo."
+            "..............ttoo.",
+            "............ot++to.",
+            "...........ot++otx.",
+            "..........ot++tot..",
+            "..otto...ot++tot...",
+            "ot+++to.ot+ttot....",
+            "ottot+to++otot.....",
+            ".ottot++t+tox..t...",
+            "..xoottt+tto.ot....",
+            ".....ot++++oto.....",
+            "..xoottt+tto.ot....",
+            ".ottot++t+tox..t...",
+            "ottot+to++otot.....",
+            "ot+++to.ot+ttot....",
+            "..otto...ot++tot...",
+            "..........ot++tot..",
+            "...........ot++otx.",
+            "............ot++to.",
+            "..............ttoo."
         ],
         [Shot.Crystal] = [
-            "......o......",
-            "....ootoo....",
-            ".o.o.oto.o.o.",
-            ".too.oto.oot.",
-            "..otoo+ooto..",
-            ".ooott+ttooo.",
-            "ottt+++++ttto",
-            ".ooott+ttooo.",
-            "..otoo+ooto..",
-            ".too.oto.oot.",
-            ".o.o.oto.o.o.",
-            "....ootoo....",
-            "......o......"
+            "......t......",
+            ".....oto.....",
+            ".....o+o.....",
+            "....tt+tt....",
+            "...to+++ot...",
+            "..oot+++too..",
+            "tt+++++++++tt",
+            "..oot+++too..",
+            "...to+++ot...",
+            "....tt+tt....",
+            ".....o+o.....",
+            ".....oto.....",
+            "......t......"
         ],
         [Shot.Heart] = [
             "...ooo...ooo...",
-            "..ottoo.ottoo..",
-            ".ot++ttottttto.",
-            "ot++++tt++++tto",
+            "..o++to.ot++o..",
+            ".o+tttotott++o.",
+            "ottt+++++++ttto",
             "ot+++++++++++to",
             "ot+++++++++++to",
             "ot+++++++++++to",
@@ -181,37 +182,37 @@ internal static partial class PlayArt
             "..............."
         ],
         [Shot.Petal] = [
-            "...oo...oo...",
-            "..ottoootto..",
-            ".ot++tt++tto.",
-            ".ot++++++tto.",
-            "..ot++++tto..",
-            "..ot++++tto..",
-            "...ot++tto...",
-            "....ottox....",
-            ".....oxo....."
+            ".............",
+            "....otttto...",
+            ".oot++++++to.",
+            "..ot+++++++to",
+            "...ot+++++++o",
+            "..ot+++++++to",
+            ".oot++++++to.",
+            "....otttto...",
+            "............."
         ],
         [Shot.Flame] = [
-            ".........o.......",
-            "......ooootoo....",
-            ".....ottttttoo...",
-            ".oo.ott++++tto...",
-            "..oot++tt+++too..",
-            "....ot+ttt+++to..",
-            "ooottt++t+++++to.",
-            ".xoottt+++++++to.",
-            "...xottt+++++tto.",
-            ".....xootttttoo..",
-            "...oo.oxoooox....",
-            "......xxoo.......",
-            "........x........"
+            ".................",
+            ".......ooo.......",
+            ".....oottttoo....",
+            "..oooot++++ttoo..",
+            "...ot++++++++too.",
+            ".oot+++++++++++to",
+            "oot++++++++++++to",
+            "..ot+++++++++++to",
+            "...xot+++++++too.",
+            ".oooottt+++ttoo..",
+            "......oottttoo...",
+            "........ooo......",
+            "................."
         ],
         [Shot.Needle] = [
-            "o....................",
-            "otoooooooooooo.......",
-            "ottttt++++++++++++tto",
-            "xooooooooooooo.......",
-            "x...................."
+            "........oooooo.......",
+            "..oooottt+++++ttoo...",
+            "ott++++++++++++++++to",
+            "..oooottt+++++ttoo...",
+            "........oooooo......."
         ],
         [Shot.Lily] = [
             ".............oo......",
@@ -285,6 +286,23 @@ internal static partial class PlayArt
             "......xxoooooxx......",
             "........xxxxx........"
         ],
+        [Shot.WindSeal] = [
+            "tooooooooooooot",
+            "o+++++++++++++o",
+            "o+ttttttttttt+o",
+            "o+t+ooooo+o+t+o",
+            "o+tooo+oooott+o",
+            "o+t+o+oo+oo+t+o",
+            "o+t+ooooooo+t+o",
+            "o+t+++oo++++t+o",
+            "o+toooooooo+t+o",
+            "o+t+oo+o++o+t+o",
+            "o+t+++ooooo+t+o",
+            "o+t+oo++o+++t+o",
+            "o+ttttttttttt+o",
+            "o+++++++++++++o",
+            "tooooooooooooot"
+        ],
         [Shot.Square] = [
             "ottttttttttto",
             "ot+++++++++to",
@@ -345,13 +363,15 @@ internal static partial class PlayArt
             "..x.......x.."
         ],
         [Shot.Arrow] = [
-            ".oo..........o.......",
-            ".otoo........oto.....",
-            "..ottto......ottoo...",
-            "xxxoot++++++++++++too",
-            "..ottto......ottoo...",
-            ".otoo........oto.....",
-            ".oo..........o......."
+            "..............o......",
+            "..............oto....",
+            "..............o+to...",
+            "..oo...........o++to.",
+            "ottttttttttttt++++++t",
+            "..oo...........o++to.",
+            "..............o+to...",
+            "..............oto....",
+            "..............o......"
         ],
         [Shot.Dream] = [
             "......ooooooo......",
@@ -369,91 +389,26 @@ internal static partial class PlayArt
     };
 
     const int Turns = 32;
-    readonly record struct Stamp(Shot Shape, int Radius, int Turn);
-    static readonly ConcurrentDictionary<Stamp, Rectangle[][]> Stamps = new();
-
     // Crater centres in a 76-pixel master, shaded from upper left.
     static readonly (int X,int Y,int R)[] Craters =
         [(-18,-20,7),(-8,-26,3),(12,-12,10),(19,-21,4),(23,8,6),(-15,8,9),
          (-22,19,4),(5,22,8),(-3,14,3),(-26,-3,5),(0,-7,4),(30,-2,2)];
 
-    static int Ball(Shot s, int x, int y, int r)
+    static int LunarPixel(int x,int y,int r)
     {
         float d = MathF.Sqrt(x*x+y*y);
-        if (s==Shot.Moon)
+        if (d>r) return -1;
+        if (d>r-1.8f) return 5;
+        int u0=x*38/r,v0=y*38/r;
+        foreach(var (cx,cy,size) in Craters)
         {
-            if (d>r) return -1;
-            if (d>r-1.8f) return 5;
-            int u0=x*38/r,v0=y*38/r;
-            foreach(var (cx,cy,size) in Craters)
-            {
-                int dx=u0-cx,dy=v0-cy,q=dx*dx+dy*dy;
-                if(q>size*size) continue;
-                if(q>(size-2)*(size-2)) return dx+dy<0?1:4;
-                return dx+dy>size/2?3:2;
-            }
-            int light=u0+v0+((x&1)==(y&1)?1:-1);
-            return light>32?1:light>14?2:light>-19?3:4;
+            int dx=u0-cx,dy=v0-cy,q=dx*dx+dy*dy;
+            if(q>size*size) continue;
+            if(q>(size-2)*(size-2)) return dx+dy<0?1:4;
+            return dx+dy>size/2?3:2;
         }
-        if (s==Shot.SunOrb)
-        {
-            if(d>r) return -1;
-            return d>r-2?1:d>.91f*r?2:d>.78f*r?3:4;
-        }
-        if (s == Shot.Bubble)
-        {
-            // A shell of light. Light passes between the core and the rim.
-            if (d > r + 2.2f) return -1;
-            if (d > r + 1) return (x+y)%2==0 ? 1 : -1;
-            if (d > r - .6f) return 2;
-            if (d > r - 1.7f) return 4;
-            if (d > r - 3.1f) return x+y<0 ? 3 : 2;
-            if (d > r*.55f) return -1;
-            if (d > r*.45f) return 2;
-            if (d > r*.34f) return 3;
-            return 4;
-        }
-        if (d > r-.15f) return -1;
-        if (s==Shot.Pellet) return d <= 1.35f ? 4 : 2;
-        if (s==Shot.Small) return d < r*.44f ? 4 : d < r*.61f ? 3 : x+y > r ? 1 : 2;
-        if (d > r - 1.1f) return x+y > 0 ? 1 : 2;
-        float u=x+.37f*r, v=y+.49f*r;
-        if (u*u+v*v <= r*r*.025f) return 4;
-        if (d > r*.62f) return x+y < -r && d > r*.79f ? 3 : 2;
-        float core = MathF.Sqrt(x*x+(y+.06f*r)*(y+.06f*r))/r;
-        return core<.45f ? 4 : core<.58f ? 3 : 2;
-    }
-
-    static Rectangle[][] Bake(Stamp key)
-    {
-        float angle = key.Turn * MathF.Tau / Turns;
-        float scale = ShotSizes.Radius(key.Shape) / (float)key.Radius;
-        float c = MathF.Cos(angle) * scale, s = MathF.Sin(angle) * scale;
-        Masks.TryGetValue(key.Shape, out var mask);
-        int bound = mask==null ? key.Radius+4 :
-            (int)Math.Ceiling(double.Hypot(mask[0].Length,mask.Length)*.5/scale)+2;
-        int Pixel(int x,int y)
-        {
-            if (mask==null) return Ball(key.Shape,x,y,key.Radius);
-            int u = mask[0].Length / 2 + (int)MathF.Round(x * c + y * s);
-            int v = mask.Length / 2 + (int)MathF.Round(y * c - x * s);
-            return (uint)v < mask.Length && (uint)u < mask[v].Length ? "#xot+*".IndexOf(mask[v][u]) : -1;
-        }
-        List<Rectangle>[] rows = [[], [], [], [], [], []];
-        for (int y=-bound; y<=bound; y++)
-        {
-            int start=-bound,last=-1;
-            for (int x=-bound; x<=bound+1; x++)
-            {
-                int layer=Pixel(x,y);
-                if (layer<0 && (Pixel(x-1,y)>0 || Pixel(x+1,y)>0 || Pixel(x,y-1)>0 || Pixel(x,y+1)>0))
-                    layer=0;
-                if (layer==last) continue;
-                if (last>=0) rows[last].Add(new(start,y,x-start,1));
-                last=layer; start=x;
-            }
-        }
-        return rows.Select(row=>row.ToArray()).ToArray();
+        int light=u0+v0+((x&1)==(y&1)?1:-1);
+        return light>32?1:light>14?2:light>-19?3:4;
     }
 
     public static void Draw(Graphics g, PlayField field, int width, int height)
@@ -473,7 +428,8 @@ internal static partial class PlayArt
                 if (field.Card.Figure == Figure.Barrier && !field.Entering)
                     art.Boundaries(field);
                 if (field.ClockStop>=0) art.StopDial(field);
-                foreach (var beam in field.Beams) art.Ray(beam, width, height, field.Tick);
+                if(field.Card.Figure==Figure.KillingLily) art.Lily(field);
+                else foreach (var beam in field.Beams) art.Ray(beam, width, height, field.Tick);
                 if (field.Beams.Count != 0 && field.Beams[0].Ink<0) art.Charge(field);
                 else if (field.Card.Figure == Figure.RunawayFusion)
                     art.Sun(Point.Round(field.Caster), field.Tick, left);
@@ -497,7 +453,7 @@ internal static partial class PlayArt
                     foreach (var b in field.Bullets)
                         if (b.Forming) art.Bloom(b, seal.Tone(b.ColorIndex),field.PixelScale);
                 foreach (var b in field.Bullets)
-                    if (left<=20 || !b.Forming) art.Bullet(b, field.Tick, left, seal.Tone(b.ColorIndex));
+                    if (left<=20 || !b.Forming) art.Bullet(b,field.Tick,left,seal.Tone(b.ColorIndex),field.Card.Figure==Figure.KillingLily);
                 foreach (var runner in field.Runners)
                     art.Reaction(runner, field.Tick, width, height);
             }
@@ -578,28 +534,7 @@ internal static partial class PlayArt
         static Point Offset(Point p, float r, float a) =>
             new(p.X + (int)MathF.Round(MathF.Cos(a) * r), p.Y + (int)MathF.Round(MathF.Sin(a) * r));
 
-        void Print(Point p, Shot style, int radius, int turn, Color tone)
-        {
-            var key = new Stamp(style,Math.Clamp(radius,2,72),turn & (Turns-1));
-            var layers = Stamps.GetOrAdd(key, Bake);
-            g.TranslateTransform(p.X,p.Y);
-            for (int i=0; i<layers.Length; i++)
-            {
-                if (layers[i].Length==0) continue;
-                brush.Color=i switch
-                {
-                    0 => Ink,
-                    1 => Color.FromArgb(tone.R*2/3,tone.G/2,tone.B*2/3),
-                    2 => tone,
-                    3 => Color.FromArgb((tone.R+255)/2,(tone.G+255)/2,(tone.B+255)/2),
-                    4 => White, _ => Gold
-                };
-                g.FillRectangles(brush,layers[i]);
-            }
-            g.TranslateTransform(-p.X,-p.Y);
-        }
-
-        public void Bullet(PlayBullet b, int tick, int left, Color tone)
+        public void Bullet(PlayBullet b, int tick, int left, Color tone,bool lily=false)
         {
             var p = Point.Round(b.Center);
             if (left<=20)
@@ -609,9 +544,9 @@ internal static partial class PlayArt
             }
             if (b.Style==Shot.Doll) { AlicePuppets.Draw(g, b, tick); return; }
             if (b.Style==Shot.Moon) tone=Rgb(0x8b849c);
-            if (b.Style is Shot.Moon or Shot.SunOrb)
+            if (b.Style is Shot.Moon)
             {
-                Color halo=b.Style==Shot.Moon ? Rgb(0xff5442) : tone;
+                Color halo=Rgb(0xff3252);
                 for(int band=5;band>=1;band--) Disc(p,b.Radius+band*3,Fade(halo,15+(5-band)*9));
             }
             var v = b.Velocity == PointF.Empty ? b.Heading : b.Velocity;
@@ -619,11 +554,14 @@ internal static partial class PlayArt
             {
                 Shot.Small or Shot.Large or Shot.Medium or Shot.Bubble or Shot.Pellet or Shot.Heart or Shot.Crystal => 0,
                 Shot.Moon or Shot.SunOrb or Shot.Square or Shot.Beast or Shot.Bird or Shot.PaperMan or Shot.Doll => 0,
+                Shot.WindSeal => (int)MathF.Round(b.StampAngle*Turns/MathF.Tau),
                 Shot.Star => tick/2+b.ColorIndex*3,
                 Shot.Rosette or Shot.Blossom => tick/5+b.ColorIndex*3,
                 _ => (int)MathF.Round(MathF.Atan2(v.Y,v.X)*Turns/MathF.Tau)
             };
-            Print(p,b.Style,(int)MathF.Round(b.Radius),turn,tone);
+            if(lily && b.Style==Shot.Bubble)
+                Print(p,Shot.Large,(int)b.Radius,0,Rgb(0xffb2be));
+            else Print(p,b.Style,(int)b.Radius,turn,tone);
         }
 
         // A decorative corona behind the caster, below all live projectiles.

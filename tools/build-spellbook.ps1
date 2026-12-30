@@ -47,7 +47,7 @@ $cards = foreach ($entry in $entries) {
     $ticks = @($entry.Ticks)
     if ($ticks.Count -ne 4 -or $ticks[0] -ne 19) { throw "Invalid gallery timing for $id" }
     $frames = foreach ($tick in $ticks) {
-        $file = Join-Path $Samples "spell-$id-$tick.png"
+        $file = Join-Path $Samples "transparent/spell-$id-$tick.png"
         $bytes = [IO.File]::ReadAllBytes($file)
         if ($bytes.Length -lt 32 -or [BitConverter]::ToString($bytes,0,8) -ne '89-50-4E-47-0D-0A-1A-0A') { throw "Invalid sample $file" }
         [Convert]::ToBase64String($bytes)
@@ -111,7 +111,9 @@ article{border-top:3px solid var(--gold);padding:0 16px 14px}
 #who::before{content:"◆";font-size:11px;margin-right:8px;color:var(--gold)}
 h2{font-size:clamp(17px,1.4vw,23px)}
 #post{margin-left:auto;color:var(--gold);font-size:13px}
+#backdrop{font-size:13px;min-height:30px;padding:4px 12px;color:var(--gold)}
 #view{display:block;padding:0;width:100%;background:#283047;border:1px solid #515a7e;cursor:zoom-in}
+#view,#large{background-color:#283047}
 #view img{display:block;width:100%;height:min(51vw,calc(100dvh - 308px),684px);min-height:315px;object-fit:contain}
 .controls{margin:13px 0 10px;justify-content:space-between}
 .controls button{min-height:37px;padding:6px 14px;font-size:14px}
@@ -166,7 +168,7 @@ footer{gap:5px}.controls>button{flex:1}h2{font-size:16px}#post{font-size:12px}
 <p id="empty" hidden>没有符合条件的符卡</p>
 </aside>
 <article>
-<div class="meta" aria-live="polite"><span id="who"></span><h2 id="title"></h2><span id="post"></span></div>
+<div class="meta" aria-live="polite"><span id="who"></span><h2 id="title"></h2><span id="post"></span><button id="backdrop" aria-label="切换深色、浅色或双色背景">深色底</button></div>
 <button id="view" title="放大查看" aria-label="放大当前静帧"><img id="shot" alt="" width="1152" height="684"></button>
 <div class="controls"><button id="prev">◀　上一张</button><div class="frames" id="frames" role="group" aria-label="静帧时刻">
 <button>宣告</button><button>8.2 秒</button><button>11.2 秒</button><button>13.8 秒</button>
@@ -187,7 +189,7 @@ footer{gap:5px}.controls>button{flex:1}h2{font-size:16px}#post{font-size:12px}
 </div></details>
 </article>
 </main>
-<footer><span>程序绘制的静帧样片采用纯色底，桌面运行时背景透明。</span>
+<footer><span>静帧保留实际透明度。点右上角的底色按钮可切换底色。</span>
 <span><kbd>↑ ↓</kbd>切换符卡　<kbd>← →</kbd>切换静帧　<kbd>/</kbd>搜索　点击画面放大</span></footer>
 <dialog id="zoom" aria-label="静帧大图"><img id="large" alt=""><div class="row"><span id="caption"></span><button id="close">关闭　Esc</button></div></dialog>
 <script id="deck" type="application/json">__CARDS__</script>
@@ -200,7 +202,14 @@ const originals = cards.filter(c=>!c.variant);
 const frameButtons = [...$('frames').children];
 const number = n => String(n+1).padStart(2,'0');
 const simplify = str => str.normalize('NFKC').toLowerCase().replace(/[\s·「」]/g,'');
-let selected = cards.find(c=>c.id==='RisingGame') || cards[0], frame = 3, visible = cards;
+let selected = cards.find(c=>c.id==='DivineWind') || cards[0], frame = 1, visible = cards;
+const backgrounds=[['深色底','#283047'],['浅色底','#faf6ee'],['双色底','linear-gradient(90deg,#1a1c32 50%,#faf6ee 50%)']];
+let shade=0;
+$('backdrop').onclick=()=>{
+    shade=(shade+1)%backgrounds.length;
+    $('backdrop').textContent=backgrounds[shade][0];
+    for(const id of ['view','large']) $(id).style.background=backgrounds[shade][1];
+};
 for(const key of ['tier','aim']) for(const text of new Set(cards.map(c=>c[key]))) $(key).add(new Option(text,text));
 $('summary').textContent = actors.length+' 位施法者　/　'+originals.length+' 张符卡';
 for(const name of actors) $('filter').add(new Option(name,name));

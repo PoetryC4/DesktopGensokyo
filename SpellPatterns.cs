@@ -94,8 +94,8 @@ internal sealed partial class PlayField
             case Figure.Barrier:
                 Duplex(t);
                 break;
-            case Figure.FinalSpark: case Figure.MasterSpark:
-                SparkPattern(t,Card.Figure==Figure.FinalSpark);
+            case Figure.FinalSpark:
+                SparkPattern(t);
                 break;
             case Figure.Moonlight:
                 Midboss(t);
@@ -150,7 +150,7 @@ internal sealed partial class PlayField
                 EarlyPattern(t);
                 break;
             case Figure.HarvestPromise or Figure.GreatBellFire or Figure.KappaFalls or Figure.PeerlessWind or
-                 Figure.RadiantNation or Figure.FamilySecret or Figure.YamatoTorus or Figure.ShrineRitual or
+                 Figure.RadiantNation or Figure.FamilySecret or Figure.YamatoTorus or Figure.DivineWind or Figure.ShrineRitual or
                  Figure.RainFrog or Figure.MiasmaFever or Figure.ShiroAsh or Figure.AncientNeedles or
                  Figure.RunawayFusion or Figure.UnconsciousGene or Figure.SubterraneanRose or Figure.GoldScanner or
                  Figure.NightTrain or Figure.UmbrellaFlash or Figure.FlawlessVajra or Figure.Superhuman or

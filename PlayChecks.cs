@@ -66,7 +66,7 @@ sealed partial class Colony
         check(random.IsDisposed && queued.Field.Card is { Owner:10, Figure:Figure.Ripples }
             && Execute("play status").Contains(queued.Field.CardName), "cast 495 replaces the trial and reports the selected card");
         foreach (string input in new[]{"play cast", "play cast 未知角色", "play cast 大妖精",
-            "play cast 魔理沙 火花", "play cast 芙兰 杀人玩偶"})
+            "play cast 魔理沙 火花", "play cast 魔理沙 极限火花", "play cast 觉 极限火花", "play cast 芙兰 杀人玩偶"})
         {
             Execute(input);
             check(spell==queued && !queued.IsDisposed, $"invalid or ambiguous cast leaves the trial intact · {input}");
@@ -74,6 +74,12 @@ sealed partial class Colony
         Execute("play cast 魔理沙 超究极火花");
         check(queued.IsDisposed && spell?.Field.Card is { Owner:1, Figure:Figure.FinalSpark },
             "named spark resolves to Marisa's sweeping beam");
+        Execute("play cast 神奈子 风神之神德");
+        check(spell?.Field.Card is { Owner:42, Figure:Figure.DivineWind, Tier:"Lunatic" },
+            "Kanako casts Mountain of Faith from console");
+        Execute("play cast 觉 风神之神德");
+        check(spell?.Field.Card is { Owner:SpellBook.Satori, Figure:Figure.DivineWind, RecalledFrom:42 },
+            "Satori recalls Kanako's new card");
         Execute("play cast 觉 杀意的百合");
         check(spell?.Field.Card is { Owner:SpellBook.Satori, Figure:Figure.KillingLily, RecalledFrom:88 },
             "named recall keeps Satori as caster and Junko as source");
@@ -339,18 +345,27 @@ sealed partial class Colony
         using var g = Graphics.FromImage(image);
         // An exactly horizontal lock has a zero vertical slope. The beam
         // still reaches the edge, with a translucent fringe over the desktop.
-        var straight = new PlayField(1152,684,SpellBook.All.Single(c=>c.Figure==Figure.MasterSpark),
+        var straight = new PlayField(1152,684,SpellBook.All.Single(c=>c.Figure==Figure.FinalSpark),
             [6],105,new PointF(150,140),[new PointF(980,171)]);
-        while (straight.Tick<PlayField.Release+13) straight.Step();
+        while (straight.Tick<PlayField.Release+53) straight.Step();
+        straight.Runners[0].Pos=new(980,straight.Caster.Y);
+        while (straight.Tick<PlayField.Release+77) straight.Step();
         g.Clear(Color.Transparent);
         PlayArt.Draw(g,straight,image.Width,image.Height);
         g.Flush();
-        check(straight.Beams.Single().Angle==0 && image.GetPixel(1148,171).A>230 &&
-            Enumerable.Range(245,28).Any(y=>image.GetPixel(1148,y).A is >0 and <230) &&
+        var beam=straight.Beams.Single();
+        int axis=(int)MathF.Round(beam.Origin.Y);
+        check(beam.Angle==0 && image.GetPixel(1148,axis).A>230 &&
+            Enumerable.Range(axis+(int)beam.Radius,28).Any(y=>image.GetPixel(1148,y).A is >0 and <230) &&
             image.GetPixel(50,600).A==0, "horizontal laser core, translucent edge and clear background");
         var index = new List<object>();
         var variants = new List<object>();
-        if(samples) PlayArt.WriteShotAtlas();
+        PlayArt.CheckLighting(check);
+        if(samples)
+        {
+            PlayArt.WriteShotAtlas();
+            Directory.CreateDirectory("transparent");
+        }
         foreach (var card in SpellBook.All.Concat(SpellBook.For(SpellBook.Satori))
             .Concat(SpellBook.For(16)).Concat(SpellBook.For(17)))
         {
@@ -365,7 +380,7 @@ sealed partial class Colony
             var track=new List<int[]>();
             int[] ticks=card.Figure switch
             {
-                Figure.MasterSpark => [19,39,59,146],
+                Figure.DivineWind => [19,58,69,85],
                 Figure.FinalSpark => [19,64,109,246],
                 Figure.Moonlight => [19,36,46,55],
                 Figure.RisingGame => [19,38,48,89],
@@ -377,7 +392,7 @@ sealed partial class Colony
                 Figure.Ripples => [19,61,269,472],
                 Figure.Copies => [19,75,110,276],
                 Figure.Hell => [19,86,279,421],
-                Figure.KillingLily => [19,35,49,120],
+                Figure.KillingLily => [19,35,49,122],
                 Figure.ShiveringStar => [19,45,68,215],
                 Figure.Steps => [19,63,80,159],
                 Figure.Freeze => [19,55,81,102],
@@ -414,10 +429,19 @@ sealed partial class Colony
                 bool preview=ticks.Contains(round.Tick);
                 if (round.Tick==10 || (round.Tick-round.ResultTick) is 5 or 12 or 25 or 32 || preview)
                 {
-                    g.Clear(Color.FromArgb(40,48,71));
+                    g.Clear(Color.Transparent);
                     SpellStage.DrawRound(g,round,image.Size);
                     if (samples && preview)
-                        image.Save($"spell-{sampleId}-{round.Tick}.png",ImageFormat.Png);
+                    {
+                        var name=$"spell-{sampleId}-{round.Tick}.png";
+                        image.Save(Path.Combine("transparent",name),ImageFormat.Png);
+                        // Keep the portable stills on their original dark background.
+                        using var flat=new Bitmap(image.Width,image.Height);
+                        using var paper=Graphics.FromImage(flat);
+                        paper.Clear(Color.FromArgb(40,48,71));
+                        paper.DrawImageUnscaled(image,0,0);
+                        flat.Save(name,ImageFormat.Png);
+                    }
                 }
             }
             check(peak>0 && round.Bullets.Count==0 && round.Marks.Count==0 && round.Beams.Count==0, $"telegraph, volleys and clear {card.Name} peak={peak}");
@@ -437,16 +461,62 @@ sealed partial class Colony
 
 internal static partial class PlayArt
 {
+    internal static void CheckLighting(Action<bool,string> check)
+    {
+        using var image=new Bitmap(1152,684,PixelFormat.Format32bppPArgb);
+        using var g=Graphics.FromImage(image);
+        using var art=new Painter(g);
+        foreach(var shape in new[]{Shot.Small,Shot.Medium,Shot.Large,Shot.Bubble,Shot.SunOrb})
+        {
+            int radius=ShotSizes.Radius(shape);
+            var shot=new PlayBullet(new(60,60),new(0,0),shape,0,radius,0,0,0,null,new(1152,684),0,0,-1,0,-1,100);
+            g.Clear(Color.Transparent);
+            art.Bullet(shot,0,90,Color.FromArgb(255,38,67));
+            g.Flush();
+            var core=image.GetPixel(60,60);
+            var rim=image.GetPixel(60+radius,60);
+            var halo=image.GetPixel(62+radius,60);
+            check((shape==Shot.Bubble ? core.A is >0 and <200 && rim.G>230 : core.A==255 && core.G>245)
+                && halo.A is >0 and <200 && halo.R>halo.G && image.GetPixel(60+2*radius,60).A==0
+                && shot.Radius==radius,"projectile light and transparent fringe "+shape);
+        }
+
+        var f=new PlayField(1152,684,SpellBook.All.Single(c=>c.Figure==Figure.KillingLily),[],104);
+        for(int tick=1;tick<=122;tick++)
+        {
+            f.Step();
+            if(tick is not (40 or 49 or 60 or 122)) continue;
+            g.Clear(Color.Transparent);
+            art.Lily(f);
+            g.Flush();
+            var stem=f.Beams[0];
+            int x=(int)MathF.Round(stem.Origin.X);
+            if(tick==40) check(stem.WidthAt(0)==0 && image.GetPixel(x,626).A<245,"lily hairline is harmless");
+            if(tick==49)
+                check(image.GetPixel(x,374).G>230 && image.GetPixel(x+21,374).A is >0 and <245,
+                    "white lily core and translucent red penumbra");
+            if(tick==60) check(stem.WidthAt(0)==0 && image.GetPixel(x+20,374).A<40,"light retracts after pulse");
+            if(tick==122)
+            {
+                int y=(int)MathF.Round(f.Beams.First(b=>b.Length>800 && MathF.Abs(b.Axis.X)>.99f).Origin.Y);
+                var white=image.GetPixel(x,y);
+                check(white.R>245 && white.G>245 && white.B>245,"crossing beams do not occlude the white core");
+            }
+        }
+    }
+
     // Render the real projectile masks at double size for the offline guide.
     internal static void WriteShotAtlas()
     {
-        string[] names = ["小玉","中玉","大玉","米弹","鳞弹","符札","飞刀","星弹","蝶弹","冰晶","心弹","气泡","点弹","花瓣","火焰","光针",
-            "白垩人偶","六瓣花","蔷薇","核热","方框","月球","兽形","鸟形","纸人","箭矢","梦环","百合"];
+        string[] names = ["小玉","中玉","大玉","米弹","鳞弹","符札","飞刀","星弹","蝶弹","冰晶","心弹","空心光玉","点弹","花瓣","火焰","光针",
+            "白垩人偶","六瓣花","蔷薇","核热","方框","月球","兽形","鸟形","纸人","箭矢","梦环","百合","神德方札"];
         var shapes=Enum.GetValues<Shot>();
         if(shapes.Length!=names.Length) throw new InvalidOperationException("Missing shot label");
-        using var image=new Bitmap(1344,868);
+        using var image=new Bitmap(1344,1085);
         using var g=Graphics.FromImage(image);
         g.Clear(Rgb(0x121226));
+        g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+        g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.Half;
         using var art=new Painter(g);
         using var face=new Font("Microsoft YaHei UI",18,FontStyle.Bold,GraphicsUnit.Pixel);
         using var tiny=new Font("Consolas",15,FontStyle.Regular,GraphicsUnit.Pixel);
@@ -456,7 +526,7 @@ internal static partial class PlayArt
         using var fmt=new StringFormat{Alignment=StringAlignment.Center};
         int[] tones=[0xff5176,0x837dff,0xf64f85,0x5ddddd,0xfc81b2,0xff5365,0x72caff,
             0xffc553,0xbb9bf2,0x61d1ff,0xff4d8d,0xf5808b,0x798dff,0xff91ba,0xff8138,0x71bede,
-            0xacace2,0xea89b6,0x5f77ff,0xff4c47,0x6d82ff,0x998eaf,0x71ffac,0xff6345,0x74c7ec,0xff524a,0x7575ff,0xfa3855];
+            0xacace2,0xea89b6,0x5f77ff,0xff4c47,0x6d82ff,0x998eaf,0x71ffac,0xff6345,0x74c7ec,0xff524a,0x7575ff,0xfa3855,0xf54460];
         for(int i=0;i<shapes.Length;i++)
         {
             int x=192*(i%7),y=217*(i/7);
@@ -470,6 +540,22 @@ internal static partial class PlayArt
             art.Bullet(shot,0,90,Rgb(tones[i]));
             g.Restore(state);
             g.DrawString(names[i],face,light,new PointF(x+96,y+176),fmt);
+        }
+        var wind=SpellBook.For(42).Single(c=>c.Figure==Figure.DivineWind);
+        for(int layer=0;layer<wind.Palette.Length;layer++)
+        {
+            int x=192*(1+layer),y=868;
+            g.FillRectangle(panel,x+4,y+4,184,209);
+            var ink=Rgb(wind.Palette[layer]);
+            using var color=new SolidBrush(Blend(ink,White,.34f));
+            g.DrawString(layer<3?"第一组":"第二组",tiny,light,x+12,y+10);
+            for(int j=0;j<4;j++)
+            {
+                var shot=new PlayBullet(new(x+45+34*j,y+94+Math.Abs(2*j-3)*3),new(1,0),Shot.WindSeal,
+                    layer,18,0,0,0,null,new(1344,1085),0,0,-1,0,-1,132) { SealAngle=(j-1.5f)*.13f };
+                art.Bullet(shot,0,90,ink);
+            }
+            g.DrawString(new[]{"内环","中环","外环"}[layer%3],face,color,new PointF(x+96,y+176),fmt);
         }
         image.Save("ShotAtlas.png",ImageFormat.Png);
     }

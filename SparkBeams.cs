@@ -94,13 +94,12 @@ internal sealed partial class PlayField
     // The first Last Word charge is visibly longer than the gaps between
     // sweeps. Use real star bullets here so the gathered ring can unwind.
     const int FinalIntro=54, FinalPeriod=69;
-    void SparkPattern(int t,bool final)
+    void SparkPattern(int t)
     {
         // Three salvos. Each long telegraph fixes the directions of the rays.
-        // Final sweeps through those bearings. Master holds them until release.
+        // Sweep through those bearings, alternating sides after each break.
         const int warning=10, sustain=41;
-        int period=final ? FinalPeriod : 68;
-        if (final && t<FinalIntro)
+        if (t<FinalIntro)
         {
             if(t%3==0)
             {
@@ -115,29 +114,21 @@ internal sealed partial class PlayField
             }
             return;
         }
-        int clock=final ? t-FinalIntro : t;
-        int age=clock%period, volley=clock/period;
+        int clock=t-FinalIntro;
+        int age=clock%FinalPeriod, volley=clock/FinalPeriod;
         int side=(volley%2==0 ? 1 : -1);
         if (age<warning+sustain+3)
         {
             var targets=LockOn(volley);
-            float radius=(final ? 133 : 88)*scale;
+            float radius=133*scale;
+            float sweep=side*.020f;
             foreach (var target in targets)
             {
-                float sweep=final ? side*.020f : 0;
                 float angle=target.From(source)+sweep*(Math.Clamp(age-warning,0,sustain-1)-13);
                 Beam(source,angle,age>=warning ? sweep : 0,radius,age,warning,sustain,target:target.Id);
             }
         }
         // The stars are one shared pattern, independent of lock count.
-        if (!final)
-        {
-            if (t%3==0)
-                for(int i=0;i<16;i++)
-                    Fire(source,phase+i*Tau/16+.28f*Sin(t*.106f),13+(t/3)%3,Shot.Star,t/3,size:2);
-            return;
-        }
-
         // Alternate red and blue rows. The rings gather until the cannon
         // contracts, then unwind together into long curling star trails.
         if (age<=48 && age%3==0)

@@ -8,7 +8,6 @@ internal sealed partial class PlayField
     internal static Stop[] Route(Figure figure) => figure switch
     {
         Figure.FinalSpark => [new(0,.5f,.24f),new(107,.5f,.24f),new(122,.18f,.27f),new(176,.18f,.27f),new(191,.78f,.32f)],
-        Figure.MasterSpark => [new(0,.5f,.25f),new(53,.5f,.25f),new(67,.34f,.30f),new(121,.34f,.30f),new(135,.55f,.21f)],
         Figure.Freeze => [new(0,.5f,.25f),new(17,.62f,.21f),new(29,.62f,.21f),new(40,.50f,.30f),new(54,.38f,.28f),new(66,.29f,.25f),
             new(86,.29f,.25f),new(115,.62f,.22f),new(128,.62f,.22f),new(150,.31f,.30f),new(169,.31f,.30f),new(182,.23f,.23f)],
         Figure.Rainbow => [new(0,.50f,.23f),new(13,.50f,.23f),new(26,.63f,.34f),new(41,.73f,.26f),new(56,.55f,.29f),

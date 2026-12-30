@@ -10,6 +10,7 @@ static class PlacementChecks
         CheckShiveringStar();
         CheckWave();
         MotionChecks.Run();
+        CheckDivineWind();
         CheckTargeting();
         CheckRecordedPatterns();
         EarlyChecks.Run();
@@ -81,6 +82,68 @@ static class PlacementChecks
         Console.WriteLine($"dodged={touched}/{total}, roving={moved}, peak={peak}, shapes={seen.Count}");
     }
 
+    static void CheckDivineWind()
+    {
+        static void Need(bool ok,string message)
+        {
+            if(!ok) throw new InvalidOperationException("Wind: "+message);
+        }
+        foreach(int owner in new[]{42,SpellBook.Satori})
+        {
+            var card=SpellBook.For(owner).Single(c=>c.Figure==Figure.DivineWind);
+            var f=new PlayField(1366,768,card,[0,1,3],104);
+            var start=f.Caster;
+            int[] totals=new int[6];
+            var seen=new HashSet<PlayBullet>();
+            List<int> starts=[];
+            PlayBullet[] inner=[];
+            Vector2 origin=new(start.X,start.Y);
+            Vector2 top=origin-new Vector2(0,48*768f/486);
+            while(!f.Done)
+            {
+                f.Step();
+                int t=f.Tick-PlayField.Release;
+                if(t<0) continue;
+                Need(f.Caster==start && f.Beams.Count==0,"unexpected drift or laser");
+                foreach(var b in f.Bullets)
+                {
+                    if(!seen.Add(b)) continue;
+                    Need(b.TargetId==-1 && b.Style==Shot.WindSeal && b.Forming,"wrong style or target");
+                    int ink=b.ColorIndex;
+                    if(ink%3==0 && totals[ink]%300==0) starts.Add(t);
+                    totals[ink]++;
+                }
+                if(t==27)
+                {
+                    inner=f.Bullets.Where(b=>b.ColorIndex==0).ToArray();
+                    Need(inner.Length==300 && f.Bullets.Count==700,"three complete bands");
+                    Need(inner.All(b=>b.Pos==b.Path[0] && b.Live(0)),"deposited seals must hold");
+                    for(int k=0;k<5;k++)
+                    {
+                        float a=k*MathF.Tau/5;
+                        Vector2 hub=origin+new Vector2(MathF.Sin(a),-MathF.Cos(a))*(48*768f/486);
+                        Need(inner.Count(b=>Math.Abs(Vector2.Distance(b.Pos,hub)-48*768f/486)<.05f)>=60,"missing petal");
+                    }
+                }
+                if(t==38)
+                    Need(inner.Count(b=>Vector2.Distance(b.Pos,top)<11)>=60,"petal does not contract separately");
+                if(t==47)
+                {
+                    var row=inner.Take(4).ToArray();
+                    Vector2 strip=row[3].Pos-row[0].Pos;
+                    Vector2 outward=(row[0].Pos+row[3].Pos)*.5f-top;
+                    Need(strip.Length()>20 && Math.Abs(Vector2.Dot(Vector2.Normalize(strip),Vector2.Normalize(outward)))<.001f,
+                        "four-seal strip is not tangent to flight");
+                }
+                if(t==f.AttackTicks-1)
+                    Need(f.Bullets.Any(b=>b.ColorIndex==5 && b.Velocity!=PointF.Empty),"last blue release missing");
+            }
+            Need(starts.SequenceEqual([0,32,63,94,123,152,180,207,233,259,284,309]),"handoff cadence");
+            Need(totals.SequenceEqual([1800,1200,1200,1800,1200,1200]),"truncated cycle");
+        }
+        Console.WriteLine("Divine Wind: 12 waves, five hubs, six colours, tangent rows and recall OK");
+    }
+
     static void CheckResults()
     {
         static void Require(bool ok,string text)
@@ -129,25 +192,24 @@ static class PlacementChecks
         }
         Require(SpellBook.For(8) is [{ Figure: Figure.DollKnives }] &&
             SpellBook.For(7).Select(s=>s.Figure).SequenceEqual([Figure.Selene,Figure.RoyalFlare]),"EX deck");
-        foreach(var id in new[]{Figure.MasterSpark,Figure.FinalSpark})
+        var spark=At(Figure.FinalSpark,54);
+        var bearings=spark.Beams.ToArray();
+        Require(bearings.Length==3 && bearings.All(b=>b.WidthAt(0)==0),"aim before firing");
+        for(int t=1;t<=18;t++)
         {
-            var f=At(id,id==Figure.FinalSpark ? 54 : 0);
-            var bearings=f.Beams.ToArray();
-            Require(bearings.Length==3 && bearings.All(b=>b.WidthAt(0)==0),"aim before firing");
-            for(int t=1;t<=18;t++)
+            spark.Step();
+            Require(spark.Beams.Count==bearings.Length,"sweep lost a ray");
+            for(int i=0;i<bearings.Length;i++)
             {
-                f.Step();
-                for(int i=0;i<3;i++)
-                {
-                    var b=f.Beams[i];
-                    Require(b.TargetId==bearings[i].TargetId && (b.WidthAt(0)>0)==(t>=10),"locked volley");
-                    Require((b.Angle!=bearings[i].Angle)==(id==Figure.FinalSpark && t>10),"sweep vs straight");
-                }
+                var b=spark.Beams[i];
+                Require(b.TargetId==bearings[i].TargetId && (b.WidthAt(0)>0)==(t>=10),"locked volley");
+                float expected=bearings[i].Angle+Math.Max(0,t-10)*.020f;
+                Require(Math.Abs(b.Angle-expected)<.00001f,"unexpected sweep rate or direction");
             }
-            var ray=f.Beams[0] with { Origin=default,PreviousOrigin=default,Angle=0,PreviousAngle=0 };
-            Require(ray.Clearance(new(320,200),new(320,-200),0)<0 &&
-                ray.Clearance(new(-100,0),new(-90,0),0)>0,"beam crossing or backblast");
         }
+        var ray=spark.Beams[0] with { Origin=default,PreviousOrigin=default,Angle=0,PreviousAngle=0 };
+        Require(ray.Clearance(new(320,200),new(320,-200),0)<0 &&
+            ray.Clearance(new(-100,0),new(-90,0),0)>0,"beam crossing or backblast");
         var moon=At(Figure.Moonlight,7);
         var left=moon.Beams[0].Angle;
         moon.Step();
@@ -196,6 +258,12 @@ static class PlacementChecks
     {
         var all=SpellBook.All;
         var copies=SpellBook.For(SpellBook.Satori);
+        static bool Retired(SpellCard c) => c.Tier.Equals("Normal",StringComparison.OrdinalIgnoreCase)
+            || c.Name.Contains("极限火花");
+        if(all.Any(Retired) || Enumerable.Range(0,90).Any(owner=>SpellBook.For(owner).Any(Retired)))
+            throw new InvalidOperationException("retired Normal card in original or guest deck");
+        if(!SpellBook.For(1).Select(c=>c.Figure).Order().SequenceEqual([Figure.FinalSpark,Figure.DoubleSpark]))
+            throw new InvalidOperationException("Marisa must have only Final Spark and Double Spark");
         if(all.Length!=83 || all.Length!=copies.Length || all.Any(c=>c.Owner==SpellBook.Satori)
             || all.Select(c=>c.Figure).Distinct().Count()!=Enum.GetValues<Figure>().Length)
             throw new InvalidOperationException("duplicate, missing or recursive template");

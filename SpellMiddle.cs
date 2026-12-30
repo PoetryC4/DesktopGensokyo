@@ -13,6 +13,7 @@ internal static partial class SpellBook
         new(33,Figure.RadiantNation,"塞符「天上天下的照国」",Post.High,"成对的金羽一圈圈展开，明亮的光环自后方穿过羽列",[Yellow,0xffa729,0xffeb96,White]),
         new(41,Figure.FamilySecret,"秘术「一脉单传之弹幕」",Post.Roving,"内外两层五芒星先分开，星笔的末梢卷起再四散",[0xa398ff,0xffd5a2,0x66c7ff,0xff9a6a]),
         new(42,Figure.YamatoTorus,"神秘「大和环面」",Post.Roving,"翡翠梭弹先左后右弯成两道宽弧，三层长带交替穿过彼此",[0x47eaa6,0xa9ffef,0x58d7ef,0x68fe72]),
+        new(42,Figure.DivineWind,"「风神之神德」",Post.High,"五瓣符环三层交织，逐层收向各自花心，再分成四枚一排的方札飞散",[0xf54460,0xbd51ef,0x5949ec,0x72cd6e,0x3dd194,0x44c8fa]),
         new(43,Figure.ShrineRitual,"开宴「二拜二拍一拜」",Post.Roving,"朱线与青光交错扫过，蓝珠与空心大玉每轮瞄住来客连拍两下",[0x707dfb,0xb0acff,White,0xff8763,0x5ad4fc]),
         new(43,Figure.RainFrog,"土著神「小小青蛙不输风雨」",Post.Roving,"白色水柱向上打弯，水冠展开后才降下冰蓝米雨",[0x92dbff,0xb9f4ff,0x5f91fa,0x53eeeb]),
 
@@ -46,6 +47,7 @@ internal sealed partial class PlayField
             case Figure.RadiantNation: MiddleSunlight(t); break;
             case Figure.FamilySecret: MiddlePentagrams(t); break;
             case Figure.YamatoTorus: MiddleTorus(t); break;
+            case Figure.DivineWind: WindRitual(t); break;
             case Figure.ShrineRitual: MiddleClap(t); break;
             case Figure.RainFrog: MiddleFrog(t); break;
             case Figure.MiasmaFever: MiddleFever(t); break;

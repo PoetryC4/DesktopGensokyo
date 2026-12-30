@@ -2,13 +2,13 @@
 internal enum Post { High, Center, Roving }
 internal enum Figure
 {
-    Barrier, FinalSpark, MasterSpark, Moonlight, Freeze, Rainbow, Selene,
+    Barrier, FinalSpark, Moonlight, Freeze, Rainbow, Selene,
     RoyalFlare, DollKnives, Scarlet, Ripples, Copies, Resurrection, Fox,
     Wave, Phoenix, Steps, Recitation, Constitution, Hell, ScarletGensokyo,
     FragileWing, BarrageHeart, TableTurning, GuardianDance, WhiteDolls, Stygian, KarmicSlash,
     LifeAndDeath, DanmakuBarrier, FireflyNight, OwlCry, GensokyoLegend, DragonSeal, DoubleSpark,
     RisingGame, BuddhistDiamond, RadiantWorld, ReturningBridge, HarvestPromise, GreatBellFire, KappaFalls,
-    PeerlessWind, RadiantNation, FamilySecret, YamatoTorus, ShrineRitual, RainFrog, MiasmaFever,
+    PeerlessWind, RadiantNation, FamilySecret, YamatoTorus, DivineWind, ShrineRitual, RainFrog, MiasmaFever,
     ShiroAsh, AncientNeedles, RunawayFusion, UnconsciousGene, SubterraneanRose, GoldScanner, NightTrain,
     UmbrellaFlash, FlawlessVajra, Superhuman, HeianDream, Yorimasa, CherrySnow, ChargedYahoo,
     PoisonMurder, Gagouji, Banquet, TanukiChanges, TidalScale, NinthHead, FullMoonHowl,
@@ -27,7 +27,6 @@ internal sealed record SpellCard(int Owner, Figure Figure, string Name, Post Pos
         Figure.Sticking or Figure.LunarImpact => "Extra",
         Figure.Barrier or Figure.LifeAndDeath or Figure.DanmakuBarrier => "Phantasm",
         Figure.FragileWing or Figure.BarrageHeart => "Extra Phantom",
-        Figure.MasterSpark => "Normal",
         Figure.Wave => RecalledFrom.HasValue ? "Lunatic" : "文花帖 EX",
         _ => "Lunatic"
     };
@@ -47,7 +46,6 @@ internal static partial class SpellBook
     [
         new(0,Figure.Barrier,"梦境「二重大结界」",Post.Center,"红白札穿过两重方阵折返，蓝札成环穿过结界",[Red,White,Blue,Rose]),
         new(1,Figure.FinalSpark,"魔炮「超究极火花」",Post.Roving,"红蓝星环蓄积后绽成旋臂，宽幅光炮沿锁定方向横扫",[Red,Blue,Rose,White]),
-        new(1,Figure.MasterSpark,"恋符「极限火花」",Post.Roving,"七色星弹交错散开，蓄力后沿预告方向直射光炮",[Rose,Sky,Yellow,Green,Red,Purple,Amber]),
         new(2,Figure.Moonlight,"月符「月光」",Post.High,"蓝白双束向下合拢，白色小玉自月心一圈圈扩散",[Blue,White,Sky,Purple]),
         new(4,Figure.Freeze,"冻符「完美冻结」",Post.Roving,"彩珠同时冻白，蓝色奇偶扇逐扇瞄准穿过冰阵，白珠解冻改向",[Sky,Green,Blue,Yellow,Rose,White]),
         new(5,Figure.Rainbow,"彩符「彩光乱舞」",Post.Roving,"七色米弹从虹心旋开，偏向一侧的长尾随移位交替",[Red,Amber,Yellow,Green,Sky,Blue,Purple]),

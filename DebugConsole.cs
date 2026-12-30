@@ -337,7 +337,9 @@ sealed class DebugConsole : Form
                 .SequenceEqual(Roster.Ids.Where(SpellBook.CanCast)) && Choices("play cast 大妖精 ").Length==0,
             "manual casting suggests only eligible guests and supports cancellation");
         check(Choices("play cast 芙兰 495").Single().Word=="QED「495年的波纹」"
-            && Choices("play cast molisha 火花").Length==3
+            && Choices("play cast molisha 火花").Length==2
+            && Choices("play cast 神奈子 神德").Single().Word=="「风神之神德」"
+            && Choices("play cast 觉 神德").Single().Word=="想起「风神之神德」"
             && Choices("玩闹 试放 觉 杀意").Single() is { Word:"想起「杀意的百合」" } lily && lily.Note.Contains("纯狐")
             && Choices("play cast 觉 ").Length==SpellBook.All.Length,
             "manual casting matches short names, pinyin, ambiguous keywords and recalled spells");
