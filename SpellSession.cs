@@ -291,7 +291,9 @@ internal sealed class SpellStage : Form
             10 => Pose.Trick,
             _ => Pose.Special
         };
-        Pose lead = field.Entering || field.CasterMoving ? Pose.Cruise : t<PlayField.Release ? Pose.Flourish : cast;
+        // Flandre's everyday Flourish hangs upside down. Declare upright.
+        Pose declaration = who==10 ? Pose.Treasure : Pose.Flourish;
+        Pose lead = field.Entering || field.CasterMoving ? Pose.Cruise : t<PlayField.Release ? declaration : cast;
         Actor(who, field.Caster, lead, t, field.Leftward,field.CasterResult,0);
         foreach (var r in field.Runners)
         {

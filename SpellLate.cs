@@ -25,7 +25,7 @@ internal static partial class SpellBook
         new(85,Figure.IndigoDream,"月符「绀色的狂梦」",Post.High,"绀色梦带向上绕出四角，粉色卷线随后沿环绕行",[0x687cff,0xf58ee6,Blue,Rose]),
         new(86,Figure.Egret,"「孤翼的白鹭」",Post.Roving,"探女交替斜掠两翼，俯冲折返，沿途留下成束的金光",[Yellow,0xffef96,White,Amber]),
         new(87,Figure.GrazeInferno,"狱炎「擦弹的狱意」",Post.Roving,"密外环与疏内环向外推进，擦过的红珠原地停留",[Red,0xff4250,Rose,0xff828f]),
-        new(88,Figure.KillingLily,"「杀意的百合」",Post.Roving,"先掷白球，撞墙后从落点抽出红白花束，三纵对齐投球处，与两横交叉绽放",[Red,0xff596e,0xff8c93,White]),
+        new(88,Figure.KillingLily,"「杀意的百合」",Post.Roving,"前四投各自瞄准出手时的位置，白球直飞到第一面墙，沿墙面法线向内开花，末段三纵两横交叉绽放",[Red,0xff596e,0xff8c93,White]),
         new(88,Figure.ShiveringStar,"「战栗的寒冷之星」",Post.High,"每组八圈冷白珠，相邻圈错开半个弹距，沿交替空隙左右穿行",[0x8f83ff,0x868aff,0xb1baff,White]),
         new(89,Figure.LunarImpact,"月「月狂冲击」",Post.Roving,"红月触边震出星潮，停住后锁定来客，沿直线冲向下一处边缘",[Red,0x7687ff,0xa5caff,White])
     ];
@@ -640,6 +640,23 @@ internal sealed partial class PlayField
     // starts on the following beat, at the exact last centre of the orb.
     const int LilyFlight=10;
     private float lilyCenter;
+    readonly record struct LilyAim(Vector2 Root, Vector2 Inward, int Id);
+    LilyAim[][]? lilyVolleys;
+
+    LilyAim[] AimLilies(int volley)
+    {
+        var targets=LockOn(volley);
+        if(targets.IsEmpty) return [new(new(source.X,height),-Vector2.UnitY,-1)];
+        var aims=new LilyAim[targets.Length];
+        for(int j=0;j<targets.Length;j++)
+        {
+            var target=targets[j];
+            var root=RayToWall(source,target.Position-source,out var inward);
+            aims[j]=new(root,inward,target.Id);
+        }
+        return aims;
+    }
+
     void LateKillingLily(int t)
     {
         int cycle=t/116;
@@ -661,14 +678,17 @@ internal sealed partial class PlayField
             }
             else
             {
-                float offset=i switch { 0=>.91f, 1=>.16f, 2=>.29f, _=>.89f };
-                float x=((Seed+cycle)&1)==0 ? offset : 1-offset;
-                LilySeed(At(x,1),-Vector2.UnitY,age,false);
+                // A new throw can overlap an older bloom. Keep each impact
+                // fixed even after the caster moves or LockOn rotates.
+                lilyVolleys??=new LilyAim[4][];
+                if(age==0) lilyVolleys[i]=AimLilies(cycle*4+i);
+                foreach(var aim in lilyVolleys[i])
+                    LilySeed(aim.Root,aim.Inward,age,false,aim.Id);
             }
         }
     }
 
-    void LilySeed(Vector2 root,Vector2 axis,int age,bool finale)
+    void LilySeed(Vector2 root,Vector2 axis,int age,bool finale,int target=-1)
     {
         if (age<0) return;
         if (age==0)
@@ -676,7 +696,7 @@ internal sealed partial class PlayField
             var origin=source;
             var v=(root-origin)/LilyFlight;
             Fire(origin,Atan2(v.Y,v.X),v.Length()/scale,Bubble,3,size:3,
-                lifetime:LilyFlight, path:n=>Vector2.Lerp(origin,root,n/(float)LilyFlight));
+                target:target,lifetime:LilyFlight, path:n=>n>=LilyFlight ? root : Vector2.Lerp(origin,root,n/(float)LilyFlight));
         }
         int bloom=age-LilyFlight;
         if (bloom<0) return;
@@ -782,15 +802,24 @@ internal sealed partial class PlayField
 
     // Choose the first wall intersected by the ray through the snapshot.
     // Runners lie strictly inside the playfield, even on very wide screens.
-    Vector2 LunarEdge(Vector2 from,Vector2 direction)
+    Vector2 RayToWall(Vector2 from,Vector2 direction,out Vector2 inward)
     {
+        if(direction==Vector2.Zero) direction=Vector2.UnitY;
         float dx=direction.X>0 ? (width-from.X)/direction.X :
             direction.X<0 ? -from.X/direction.X : float.PositiveInfinity;
         float dy=direction.Y>0 ? (height-from.Y)/direction.Y :
             direction.Y<0 ? -from.Y/direction.Y : float.PositiveInfinity;
         var end=from+direction*Min(dx,dy);
-        if(dx<dy) end.X=direction.X>0 ? width : 0;
-        else end.Y=direction.Y>0 ? height : 0;
+        if(dx<dy)
+        {
+            end.X=direction.X>0 ? width : 0;
+            inward=direction.X>0 ? -Vector2.UnitX : Vector2.UnitX;
+        }
+        else
+        {
+            end.Y=direction.Y>0 ? height : 0;
+            inward=direction.Y>0 ? -Vector2.UnitY : Vector2.UnitY;
+        }
         return Vector2.Clamp(end,Vector2.Zero,new(width,height));
     }
 
@@ -811,7 +840,7 @@ internal sealed partial class PlayField
                     leg=default;
                 }
                 var target=first ? new Target(-1,new(start.X,height)) : LunarLock();
-                var edge=first ? target.Position : LunarEdge(start,target.Position-start);
+                var edge=first ? target.Position : RayToWall(start,target.Position-start,out _);
                 int travel=first ? LunarEntry :
                     Math.Clamp((int)Round(Vector2.Distance(start,edge)*15/Max(height,width*.56f)),5,27);
                 int hit=t+travel-1;

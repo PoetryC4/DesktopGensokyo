@@ -353,7 +353,7 @@ static class PlacementChecks
 
     static void CheckSegments()
     {
-        var f=new PlayField(1152,684,SpellBook.All.Single(c=>c.Figure==Figure.KillingLily),[3,6],104);
+        var f=new PlayField(1152,684,SpellBook.All.Single(c=>c.Figure==Figure.KillingLily),[3],104,positions:[new(576,510)]);
         while (f.Tick<PlayField.Release) f.Step();
         var seed=f.Bullets.Single();
         float y=f.Caster.Y;
@@ -488,11 +488,12 @@ static class PlacementChecks
                     previous.UnionWith(field.Bullets);
                     field.Step();
                     perTarget.Clear();
-                    int fixedCount=0, aimedCount=0;
+                    int fixedCount=0, aimedCount=0, sharedSeeds=0;
                     foreach(var shot in field.Bullets)
                     {
                         if(previous.Contains(shot)) continue;
                         int id=shot.TargetId;
+                        if(card.Figure==Figure.KillingLily && shot.Style==Shot.Bubble && id==-1) sharedSeeds++;
                         if(id==-1) { fixedCount++; continue; }
                         Check(id!=field.CasterId && eligible.Contains(id),"target outside this cast");
                         targeted.Add(id);
@@ -518,7 +519,10 @@ static class PlacementChecks
                         continue;
                     }
                     var expected=baseline[field.Tick-1];
-                    Check(fixedCount==expected.Fixed,"non-aimed volley changed with crowd size");
+                    // Each locked lily produces a bloom. Only the five shared
+                    // seeds can overlap the previous bloom before beat 82.
+                    int copies=card.Figure==Figure.KillingLily && (field.Tick-PlayField.Release)%116<82 ? cap : 1;
+                    Check(fixedCount==(expected.Fixed-sharedSeeds)*copies+sharedSeeds,"non-aimed volley changed with crowd size");
                     Check(aimedCount==expected.Aimed*cap,"aimed volley did not scale up to three");
                     if(aimedCount==0) continue;
                     aimedBeats++;

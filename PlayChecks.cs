@@ -475,6 +475,23 @@ sealed partial class Colony
                 {
                     g.Clear(Color.Transparent);
                     SpellStage.DrawRound(g,round,image.Size);
+                    if (id==10 && round.Tick==19)
+                    {
+                        // Test the actual composite, including the orientation of the cel.
+                        g.Flush();
+                        var cel=Sprites.Frame(id,Pose.Treasure,Animations.Frame(Pose.Treasure,round.Tick/10d,id),round.Leftward);
+                        int cx=2*(int)Math.Round(round.Caster.X/2), cy=2*(int)Math.Round(round.Caster.Y/2);
+                        int opaque=0, matched=0;
+                        for(int y=-44;y<44;y++)
+                        for(int x=-36;x<36;x++)
+                        {
+                            var pixel=cel.GetPixel(cel.Width/2+x,cel.Height/2+y);
+                            if(pixel.A!=255) continue;
+                            opaque++;
+                            if(pixel.ToArgb()==image.GetPixel(cx+x,cy+y).ToArgb()) matched++;
+                        }
+                        check(opaque>0 && matched==opaque,"upright crystal declaration "+card.Name);
+                    }
                     if (samples && preview)
                     {
                         var name=$"spell-{sampleId}-{round.Tick}.png";

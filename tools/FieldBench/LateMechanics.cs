@@ -7,6 +7,48 @@ static class LateMechanics
         if(!condition) throw new Exception(what);
     }
 
+    static void CheckLilyAims(SpellCard card)
+    {
+        var f=new PlayField(1366,768,card,[1,3,4,8,9],104);
+        Vector2[] guests=[new(54,201),new(661,52),new(1300,218),new(651,712),new(823,677)];
+        var walls=new HashSet<Vector2>();
+        int turn=0;
+        foreach(int launch in new[]{0,16,32,48,116,132,148,164})
+        {
+            while(f.Tick<PlayField.Release+launch-1) f.Step();
+            foreach(var r in f.Runners) r.Pos=guests[turn++%5];
+            var snapshots=f.Runners.ToDictionary(r=>r.Id,r=>r.Pos);
+            f.Step();
+            var balls=f.Bullets.Where(b=>b.Style==Shot.Bubble).ToArray();
+            Expect(balls.Length==3 && balls.Select(b=>b.TargetId).Distinct().Count()==3,"lily lock count");
+            var origin=new Vector2(f.Caster.X,f.Caster.Y);
+            foreach(var r in f.Runners) r.Pos=new(1366-r.Pos.X,768-r.Pos.Y);
+            for(int beat=1;beat<=10;beat++)
+            {
+                if(beat>1) f.Step();
+                foreach(var b in balls)
+                {
+                    var line=Vector2.Normalize(snapshots[b.TargetId]-origin);
+                    Expect(Vector2.Dot(line,Vector2.Normalize(b.Pos-origin))>.99999f,"lily missed launch snapshot");
+                    Expect(beat==10 || b.Pos.X is >0 and <1366 && b.Pos.Y is >0 and <768,"lily hit early");
+                }
+            }
+            var roots=balls.Select(b=>b.Pos).ToArray();
+            f.Step();
+            var bloom=f.Beams.Where(b=>b.Age==0).ToArray();
+            Expect(bloom.Length==75,"missing simultaneous lilies");
+            foreach(var root in roots)
+            {
+                var inward=root.X==0 ? Vector2.UnitX : root.X==1366 ? -Vector2.UnitX :
+                    root.Y==0 ? Vector2.UnitY : root.Y==768 ? -Vector2.UnitY : Vector2.Zero;
+                Expect(bloom.Any(b=>b.Origin==root && Vector2.Dot(inward,b.Axis)>.99999f),"lily wall normal");
+                walls.Add(inward);
+            }
+            turn++;
+        }
+        Expect(walls.Count==4,"missing wall coverage");
+    }
+
     public static void Verify()
     {
         foreach(int owner in new[]{0,SpellBook.Satori})
@@ -190,6 +232,7 @@ static class LateMechanics
             Expect(lights==8*13,"incomplete egret passes");
 
             var lily=Cast(Figure.KillingLily);
+            CheckLilyAims(lily.Card);
             foreach(int launch in new[]{72,188})
             {
                 while(lily.Tick<PlayField.Release+launch) lily.Step();
