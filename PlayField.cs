@@ -80,6 +80,8 @@ internal sealed class PlayBullet(Vector2 origin, Vector2 speed, Shot style, int 
     internal readonly Vector2[] Path = new Vector2[PlayField.LookAhead + 1];
     // Absolute position after n active beats. Cache the overlapping predictions:
     // a curved shot needs only one new sample per beat after launch.
+    internal int ReturnedBy=-1;
+    internal bool KeepForPath { get; init; }
     internal Func<int,Vector2>? PositionAt { get; init; }
     internal float SealAngle { get; init; }
     internal float ExitAngle { get; init; }
@@ -176,7 +178,7 @@ internal sealed class PlayBullet(Vector2 origin, Vector2 speed, Shot style, int 
         age++;
         // An orbit can cross the upper edge and curl back. Its authored
         // lifetime, rather than the first exit, ends this flower.
-        if (Style==Shot.Rosette && PositionAt!=null) return age>lifetime;
+        if ((Style==Shot.Rosette || KeepForPath) && PositionAt!=null) return age>lifetime;
         float margin=MathF.Max(24,Radius+2);
         return age > lifetime || Pos.X < -margin || Pos.X > width + margin || Pos.Y < -margin || Pos.Y > height + margin;
     }
@@ -205,7 +207,8 @@ internal sealed partial class PlayField
     internal int TailTicks => timing.TailTicks;
     internal int ClearTick => Release + AttackTicks + TailTicks;
     internal int ResultTick => ClearTick + FadeBeats;
-    internal int ReturnTick => ResultTick + ReactionBeats + MaxDelay;
+    internal int CodaTick => ResultTick + ReactionBeats + MaxDelay;
+    internal int ReturnTick => CodaTick+ExtraBeats;
     public int Duration => ReturnTick+ReturnBeats;
     public RoundMood CasterResult { get; private set; }
     public bool Scored => Tick>=ResultTick;
@@ -241,7 +244,13 @@ internal sealed partial class PlayField
         PointF? origin = null, PointF[]? positions = null)
     {
         Card = card;
-        timing = SpellTiming.For(card.Figure);
+        if(card.Route is { } route)
+        {
+            encounter=new();
+            ExtraBeats=HasCoda(route.Parts[^1].Kind,dodgerIds)?24:0;
+            timing=new(route.Beats,40);
+        }
+        else timing=SpellTiming.For(card.Figure);
         if (dodgerIds.Length > 64) throw new ArgumentOutOfRangeException(nameof(dodgerIds));
         if (positions != null && positions.Length != dodgerIds.Length)
             throw new ArgumentException("每个躲避者需要一个起点", nameof(positions));
@@ -254,9 +263,9 @@ internal sealed partial class PlayField
         onDesktop = origin.HasValue || positions != null;
         min = onDesktop ? new(36, 44) : new(40, 113);
         max = Vector2.Max(min, onDesktop ? new(width - 36, height - 44) : new(width - 40, height - 48));
-        course = BuildCourse();
+        course = IsWave ? null : BuildCourse();
         float elevation=card.Figure==Figure.DivineWind ? .378f : card.Post==Post.Center ? .48f : .25f;
-        source = perch = course?[0] ?? new(width / 2f, Math.Max(158, height*elevation));
+        source = perch = IsWave ? new(-4096,-4096) : course?[0] ?? new(width / 2f, Math.Max(158, height*elevation));
         start = origin is PointF p ? Vector2.Clamp(new(p.X,p.Y), min, max) : perch;
         facingLeft = start.X > perch.X;
         runners = new PlayRunner[dodgerIds.Length];
@@ -329,7 +338,7 @@ internal sealed partial class PlayField
 
     void FinishRound()
     {
-        CasterResult=RoundMood.Winded;
+        if(!IsWave) CasterResult=RoundMood.Winded;
         // Draw once per guest, independently of rendering, frame skips and
         // who else joined this spell. A replay repeats the same reactions.
         foreach (var r in runners)
@@ -369,8 +378,12 @@ internal sealed partial class PlayField
             return;
         }
 
-        MoveCaster(Tick-Release);
-        if (Tick >= Release - 6) Pattern(Tick-Release);
+        if(IsWave)StepWave();
+        else
+        {
+            MoveCaster(Tick-Release);
+            if (Tick >= Release - 6) Pattern(Tick-Release);
+        }
         if (Entering) return;
         foreach (var b in bullets) b.Predict();
         // 先做全部选路，再提交位置，避免同一对角色被看成相隔两拍。
@@ -397,7 +410,7 @@ internal sealed partial class PlayField
         if (r.Invincible > PlayRunner.EscapeBeats+1) { r.Move = Vector2.Zero; return; }
         // 喘气结束的第一拍立即选路，不沿用中弹前的惯性。
         bool winter=Card.Figure==Figure.ShiveringStar;
-        if (!winter && beams.Count==0 && r.Invincible == 0 && (Tick + r.Id) % (2 + r.Id % 2) != 0)
+        if (!winter && !IsWave && beams.Count==0 && r.Invincible == 0 && (Tick + r.Id) % (2 + r.Id % 2) != 0)
         {
             Vector2 keep = Bound(r.Pos + r.Move);
             bool free = Vector2.DistanceSquared(keep, source) >= 90 * 90 &&
@@ -415,7 +428,7 @@ internal sealed partial class PlayField
         }
         nearby.Clear();
         // 轮流贴近弹幕擦身；狭小工作区则始终预判完整的六拍。
-        int horizon = beams.Count==0 && !compact && (Tick / 30 + r.Id + Seed % 3) % 3 == 0 ? 2 : LookAhead;
+        int horizon = !IsWave && beams.Count==0 && !compact && (Tick / 30 + r.Id + Seed % 3) % 3 == 0 ? 2 : LookAhead;
         Vector2 weave=default;
         bool sidestep=winter && ColdStepFor(r,out weave,out horizon);
         float range = (32 + 18) * scale * horizon + 80;
@@ -452,6 +465,15 @@ internal sealed partial class PlayField
                 foreach (var m in marks)
                     if (t == m.Ticks && Vector2.DistanceSquared(next, new(m.Center.X, m.Center.Y)) < 62 * 62)
                         cost += weight * 80;
+                if(encounter!=null)
+                    foreach(var mob in encounter.Live)
+                    {
+                        var center=mob.Pos+mob.Delta*(t-1);
+                        float d=ClosestSquared(old-center+mob.Delta,next-center);
+                        float pad=mob.Radius+HitRadius;
+                        if(d<(pad+25)*(pad+25))
+                            cost+=weight*(d<pad*pad && t>=r.Invincible?360:24);
+                    }
                 foreach (var beam in beams)
                 {
                     float clearance = beam.Clearance(old,next,t-1) - HitRadius;
@@ -495,6 +517,14 @@ internal sealed partial class PlayField
         PlayRunner r = runners[index];
         r.CoolDown();
         Vector2 end = r.Pos + r.Move;
+        if(encounter!=null)
+            foreach(var m in encounter.Live)
+            {
+                if(r.Invincible>0)break;
+                float d=ClosestSquared(r.Pos-m.Pos+m.Delta,end-m.Pos);
+                float radius=HitRadius+m.Radius;
+                if(d<=radius*radius)r.Hit();
+            }
         ulong bit = 1UL << index;
         foreach (var beam in beams)
         {
@@ -515,6 +545,7 @@ internal sealed partial class PlayField
             {
                 b.Touched |= bit;
                 if (r.Invincible > 0) continue;
+                if(r.Id==0 && b.ReturnedBy==1)Blame=true;
                 r.Hit();
             }
             else if (r.Invincible == 0 && (b.Touched & bit) == 0 &&

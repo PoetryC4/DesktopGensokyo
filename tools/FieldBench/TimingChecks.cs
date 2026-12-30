@@ -153,7 +153,7 @@ static class TimingChecks
             longestTailGap=Math.Max(longestTailGap,totalGap);
             count++;
         }
-        if(lengths.Count!=Enum.GetValues<Figure>().Length) throw new InvalidOperationException("missing period");
+        if(lengths.Count!=Enum.GetValues<Figure>().Count(f=>f!=Figure.Encounter)) throw new InvalidOperationException("missing period");
         Console.WriteLine($"Timing: {count} casts, {lengths.Count} originals, total {lengths.Values.Min()}..{lengths.Values.Max()} beats, longest empty {longestEmpty} active / {longestTailGap} incl. tail");
     }
 }

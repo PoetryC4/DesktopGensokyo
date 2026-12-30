@@ -95,7 +95,7 @@ internal sealed class VisitorPanel : Form
 
     readonly Func<string,string> run;
     internal readonly record struct State(int Limit, bool Lively, Pose? Weather, bool Visible,
-        int? Caster, int[] Present, string? LastRound, bool Enabled, int Rounds, string? Card, int ReadyCasters, int[]? TrialActors);
+        int? Caster, int[] Present, string? LastRound, bool Enabled, int Rounds, string? Card, int ReadyCasters, int[]? TrialActors, WaveRoute? Route=null);
     readonly Func<State> read;
     readonly Dictionary<string, Tile> settings = [];
     readonly Tile hideGuests, showGuests;
@@ -535,6 +535,9 @@ internal sealed class VisitorPanel : Form
     Label status = null!, nowPlaying = null!, totals = null!;
     Porch porch = null!;
     bool showingEnabled, showingTrial;
+    readonly WaveRoute[] routes=WaveRoute.Singles.Concat(WaveRoute.Stages).ToArray();
+    ComboBox selector=null!;
+    WaveRoute? displayedRoute;
     void BuildPlay(Panel p)
     {
         Note(p, "玩闹模式", 18, 10, 94, 36, 19, Red, true);
@@ -543,8 +546,17 @@ internal sealed class VisitorPanel : Form
         totals.TextAlign = ContentAlignment.MiddleRight;
         porch = Put(p, new Porch(), 18, 54, 644, 155);
         nowPlaying = Note(p, "", 18, 217, 644, 42, 18, Red, true);
-        Note(p, "宣告会标明参考难度。每轮狙击最多瞄准三人，其他弹幕只发一份。", 18, 261, 644, 30, 15);
+        Note(p, "符卡之外也有道中。小怪来袭时全员避弹，一至两人迎击。", 18, 261, 644, 30, 15);
         Note(p, "每位来客一次出场最多出招一次。用过符卡仍能躲弹，离场再来才可出招。", 18, 292, 644, 30, 15);
+        selector=Put(p,new ComboBox { DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat,
+            BackColor=Card,ForeColor=Plum,AccessibleName="选择道中或连续关卡",MaxDropDownItems=8 },18,322,438,31,15);
+        foreach(var r in routes)selector.Items.Add(r.Finale==null ? r.Place+"　·　"+r.Name : $"连续道中　·　{r.Name}  /  {r.Parts.Length} 波＋关底");
+        selector.SelectedIndex=0;
+        ButtonAt(p,"试放道中",477,319,185,33,()=>{
+            var r=routes[selector.SelectedIndex];
+            Issue("play "+(r.Finale==null?"wave ":"stage ")+r.Name);
+            if(read().TrialActors!=null)Hide();
+        });
         Note(p, "Ctrl + Alt + P　开启后随时关闭", 18, 358, 298, 46, 14, Muted);
         scores = ButtonAt(p, "上局战报", 343, 358, 123, 46, () =>
             MessageBox.Show(this, read().LastRound, "上局战报", MessageBoxButtons.OK, MessageBoxIcon.None));
@@ -560,6 +572,11 @@ internal sealed class VisitorPanel : Form
 
     void SyncPlay(State s)
     {
+        if(displayedRoute!=s.Route && !selector.DroppedDown)
+        {
+            displayedRoute=s.Route;
+            if(s.Route!=null)selector.SelectedIndex=Array.IndexOf(routes,s.Route);
+        }
         showingEnabled = s.Enabled;
         showingTrial = s.TrialActors != null;
         toggle.Text = showingTrial ? "结束试放" : s.Enabled ? "关闭玩闹" : "开启玩闹";
@@ -570,15 +587,15 @@ internal sealed class VisitorPanel : Form
         porch.UpdateCast(present, s.Caster);
         status.Text = showingTrial ? (s.Enabled ? "试放中 · 自动玩闹暂停" : "试放中 · 单次演出") :
             !s.Enabled ? "未开启" : !s.Visible ? "已开启 · 暂停中" :
-            s.Caster != null ? "已开启 · 符卡发动中" : "已开启 · 自由活动";
+            s.Caster != null ? "已开启 · 符卡发动中" : s.Card!=null ? "已开启 · 道中遭遇" : "已开启 · 自由活动";
         status.ForeColor = showingTrial || s.Enabled ? Color.FromArgb(30, 106, 90) : Muted;
-        totals.Text = $"在场 {present.Length} 人" + (s.Enabled ? $"　·　已发动 {s.Rounds} 次" : "");
+        totals.Text = $"在场 {present.Length} 人" + (s.Enabled ? $"　·　已开场 {s.Rounds} 次" : "");
         nowPlaying.Text = !s.Visible ? "角色已隐藏，点击「恢复显示」继续" :
-            s.Caster is int id ? $"{Roster.Names[id]}　{s.Card}" :
+            s.Caster is int id ? $"{Roster.Names[id]}　{s.Card}" : s.Card!=null ? $"道中遭遇　{s.Card}" :
             !s.Enabled ? "开启后，来客会自己决定何时出招" :
             present.Length < 2 ? "等同屏凑齐两位来客，就能一起玩了" :
-            !present.Any(SpellBook.CanCast) ? "这几位擅长躲弹，等一位带符卡的来客加入吧" :
-            s.ReadyCasters == 0 ? "大家这次都出过招了，等下一位带符卡的来客吧" :
+            !present.Any(SpellBook.CanCast) ? "大家都能参加道中，留意下一批小怪" :
+            s.ReadyCasters == 0 ? "大家都出过招了，接下来还能一起挑战道中" :
             "这会儿风平浪静，下一张符卡会是谁的？";
     }
     void MarkGuests(State state)

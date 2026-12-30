@@ -268,7 +268,7 @@ static class PlacementChecks
         if(!SpellBook.For(1).Select(c=>c.Figure).Order().SequenceEqual([Figure.FinalSpark,Figure.DoubleSpark]))
             throw new InvalidOperationException("Marisa must have only Final Spark and Double Spark");
         if(all.Length!=83 || all.Length!=copies.Length || all.Any(c=>c.Owner==SpellBook.Satori)
-            || all.Select(c=>c.Figure).Distinct().Count()!=Enum.GetValues<Figure>().Length)
+            || all.Select(c=>c.Figure).Distinct().Count()!=Enum.GetValues<Figure>().Count(f=>f!=Figure.Encounter))
             throw new InvalidOperationException("duplicate, missing or recursive template");
         foreach(var c in all)
         {

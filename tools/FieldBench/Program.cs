@@ -4,6 +4,7 @@ using System.Text;
 using System.Runtime.CompilerServices;
 
 Console.OutputEncoding = Encoding.UTF8;
+if (args.Contains("--waves")) { EncounterChecks.Verify(); return; }
 if (args.Contains("--timing")) { TimingChecks.Run(); return; }
 if (args.Contains("--roam")) { PlacementChecks.Run(); return; }
 

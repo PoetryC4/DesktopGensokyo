@@ -12,11 +12,11 @@ sealed partial class Colony
     SpellStage? spell;
     Glass[] pausedWindows = [];
     string? lastRound;
-    const string SpellUsage = "play start 开启持续玩闹 · play stop 关闭 · play status 状态 · play list 符卡簿\nplay cast 角色 [符卡名] 单次试放 · play cancel 收招";
+    const string SpellUsage = "play start 开启持续玩闹 · play stop 关闭 · play status 状态 · play list 符卡簿\nplay cast 角色 [符卡名] 单次试放 · play wave list 道中 · play stage list 连战 · play cancel 收招";
 
     string SpellStatus()
     {
-        string state = !playEnabled ? "玩闹已关闭" : !timer.Enabled ? "玩闹已暂停" : $"玩闹已开启 · 已发动 {spellCount} 次";
+        string state = !playEnabled ? "玩闹已关闭" : !timer.Enabled ? "玩闹已暂停" : $"玩闹已开启 · 符卡 {spellCount} 次 · 道中 {waveCount} 次";
         if (spell == null)
         {
             if (playEnabled && timer.Enabled)
@@ -26,11 +26,11 @@ sealed partial class Colony
         }
         if (TryingCard) state = playEnabled ? "试放中 · 自动玩闹暂停" : "试放中";
         var f = spell.Field;
-        return $"{state} · {Roster.Names[f.CasterId]} {f.CardName} · 本次还剩 {(f.Duration-f.Tick)/10.0:0.0} 秒\n" + Score(f);
+        return $"{state} · {PlayTitle(f)} · 本次还剩 {(f.Duration-f.Tick)/10.0:0.0} 秒\n" + Score(f);
     }
     static string Score(PlayField f)
     {
-        string lead = f.CasterResult==RoundMood.Winded ? $"施法者 {Roster.Names[f.CasterId]}　收招歇息\n" : "";
+        string lead = f.IsWave ? $"迎击 {f.Fired} 次 · 击破 {f.Defeated} 体\n" : f.CasterResult==RoundMood.Winded ? $"施法者 {Roster.Names[f.CasterId]}　收招歇息\n" : "";
         return lead + string.Join("\n",f.Runners.Select(r =>
         {
             string result=r.Result switch
@@ -44,6 +44,8 @@ sealed partial class Colony
 
     string SpellCommand(string[] tokens)
     {
+        if (tokens.Length>=2 && tokens[1] is "wave" or "道中")return WaveCommand(tokens,false);
+        if (tokens.Length>=2 && tokens[1] is "stage" or "连战")return WaveCommand(tokens,true);
         if (tokens.Length >= 2 && tokens[1] is "cast" or "试放") return CastOnce(tokens);
         if (tokens.Length is 2 or 3 && tokens[1] is "list" or "名单")
         {
@@ -75,7 +77,7 @@ sealed partial class Colony
                     return "请至少留出 640 × 420 像素的工作区";
                 playEnabled = true;
                 previousCaster = -1;
-                spellCount = 0;
+                spellCount = waveCount = 0;
                 nextSpell = now + 2 + 5 * spellRandom.NextDouble();
                 tray.Text = Program.Edition + " · 玩闹中 · 单击来客簿 · Ctrl + Alt + P 关闭";
                 return "玩闹已开启 · 同屏至少两人，每位来客每次出场最多出招一次 · Ctrl + Alt + P 关闭";
@@ -104,8 +106,14 @@ sealed partial class Colony
                 g.All(p=>p.Free && p.F.State is not (Pose.Arrive or Pose.Toss or Pose.Fall)))
             .ToArray();
         if (groups.Length == 0) return;
+        if(TryEncounter(groups))return;
         var choices = groups.SelectMany(g=>g).Where(p=>p.CanStartSpell).ToList();
-        if (choices.Count == 0) return;
+        if (choices.Count == 0)
+        {
+            // Don't reroll a missing caster every frame until a wave wins.
+            nextSpell=now+10+5*spellRandom.NextDouble();
+            return;
+        }
         if (choices.Count > 1) choices.RemoveAll(p=>p.Id==previousCaster);
         var caster = choices[spellRandom.Next(choices.Count)];
         var group = groups.Single(g=>g.Contains(caster));
@@ -117,13 +125,13 @@ sealed partial class Colony
         spellCount++;
     }
 
-    void BeginSpell(Rectangle area, SpellCard card, Pet[] group, bool trial = false)
+    void BeginSpell(Rectangle area, SpellCard card, Pet[] group, bool trial = false, bool guestBoss = false)
     {
         // Use the visible body centres, including authored offsets. Never
         // transfer a guest from another monitor or rearrange the daily cast.
         var homes = group.ToDictionary(p=>p.Id,
             p=>new PointF(p.Left + p.Width/2 - area.Left, p.Top + p.Height/2 - area.Top));
-        if (trial)
+        if ((trial || guestBoss) && card.Route==null)
         {
             // Temporary actors only exist inside the click-through canvas.
             // Keep regular visitors, their timeouts and any reserved seats intact.
@@ -136,7 +144,7 @@ sealed partial class Colony
         }
         var runners = homes.Keys.Where(id=>id!=card.Owner).ToArray();
         var field = new PlayField(area.Width, area.Height, card, runners, (trial ? trialRandom : spellRandom).Next(),
-            homes[card.Owner], runners.Select(id=>homes[id]).ToArray());
+            card.Route==null ? homes[card.Owner] : null, runners.Select(id=>homes[id]).ToArray());
         // Keep the scenery and other screens in place. Capture each light
         // before hiding its owner because the owner hides its light as well.
         pausedWindows = group.Cast<Glass>().Concat(group.Select(p=>p.Light).OfType<LightWindow>()
@@ -170,7 +178,7 @@ sealed partial class Colony
         {
             beatRemainder -= .1;
             spell.Field.Step();
-            if (spell.Field.Done) { EndSpell(); return; }
+            if (spell.Field.Done) { FinishPerformance(); return; }
         } while (beatRemainder >= .1 - 1e-9);
         spell.Present();
     }
@@ -180,7 +188,8 @@ sealed partial class Colony
         if (spell == null) return;
         var field = spell.Field;
         bool trial = TryingCard;
-        string report = $"{Roster.Names[field.CasterId]} {field.CardName} · {(field.Scored ? "完场" : "提前收场")}\n" + Score(field);
+        string report = $"{PlayTitle(field)} · {(field.Scored ? "完场" : "提前收场")}\n" + Score(field);
+        if(spell.Prelude is string earlier) report=earlier+"\n\n"+report;
         if (trial) trialReport = "上次试放 · " + report;
         else { lastRound = "上局 · " + report; trialReport = null; }
         // Paint restored windows synchronously while the last matching
@@ -216,6 +225,7 @@ sealed partial class Colony
 internal sealed class SpellStage : PassiveWindow
 {
     internal bool Trial { get; }
+    internal string? Prelude;
     internal PlayField Field { get; }
     internal Rectangle Area { get; }
     readonly IReadOnlyDictionary<int, PointF> homes;
@@ -271,6 +281,7 @@ internal sealed class SpellStage : PassiveWindow
     internal static void DrawRound(Graphics g, PlayField field, Size size, IReadOnlyDictionary<int, PointF>? homes = null)
     {
         PlayArt.Draw(g, field, size.Width, size.Height);
+        if(field.IsWave && WaveArt.Aftermath(g,field,size))return;
         int t = field.Tick, after = t - field.ReturnTick;
         int who = field.CasterId;
         if (field.Card.Figure==Figure.Copies && !field.Entering && !field.Scored)
@@ -288,7 +299,7 @@ internal sealed class SpellStage : PassiveWindow
         // Flandre's everyday Flourish hangs upside down. Declare upright.
         Pose declaration = who==10 ? Pose.Treasure : Pose.Flourish;
         Pose lead = field.Entering || field.CasterMoving ? Pose.Cruise : t<PlayField.Release ? declaration : cast;
-        Actor(who, field.Caster, lead, t, field.Leftward,field.CasterResult,0);
+        if(!field.IsWave)Actor(who, field.Caster, lead, t, field.Leftward,field.CasterResult,0);
         foreach (var r in field.Runners)
         {
             var v = r.Velocity;
@@ -299,7 +310,9 @@ internal sealed class SpellStage : PassiveWindow
                 PaintActor(g,r.Id,r.Center,reaction,age,r.FaceLeft,dim);
                 continue;
             }
-            Actor(r.Id, r.Center, moving ? Pose.Cruise : Pose.Hover, moving ? t : t+r.Id%17,
+            var pose=field.FiringNow(r.Id) ? Pose.Special : moving ? Pose.Cruise :
+                field.IsWave && field.CurrentWave.Kind==WaveKind.Meteor && r.Id==88 ? Pose.Think : Pose.Hover;
+            Actor(r.Id, r.Center, pose, moving ? t : t+r.Id%17,
                 r.FaceLeft, r.Result, r.ReactionDelay);
         }
         PlayArt.Announce(g, field, size.Width, size.Height);

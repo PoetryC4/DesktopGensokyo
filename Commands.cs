@@ -78,13 +78,14 @@ sealed partial class Colony
         {
             if (command is "hide" or "auto") EndSpell();
             else if (command is not ("help" or "帮助" or "version" or "版本" or "status" or "状态" or "cast" or "名单" or "exit" or "退出"))
-                return "符卡发动中，等本次结束，或按 Ctrl + Alt + P 关闭玩闹";
+                return "玩闹进行中，等本次结束，或按 Ctrl + Alt + P 关闭玩闹";
         }
         if (tokens.Length > 0 && Stories.Groups.TryGetValue(tokens[0], out var members)) return Group(members);
         switch (tokens.FirstOrDefault())
         {
             case "help": case "帮助": return """
                 panel  来客簿    play start  开启持续玩闹    play stop  关闭玩闹    play status  状态    play list  符卡簿
+                play wave 流星雨  道中试放    play stage 红魔馆  连续道中    play wave list  阵法表
                 play cast 芙兰 495  单次试放（可省略卡名）    play cancel  结束试放
                 fair demo shrine  周末品酒宴    fair today  今日活动    fair list  岁时历
                 fauna demo cat  铃铛三花    fauna book  物候手帐    fauna list  出没偏好

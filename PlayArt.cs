@@ -410,24 +410,25 @@ internal static partial class PlayArt
             {
                 // Crest, emitters and fading shards use the cast clock only.
                 int left = field.ResultTick + PlayField.ReturnBeats - field.Tick;
+                if(field.IsWave) WaveArt.Draw(g,field);
                 if (field.Card.Figure == Figure.Barrier && !field.Entering)
                     art.Boundaries(field);
                 if (field.ClockStop>=0) art.StopDial(field);
                 if(field.Card.Figure==Figure.KillingLily) art.Lily(field);
                 else foreach (var beam in field.Beams) art.Ray(beam, width, height, field.Tick);
-                if (field.Beams.Count != 0 && field.Beams[0].Ink<0) art.Charge(field);
+                if (!field.IsWave && field.Beams.Count != 0 && field.Beams[0].Ink<0) art.Charge(field);
                 else if (field.Card.Figure == Figure.RunawayFusion)
                     art.Sun(Point.Round(field.Caster), field.Tick, left);
-                else
+                else if(!field.IsWave)
                     art.Circle(Point.Round(field.Caster), field.Tick, left, seal);
-                if (field.Tick>=PlayField.Release-4 && field.Tick<PlayField.Release+field.AttackTicks)
+                if (!field.IsWave && field.Tick>=PlayField.Release-4 && field.Tick<PlayField.Release+field.AttackTicks)
                     for(int i=0;i<field.EmitterCount;i++)
                     {
                         var pos=field.Emitter(i);
                         art.Familiar(new((int)pos.X,(int)pos.Y), seal.Tone(i));
                     }
-                if (left>20) EarlyPageant.Draw(g,field);
-                if (left>20 && field.Tick>=PlayField.Release) LateArt.Stage(g,field);
+                if (!field.IsWave && left>20) EarlyPageant.Draw(g,field);
+                if (!field.IsWave && left>20 && field.Tick>=PlayField.Release) LateArt.Stage(g,field);
                 foreach (var mark in field.Marks)
                 {
                     // A warning at the release point would be hidden by the caster.
@@ -705,7 +706,7 @@ internal static partial class PlayArt
             Box(badge-22,y+22,44,44,Scarlet);
 
             for (int i=0;i<4;i++)
-                Text((f.Card.RecalledFrom.HasValue ? "心眼想起" : "符卡宣言")[i].ToString(),title,Paper,badge-20+(i%2)*20,y+23+i/2*20,20,20);
+                Text((f.IsWave ? "道中遭遇" : f.Card.RecalledFrom.HasValue ? "心眼想起" : "符卡宣言")[i].ToString(),title,Paper,badge-20+(i%2)*20,y+23+i/2*20,20,20);
             int c = x+w-56;
             var pivot = new Point(c,y+44);
             for (int i=0; i<8; i++)
@@ -714,7 +715,7 @@ internal static partial class PlayArt
                 Line(Offset(pivot,22,a),Offset(pivot,22,a+MathF.PI*.75f),accent,2);
             }
             Spark(pivot,12,Gold);
-            string heading = f.Card.RecalledFrom is int from
+            string heading = f.IsWave ? $"{f.Card.Route!.Place}  ·  Lunatic" : f.Card.RecalledFrom is int from
                 ? $"古明地觉  ·  {Roster.Names[from]}的记忆  ·  {f.Card.Tier}"
                 : $"{Roster.Names[f.CasterId]}  ·  {f.Card.Tier}";
             int names = Math.Clamp(heading.Length*8+14,90,w/2-114);
@@ -729,7 +730,7 @@ internal static partial class PlayArt
             using var caption = new Font("Microsoft YaHei UI",18,FontStyle.Bold,GraphicsUnit.Pixel);
             using var main = new Font("Microsoft YaHei UI",30,FontStyle.Bold,GraphicsUnit.Pixel);
             Fitted(heading,caption,Gold,mid-names+4,y+12,names*2-8,27);
-            Fitted(f.CardName,main,White,x+82,y+34,w-164,44);
+            Fitted(f.IsWave ? f.SectionName : f.CardName,main,White,x+82,y+34,w-164,44);
         }
 
         public void Banner(PlayField field, int width, int left, bool result, Color tone)
@@ -757,18 +758,18 @@ internal static partial class PlayArt
                 Box(u - 2, 50, 5, 7, Scarlet);
                 Spark(new(u, 20), 5, tone);
             }
-            string heading = $"{Roster.Names[field.CasterId].Split('·')[0]}  {field.CardName}";
+            string heading = field.IsWave ? field.SectionName : $"{Roster.Names[field.CasterId].Split('·')[0]}  {field.CardName}";
             if (result)
                 heading = best != null && best.Grazes > 0
                     ? $"擦弹最多   {Roster.Names[best.Id]} · {best.Grazes} 次"
-                    : $"{Roster.Names[field.CasterId]}  收起了符卡";
-            Text(result ? "报" : "符", title, White, x + 4, 8, 28, 25);
+                    : field.IsWave ? $"道中通过  ·  击破 {field.Defeated} 体" : $"{Roster.Names[field.CasterId]}  收起了符卡";
+            Text(result ? "报" : field.IsWave ? "道" : "符", title, White, x + 4, 8, 28, 25);
             Fitted(heading, title, Ink, x + 32, 8, w - 109, 25);
             Text($"{left / 10f:0.0} s", title, Ink, x + w - 77, 8, 73, 25);
             int split = w / 4;
             Text($"擦弹 {grazes}", small, Mint, x, 33, split, 21);
             Text($"中弹 {hits}", small, Gold, x + split, 33, split, 21);
-            Text(result ? $"无伤过关  {clean} / {field.Runners.Count} 人" : "Ctrl + Alt + P  关闭玩闹",
+            Text(result ? $"无伤过关  {clean} / {field.Runners.Count} 人" : field.IsWave && field.CurrentWave.Kind!=WaveKind.Meteor ? $"击破 {field.Defeated}　·　Ctrl Alt P 收场" : "Ctrl + Alt + P  关闭玩闹",
                 small, Paper, x + split * 2, 33, w - split * 2, 21);
             int remaining = (w - 12) * left / Math.Max(1, field.Duration);
             if (remaining > 0) Box(x + 6, 55, remaining, 2, result ? Mint : tone);

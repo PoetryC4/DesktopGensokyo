@@ -68,7 +68,7 @@ internal sealed partial class PlayField
 
     void Beam(Vector2 origin, float angle, float angularSpeed, float radius, int age,
         int warmup, int sustain, bool moon=false, int target=-1,
-        float length=float.PositiveInfinity, int ink=-1)
+        float length=float.PositiveInfinity, int ink=-1, int emitter=-1)
     {
         int lane=beams.Count;
         // MaxLocks bounds distinct targets, not the number of rays in a
@@ -77,6 +77,13 @@ internal sealed partial class PlayField
         {
             Array.Resize(ref previousRays,lane*2);
             Array.Resize(ref beamGrazed,lane*2);
+        }
+        if(encounter is {} e)
+        {
+            e.Rays.Add(emitter);
+            var saved=e.Previous.GetValueOrDefault(emitter);
+            previousRays[lane]=saved.Ray;
+            beamGrazed[lane]=saved.Grazed;
         }
         var prior=previousRays[lane];
         bool fresh=age==0 || prior.Age+1!=age || prior.TargetId!=target

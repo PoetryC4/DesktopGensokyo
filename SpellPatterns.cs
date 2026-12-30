@@ -9,11 +9,11 @@ internal sealed partial class PlayField
 {
     void Fire(Vector2 at, float angle, float speed, Shot shape, int ink, float spin=0,
         int waitAt=0, int hold=0, Vector2? then=null, int reflect=0, float gravity=0, int size=0, int target=-1,
-        int bloom=0, int releaseInk=-1, int lifetime=132, Func<int,Vector2>? path=null)
+        int bloom=0, int releaseInk=-1, int lifetime=132, Func<int,Vector2>? path=null, bool keepForPath=false)
     {
         int color = (ink % Palette.Length + Palette.Length) % Palette.Length;
         bullets.Add(new(at, Polar(angle,speed*scale), shape, color, ShotSizes.Radius(shape)+size,
-            spin, waitAt, hold, then*scale, new(width,height),reflect,gravity*scale,target,bloom,releaseInk,lifetime) { PositionAt=path });
+            spin, waitAt, hold, then*scale, new(width,height),reflect,gravity*scale,target,bloom,releaseInk,lifetime) { PositionAt=path, KeepForPath=keepForPath });
     }
 
     void Ring(Vector2 at, int count, float offset, float speed, Shot shape, int ink,

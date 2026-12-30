@@ -13,10 +13,11 @@ internal enum Figure
     UmbrellaFlash, FlawlessVajra, Superhuman, HeianDream, Yorimasa, CherrySnow, ChargedYahoo,
     PoisonMurder, Gagouji, Banquet, TanukiChanges, TidalScale, NinthHead, FullMoonHowl,
     KotoRequiem, ReverseBow, SevenIssun, SpiritDrum, Sticking, EagleShot, September,
-    IndigoDream, Egret, GrazeInferno, KillingLily, ShiveringStar, LunarImpact
+    IndigoDream, Egret, GrazeInferno, KillingLily, ShiveringStar, LunarImpact, Encounter
 }
 internal sealed record SpellCard(int Owner, Figure Figure, string Name, Post Post, string Hint, int[] Palette)
 {
+    internal WaveRoute? Route { get; init; }
     internal int? RecalledFrom { get; init; }
     internal string Tier => Figure switch
     {

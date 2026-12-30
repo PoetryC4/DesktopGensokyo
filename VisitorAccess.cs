@@ -75,9 +75,9 @@ sealed partial class Colony
         visitorPanel.Open(playTab || spell != null);
     }
     VisitorPanel.State VisitorState() => new(limit, lively, climate.ManualWeather, timer.Enabled,
-        spell?.Field.CasterId, pets.Where(p => p.Free && !p.F.HiddenCue).Select(p => p.Id).ToArray(),
-        trialReport ?? lastRound, playEnabled, spellCount, spell?.Field.CardName, ReadyCasters,
-        spell is {Trial:true,Field:var field} ? [field.CasterId, .. field.Runners.Select(r=>r.Id)] : null);
+        spell?.Field is {IsWave:false} active ? active.CasterId : null, pets.Where(p => p.Free && !p.F.HiddenCue).Select(p => p.Id).ToArray(),
+        trialReport ?? lastRound, playEnabled, spellCount+waveCount, spell?.Field is {IsWave:true} wave ? wave.SectionName : spell?.Field.CardName, ReadyCasters,
+        spell is {Trial:true,Field:var field} ? field.IsWave ? field.Runners.Select(r=>r.Id).ToArray() : [field.CasterId, .. field.Runners.Select(r=>r.Id)] : null, spell?.Field.Card.Route);
     void ToggleSpells()
     {
         if (TryingCard) CancelTrial();

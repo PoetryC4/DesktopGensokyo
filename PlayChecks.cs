@@ -178,6 +178,7 @@ sealed partial class Colony
         }
         check(Sprites.LoadedBodies < 100 && pets.Any(p=>p.Visible), "first visitor visible without scanning the roster");
         DisableVillage();
+        modeDraw=new FixedEventDraw(0); // Pin existing spell-only scenarios.
         console.CheckCompletions(check,samples);
         foreach(var pose in new[]{Pose.Winded,Pose.Cheer})
         {
@@ -262,6 +263,7 @@ sealed partial class Colony
             "solo waits, no temporary guests");
         ToggleSpells();
         check(!playEnabled && limit==1, "shortcut also disables during quiet intervals");
+        CheckEncounters(check,samples);
         CheckConsoleFocus(check);
         CheckCastCommand(check);
 
@@ -269,6 +271,7 @@ sealed partial class Colony
         int[] invitedCast = [2,3,6,9,12,21];
         Group(invitedCast,true);
         Until(()=>pets.Count==6 && pets.All(p=>p.Idle && invitedCast.Contains(p.Id)));
+        CheckRandomEncounters(check);
         ToggleSpells();
         Snapshot("cards");
         Click("开启玩闹");

@@ -62,7 +62,7 @@ sealed partial class Colony
             return $"匹配到 {matches.Length} 张，补全名称或按 Tab 选择\n{names}" + (matches.Length>6 ? "…" : "");
         }
         if (!timer.Enabled) return "桌面已隐藏，输入 show 恢复后再试放。";
-        if (spell is { Trial:false }) return "正在自动施法，等本局结束，或输入 play stop 关闭玩闹。";
+        if (spell is { Trial:false }) return "正在自动玩闹，等本局结束，或输入 play stop 关闭玩闹。";
         if (pets.Any(p=>p.Held)) return "请先松开手中的角色。";
 
         // Include windows hidden by a previous preview. Validate the replacement
@@ -86,7 +86,7 @@ sealed partial class Colony
 
     string CancelTrial()
     {
-        if (!TryingCard) return "当前没有试放中的符卡。";
+        if (!TryingCard) return "当前没有试放中的符卡或道中。";
         EndSpell();
         return playEnabled ? "已结束试放，继续自动玩闹。" : "已结束试放，恢复日常来访。";
     }

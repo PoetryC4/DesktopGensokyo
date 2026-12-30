@@ -6,6 +6,11 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Encounters.cs" Link="Encounters.cs" />
+    <Compile Include="../../WaveRoute.cs" Link="WaveRoute.cs" />
+    <Compile Include="../../WaveLibrary.cs" Link="WaveLibrary.cs" />
+    <Compile Include="../../WaveFive.cs" Link="WaveFive.cs" />
+    <Compile Include="../../WaveSix.cs" Link="WaveSix.cs" />
     <Compile Include="../../DivineWind.cs" Link="DivineWind.cs" />
     <Compile Include="../../CasterMotion.cs" Link="CasterMotion.cs" />
     <Compile Include="../../PlayField.cs" Link="PlayField.cs" />

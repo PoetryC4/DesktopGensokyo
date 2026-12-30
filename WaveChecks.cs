@@ -1,0 +1,144 @@
+using System.Drawing.Imaging;
+using System.Text.Json;
+
+sealed partial class Colony
+{
+    sealed class FixedEventDraw(int value):Random
+    {
+        public override int Next(int maxValue)=>value;
+    }
+
+    // Use the real console, stage and return-to-desktop path, on the solo
+    // fixture. A trial may not spend the visitor, change the schedule or
+    // implicitly enable random encounters.
+    void CheckEncounters(Action<bool,string> check,bool samples)
+    {
+        var visitor=pets.Single();
+        var b=visitor.Bounds;
+        var saved=(lastRound,trialReport,nextSpell,spellCount,previousCaster);
+        check(Execute("play wave list").Contains("太田飞行阵") &&
+            Execute("play stage list").Contains("红魔馆") &&
+            CommandHints.Find("play wave ",10).Items.Length==WaveRoute.Waves.Length+1 &&
+            CommandHints.Find("玩闹 连战 ",6).Items.Length==WaveRoute.Stages.Length+1,
+            "wave and chapter completions share the live catalogue");
+        Execute("play wave 太行飞行阵");
+        var prior=spell;
+        Execute("play wave 未知");
+        check(prior!=null && prior==spell && prior.Field.CurrentWave.Kind==WaveKind.Ota,"unknown title preserves the current wave");
+        Execute("play wave 流星雨");
+        var rain=spell!;
+        check(prior!.IsDisposed && rain.Field.IsWave && !playEnabled &&
+            rain.Field.Runners.Single().Id==visitor.Id && rain.Field.CasterId==-1,"all guests dodge, no caster");
+        AdvanceSpell(14);
+        check(rain.Field.Mobs.Count==0 && rain.Field.Volley.Count==0 &&
+            rain.Field.Bullets.Any(x=>x.TargetId==visitor.Id) && Execute("play status").Contains("流星雨"),
+            "meteor columns plus delayed star locks without enemies");
+        OpenVisitors(true);
+        check(VisitorState().Caster==null && VisitorState().TrialActors is [0],"wave panel has no phantom actor");
+        if(samples)
+        {
+            using var page=new Bitmap(visitorPanel!.Width,visitorPanel.Height);
+            visitorPanel.DrawToBitmap(page,visitorPanel.ClientRectangle);
+            page.Save("waves-panel.png",ImageFormat.Png);
+        }
+        visitorPanel!.Hide();
+        Execute("play cancel");
+        check(rain.IsDisposed && visitor.Visible && visitor.Bounds==b && visitor.CanStartSpell &&
+            (lastRound,nextSpell,spellCount,previousCaster)==(saved.lastRound,saved.nextSpell,saved.spellCount,saved.previousCaster),
+            "cancel encounter restores location and visit");
+        foreach(var route in WaveRoute.Stages)
+        {
+            Execute("play stage "+route.Name);
+            var show=spell!;
+            AdvanceSpell(show.Field.Duration*.1);
+            check(show.IsDisposed && show.Field.Section==route.Parts.Length-1 && spell is {Trial:true} &&
+                spell.Field.Card.Figure==route.Finale && spell.Prelude?.Contains("完场")==true && !playEnabled,
+                "complete route reaches single finale "+route.Name);
+            ToggleSpells();
+            check(spell==null && visitor.Visible && visitor.CanStartSpell && trialReport!.Contains(route.Name),"combined report "+route.Name);
+        }
+        Execute("玩闹 连战 绀六");
+        AdvanceSpell(3);
+        Execute("play cancel");
+        check(spell==null && visitor.Visible && !playEnabled && visitor.CanStartSpell,"no finale after cancelling a chapter");
+        trialReport=saved.trialReport;
+        WaveSamples(check,samples);
+    }
+
+    void CheckRandomEncounters(Action<bool,string> check)
+    {
+        int[] starts=pets.Select(p=>p.Id).ToArray();
+        foreach(int roll in new[]{70,94,95,99})
+        {
+            modeDraw=new FixedEventDraw(roll);
+            Execute("play start");
+            TrySpell();
+            var wave=spell ?? throw new Exception("automatic encounter did not open");
+            check(!wave.Trial && wave.Field.IsWave && wave.Field.Runners.Count==starts.Length &&
+                waveCount==1 && spellCount==0 && (wave.Field.Card.Route!.Finale!=null)==(roll>=95),
+                "automatic encounter boundary "+roll);
+            if(roll==95)
+            {
+                AdvanceSpell(wave.Field.Duration*.1);
+                check(spell is {Trial:false,Field.IsWave:false} && spellCount==1 &&
+                    spell.Field.Card.Figure==wave.Field.Card.Route!.Finale && spell.Prelude!=null,"automatic chapter reaches boss");
+            }
+            Execute("play stop");
+            check(spell==null && !playEnabled && pets.All(p=>p.Visible && !p.HasCastThisVisit) &&
+                pets.Select(p=>p.Id).SequenceEqual(starts),"no visitor slot or cast spent by mobs");
+        }
+        modeDraw=new FixedEventDraw(0);
+    }
+
+    static void WaveSamples(Action<bool,string> check,bool samples)
+    {
+        using var canvas=new Bitmap(1152,684,PixelFormat.Format32bppPArgb);
+        using var g=Graphics.FromImage(canvas);
+        var index=new List<object>();
+        foreach(var route in WaveRoute.Singles)
+        {
+            int[] cast=route.Parts[0].Kind switch
+            {
+                WaveKind.Books or WaveKind.Lasers=>[0,1,6,7,18],
+                WaveKind.Ota=>[0,4,7,8,18],
+                WaveKind.Meteor=>[0,1,7,8,88],
+                WaveKind.Crossing=>[0,1,7,8,21],
+                _=>[0,1,7,8,18]
+            };
+            var field=new PlayField(1152,684,route.Card(),cast,121);
+            int[] frames=field.CurrentWave.Kind switch
+            {
+                WaveKind.Fur=>[14,25,41,53,65,78],
+                WaveKind.Books=>[10,19,31,51,72,95],
+                WaveKind.Lasers=>[12,36,52,71,107,143],
+                WaveKind.Sunflowers=>[17,43,85,102,147,179],
+                WaveKind.Crossfire=>[13,41,74,112,145,178],
+                WaveKind.StarChains=>[15,32,57,93,127,161],
+                WaveKind.Ota=>[22,49,90,119,166,212],
+                WaveKind.Revenge=>[18,65,119,194,215,230],
+                WaveKind.Crossing=>[19,38,65,107,154,172],
+                _=>[36,82,116,165,223,279]
+            };
+            int peak=0;
+            while(!field.Done)
+            {
+                field.Step();
+                peak=Math.Max(peak,field.Bullets.Count);
+                bool selected=frames.Contains(field.LocalBeat);
+                int coda=field.Tick-field.CodaTick;
+                bool after=coda>=0 && coda<field.ExtraBeats;
+                if(field.Tick!=19 && !selected && field.Tick!=field.ResultTick+10 && !after)continue;
+                g.Clear(Color.FromArgb(36,40,64));
+                SpellStage.DrawRound(g,field,canvas.Size);
+                if(samples && after && coda==13)
+                    canvas.Save($"curtain-{field.CurrentWave.Kind}.png",ImageFormat.Png);
+                if(samples && selected)
+                    canvas.Save($"wave-{field.CurrentWave.Kind}-{field.LocalBeat}.png",ImageFormat.Png);
+            }
+            check(field.Bullets.Count+field.Beams.Count+field.Volley.Count+field.Mobs.Count==0 &&
+                field.CasterResult==RoundMood.None && peak>0,"wave preview, score and clear "+route.Name+" peak="+peak);
+            index.Add(new{route.Name,route.Place,route.Parts[0].Hint,route.Beats,Key=field.CurrentWave.Kind.ToString(),Frames=frames,peak,field.Defeated});
+        }
+        if(samples)File.WriteAllText("waves.json",JsonSerializer.Serialize(index));
+    }
+}

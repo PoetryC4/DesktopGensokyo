@@ -113,6 +113,7 @@ internal static class CommandHints
         if (args.Length==1) return command switch
         {
             "play" => [new("start","开启持续玩闹","开启"), new("stop","关闭玩闹","关闭"),
+                new("wave","道中遭遇 · 单次试放","道中"), new("stage","连续道中与关底符卡","连战"),
                 new("cast","试放一次 · 角色名后可追加符卡名","试放"), new("cancel","只结束当前试放","收招"),
                 new("list","符卡簿 · 可追加角色名","名单"), new("status","状态和战报","状态")],
             "summon" or "sit" => guests,
@@ -148,6 +149,8 @@ internal static class CommandHints
             .Select(id=>Person(id,$"{Roster.Keys[id]} · {SpellBook.For(id).Length} 张符卡"));
         return (command,sub) switch
         {
+            ("play","wave" or "道中") => [new("list","道中阵法一览","名单"),..WaveRoute.Singles.Select(w=>new Item(w.Name,w.Parts[0].Hint,w.Aliases[^1]))],
+            ("play","stage" or "连战") => [new("list","连续道中一览","名单"),..WaveRoute.Stages.Select(w=>new Item(w.Name,w.Hint,w.Aliases[^1]))],
             ("play","list" or "名单") or ("shop","guest") => guests,
             ("fair" or "shop" or "fauna","demo" or "start") => Village(command),
             ("memory","demo" or "list" or "step") =>
