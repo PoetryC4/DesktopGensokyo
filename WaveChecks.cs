@@ -52,6 +52,28 @@ sealed partial class Colony
         check(rain.IsDisposed && visitor.Visible && visitor.Bounds==b && visitor.CanStartSpell &&
             (lastRound,nextSpell,spellCount,previousCaster)==(saved.lastRound,saved.nextSpell,saved.spellCount,saved.previousCaster),
             "cancel encounter restores location and visit");
+        check(Execute("play boss list").Contains("王三狼") && CommandHints.Find("play boss ",10).Items.Length==NightRaid.Menu.Length+1 &&
+            CommandHints.Find("玩闹 夜袭 ",6).Items.Length==NightRaid.Menu.Length+1,"night catalogue, menu and completion");
+        Execute("play boss wolf");
+        var night=spell!;
+        Execute("play boss 未知");
+        check(night==spell && night.Field.IsNight && night.Field.CurrentWave.Kind==WaveKind.Wolves &&
+            !playEnabled && VisitorState().Route==NightRaid.Singles[0],"unknown nightlord keeps current raid");
+        AdvanceSpell(8);
+        check(night.Field.Mobs.Count==3 && Execute("play status").Contains("分身火神冲刺"),"three wolves on the actual spell surface");
+        Execute("玩闹 夜袭 全部");
+        var marathon=spell!;
+        check(night.IsDisposed && marathon.Field.Card.Route==NightRaid.Marathon,"replace single with night marathon");
+        AdvanceSpell((PlayField.Release+NightRaid.Acts[0].Beats+WaveRoute.Interval+10)*.1);
+        check(marathon.Field.Section==1 && VisitorState().Caster==null && VisitorState().TrialActors is [0] &&
+            marathon.Field.CurrentWave.Kind==WaveKind.Maw,"night transition keeps visitors and has no caster");
+        Execute("play cancel");
+        check(marathon.IsDisposed && spell==null && visitor.Visible && visitor.Bounds==b && !playEnabled &&
+            visitor.CanStartSpell && (nextSpell,spellCount,previousCaster)==(saved.nextSpell,saved.spellCount,saved.previousCaster),
+            "night cancellation restores desktop and spell allowance");
+        Execute("play boss 废弃物之王");
+        AdvanceSpell(spell!.Field.Duration*.1);
+        check(spell==null && trialReport!.Contains("反击成功") && visitor.CanStartSpell,"night score and return without finale");
         foreach(var route in WaveRoute.Stages)
         {
             Execute("play stage "+route.Name);
@@ -74,14 +96,14 @@ sealed partial class Colony
     void CheckRandomEncounters(Action<bool,string> check)
     {
         int[] starts=pets.Select(p=>p.Id).ToArray();
-        foreach(int roll in new[]{70,94,95,99})
+        foreach(int roll in new[]{70,89,90,94,95,99})
         {
             modeDraw=new FixedEventDraw(roll);
             Execute("play start");
             TrySpell();
             var wave=spell ?? throw new Exception("automatic encounter did not open");
             check(!wave.Trial && wave.Field.IsWave && wave.Field.Runners.Count==starts.Length &&
-                waveCount==1 && spellCount==0 && (wave.Field.Card.Route!.Finale!=null)==(roll>=95),
+                waveCount==1 && spellCount==0 && wave.Field.IsNight==(roll is >=90 and <95) && (wave.Field.Card.Route!.Finale!=null)==(roll>=95),
                 "automatic encounter boundary "+roll);
             if(roll==95)
             {
@@ -101,7 +123,7 @@ sealed partial class Colony
         using var canvas=new Bitmap(1152,684,PixelFormat.Format32bppPArgb);
         using var g=Graphics.FromImage(canvas);
         var index=new List<object>();
-        foreach(var route in WaveRoute.Singles)
+        foreach(var route in WaveRoute.Singles.Concat(NightRaid.Singles))
         {
             int[] cast=route.Parts[0].Kind switch
             {
@@ -114,6 +136,14 @@ sealed partial class Colony
             var field=new PlayField(1152,684,route.Card(),cast,121);
             int[] frames=field.CurrentWave.Kind switch
             {
+                WaveKind.Wolves=>[20,35,45,82,92,179],
+                WaveKind.Maw=>[24,69,86,128,149,179],
+                WaveKind.Moth=>[6,30,65,97,129,155],
+                WaveKind.Charger=>[34,57,83,175,195,205],
+                WaveKind.Scales=>[18,57,66,86,121,185],
+                WaveKind.Frost=>[37,91,110,136,207,258],
+                WaveKind.Harmony=>[42,89,134,170,204,252],
+                WaveKind.Dregs=>[16,27,47,75,152,178],
                 WaveKind.Fur=>[12,26,55,70,103,124],
                 WaveKind.Books=>[10,19,31,51,72,95],
                 WaveKind.Lasers=>[17,43,65,128,167,213],
@@ -125,6 +155,7 @@ sealed partial class Colony
                 WaveKind.Crossing=>[19,38,65,107,154,172],
                 _=>[36,82,116,165,223,279]
             };
+            var prefix=route.IsNight?"boss":"wave";
             int peak=0;
             while(!field.Done)
             {
@@ -133,16 +164,21 @@ sealed partial class Colony
                 bool selected=frames.Contains(field.LocalBeat);
                 int coda=field.Tick-field.CodaTick;
                 bool after=coda>=0 && coda<field.ExtraBeats;
-                if(field.Tick!=19 && !selected && field.Tick!=field.ResultTick+10 && !after)continue;
+                if(field.Tick!=19 && !(field.IsNight && field.LocalBeat==route.Beats+4) && !selected && field.Tick!=field.ResultTick+10 && !after)continue;
                 g.Clear(Color.FromArgb(36,40,64));
                 SpellStage.DrawRound(g,field,canvas.Size);
                 if(samples && after && coda==13)
                     canvas.Save($"curtain-{field.CurrentWave.Kind}.png",ImageFormat.Png);
                 if(samples && selected)
-                    canvas.Save($"wave-{field.CurrentWave.Kind}-{field.LocalBeat}.png",ImageFormat.Png);
+                    canvas.Save($"{prefix}-{field.CurrentWave.Kind}-{field.LocalBeat}.png",ImageFormat.Png);
             }
             check(field.Bullets.Count+field.Beams.Count+field.Volley.Count+field.Mobs.Count==0 &&
                 field.CasterResult==RoundMood.None && peak>0,"wave preview, score and clear "+route.Name+" peak="+peak);
+            if(field.IsNight)
+            {
+                check(field.NightLast!=null && field.NightTotal>0 && field.Defeated==0,"night response "+route.Name);
+                continue;
+            }
             index.Add(new{route.Name,route.Place,route.Parts[0].Hint,route.Beats,Key=field.CurrentWave.Kind.ToString(),Frames=frames,peak,field.Defeated});
         }
         if(samples)File.WriteAllText("waves.json",JsonSerializer.Serialize(index));

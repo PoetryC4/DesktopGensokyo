@@ -12,11 +12,11 @@ sealed partial class Colony
     SpellStage? spell;
     Glass[] pausedWindows = [];
     string? lastRound;
-    const string SpellUsage = "play start 开启持续玩闹 · play stop 关闭 · play status 状态 · play list 符卡簿\nplay cast 角色 [符卡名] 单次试放 · play wave list 道中 · play stage list 连战 · play cancel 收招";
+    const string SpellUsage = "play start 开启持续玩闹 · play stop 关闭 · play status 状态 · play list 符卡簿\nplay cast 角色 [符卡名] 单次试放 · play boss list 黑夜君临 · play wave list 道中 · play stage list 连战 · play cancel 收招";
 
     string SpellStatus()
     {
-        string state = !playEnabled ? "玩闹已关闭" : !timer.Enabled ? "玩闹已暂停" : $"玩闹已开启 · 符卡 {spellCount} 次 · 道中 {waveCount} 次";
+        string state = !playEnabled ? "玩闹已关闭" : !timer.Enabled ? "玩闹已暂停" : $"玩闹已开启 · 符卡 {spellCount} 次 · 遭遇 {waveCount} 次";
         if (spell == null)
         {
             if (playEnabled && timer.Enabled)
@@ -30,7 +30,7 @@ sealed partial class Colony
     }
     static string Score(PlayField f)
     {
-        string lead = f.IsWave ? $"迎击 {f.Fired} 次 · 击破 {f.Defeated} 体\n" : f.CasterResult==RoundMood.Winded ? $"施法者 {Roster.Names[f.CasterId]}　收招歇息\n" : "";
+        string lead = f.IsNight ? $"迎击命中 {f.NightTotal} 次 · 反击成功 {f.NightWins}/{f.Card.Route!.Parts.Length} 场\n" : f.IsWave ? $"迎击 {f.Fired} 次 · 击破 {f.Defeated} 体\n" : f.CasterResult==RoundMood.Winded ? $"施法者 {Roster.Names[f.CasterId]}　收招歇息\n" : "";
         return lead + string.Join("\n",f.Runners.Select(r =>
         {
             string result=r.Result switch
@@ -44,6 +44,7 @@ sealed partial class Colony
 
     string SpellCommand(string[] tokens)
     {
+        if (tokens.Length>=2 && tokens[1] is "boss" or "夜袭" or "遭遇")return WaveCommand(tokens,false,true);
         if (tokens.Length>=2 && tokens[1] is "wave" or "道中")return WaveCommand(tokens,false);
         if (tokens.Length>=2 && tokens[1] is "stage" or "连战")return WaveCommand(tokens,true);
         if (tokens.Length >= 2 && tokens[1] is "cast" or "试放") return CastOnce(tokens);
@@ -310,7 +311,9 @@ internal sealed class SpellStage : PassiveWindow
                 PaintActor(g,r.Id,r.Center,reaction,age,r.FaceLeft,dim);
                 continue;
             }
-            var pose=field.FiringNow(r.Id) ? Pose.Special : moving ? Pose.Cruise :
+            bool finish=field.IsNight && field.NightBroken && field.NightLead==r.Id &&
+                field.LocalBeat-field.CurrentWave.Beats is >=0 and <7;
+            var pose=finish || field.FiringNow(r.Id) ? Pose.Special : moving ? Pose.Cruise :
                 field.IsWave && field.CurrentWave.Kind==WaveKind.Meteor && r.Id==88 ? Pose.Think : Pose.Hover;
             Actor(r.Id, r.Center, pose, moving ? t : t+r.Id%17,
                 r.FaceLeft, r.Result, r.ReactionDelay);

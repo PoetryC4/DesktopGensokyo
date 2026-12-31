@@ -13,10 +13,23 @@ internal readonly record struct PlayBeam(Vector2 Origin, float Angle, float Velo
     float SegmentGap(Vector2 from, Vector2 to, int ahead)
     {
         var u = ahead == 0 ? PreviousAxis : Axis;
+        var v = Axis;
+        if (ahead>0 && Velocity!=0)
+        {
+            // A short blade can sweep through a stationary visitor between
+            // two predicted beats. Preserve the measured axes at ahead=0.
+            var (sn,cs)=SinCos(Angle+Velocity*ahead);
+            v=new(cs,sn);
+            if(ahead>1)
+            {
+                (sn,cs)=SinCos(Angle+Velocity*(ahead-1));
+                u=new(cs,sn);
+            }
+        }
         var a = from - (ahead == 0 ? PreviousOrigin : Origin);
         var b = to - Origin;
-        float ax=Vector2.Dot(a,u), bx=Vector2.Dot(b,Axis);
-        float ay=a.Y*u.X-a.X*u.Y, by=b.Y*Axis.X-b.X*Axis.Y;
+        float ax=Vector2.Dot(a,u), bx=Vector2.Dot(b,v);
+        float ay=a.Y*u.X-a.X*u.Y, by=b.Y*v.X-b.X*v.Y;
         float low=Min(ax,bx), high=Max(ax,bx);
         if (low>=0 && high<=Length)
             return ay*by<=0 ? 0 : Min(Abs(ay),Abs(by));

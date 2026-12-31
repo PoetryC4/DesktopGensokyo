@@ -1,11 +1,14 @@
 using System.Numerics;
 
 // Encounters use the spell surface and dodging clock but have no owner or deck.
-internal enum WaveKind { Fur, Books, Lasers, Sunflowers, Crossfire, Ota, StarRings, Revenge, Crossing, Meteor }
-internal enum MobKind { Fur, GreenBook, RedBook, Sunflower, BlueFairy, RedFairy, Fairy, Spirit, Glyph }
+internal enum WaveKind { Fur, Books, Lasers, Sunflowers, Crossfire, Ota, StarRings, Revenge, Crossing, Meteor,
+    Wolves, Maw, Moth, Charger, Scales, Frost, Harmony, Dregs }
+internal enum MobKind { Fur, GreenBook, RedBook, Sunflower, BlueFairy, RedFairy, Fairy, Spirit, Glyph,
+    Wolf, WolfPack, Maw, Moth, Scorpion, Charger, Scales, Frost, Harmony, Dregs }
 internal sealed record WaveSpec(WaveKind Kind,string Name,string Place,string Hint,params string[] Aliases)
 {
-    public int Beats => Kind switch
+    internal int NightBeats {get;init;}
+    public int Beats => NightBeats>0 ? NightBeats : Kind switch
     {
         WaveKind.Fur=>136, WaveKind.Books=>114, WaveKind.Lasers=>235,
         WaveKind.Sunflowers or WaveKind.Crossfire or WaveKind.Ota or WaveKind.StarRings=>PlayField.FiveTicks(Kind),
@@ -16,6 +19,7 @@ internal sealed record WaveSpec(WaveKind Kind,string Name,string Place,string Hi
 internal sealed record WaveRoute(string Name,WaveSpec[] Parts,Figure? Finale,params string[] Aliases)
 {
     internal const int Interval=13;
+    internal bool IsNight => Parts[0].NightBeats>0;
     internal int Beats=>Parts.Sum(p=>p.Beats)+(Parts.Length-1)*Interval;
     internal SpellCard Card()=>new(-1,Figure.Encounter,Name,Post.High,Parts[0].Hint,
         [0xff3c54,0x5465ff,0x48cbff,0xb064ff,0xffd345,0xe4f2ff,0x39ef78,0xff80c2,0xff822e,0x6850ed]) { Route=this };
@@ -50,7 +54,8 @@ internal sealed class WaveMob(int key,MobKind kind,Vector2 at,int hp)
     internal Vector2 Pos=at, Delta;
     internal int Age, Hp=hp, FellTo=-1, KilledAt=-1, LastTick=-1;
     internal bool Firing, Flash;
-    internal float Radius=>Kind switch { MobKind.Fur=>9, MobKind.Spirit=>10, MobKind.Sunflower=>17, _=>14 };
+    internal NightPose? Night;
+    internal float Radius=>Night?.Contact ?? Kind switch { MobKind.Fur=>9, MobKind.Spirit=>10, MobKind.Sunflower=>17, _=>14 };
 }
 internal readonly record struct WaveBurst(MobKind Kind,Vector2 Pos,int Age);
 internal readonly record struct FriendlyShot(int Owner,Vector2 Pos,Vector2 Delta,int Age,int Target);

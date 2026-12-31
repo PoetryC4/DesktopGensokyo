@@ -6,6 +6,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../NightRaid.cs" Link="NightRaid.cs" />
+    <Compile Include="../../NightBeasts.cs" Link="NightBeasts.cs" />
+    <Compile Include="../../NightCrown.cs" Link="NightCrown.cs" />
+    <Compile Include="../../NightHollow.cs" Link="NightHollow.cs" />
     <Compile Include="../../Encounters.cs" Link="Encounters.cs" />
     <Compile Include="../../WaveRoute.cs" Link="WaveRoute.cs" />
     <Compile Include="../../WaveLibrary.cs" Link="WaveLibrary.cs" />

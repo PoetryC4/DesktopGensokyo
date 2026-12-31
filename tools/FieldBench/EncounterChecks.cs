@@ -14,7 +14,7 @@ static class EncounterChecks
     }
 
     static PlayField Solo(WaveKind kind,params int[] team)=>
-        new(W,H,WaveRoute.Singles.Single(r=>r.Parts[0].Kind==kind).Card(),team,Seed);
+        new(W,H,WaveRoute.Singles.Concat(NightRaid.Singles).Single(r=>r.Parts[0].Kind==kind).Card(),team,Seed);
 
     static PlayField At(PlayField f,int beat)
     {
@@ -404,8 +404,179 @@ static class EncounterChecks
         Check(At(f,319).Bullets.Count==0);
     }
 
+    static void CheckBeasts()
+    {
+        var wolves=Solo(Wolves,Team);
+        Check(At(wolves,23).Mobs.Single().Kind==MobKind.WolfPack);
+        Check(At(wolves,31).Mobs.Count(m=>m.Kind==MobKind.Wolf)==3);
+        foreach(var (dash,key) in new[]{(40,1),(56,2),(75,3)})
+        {
+            var sight=At(wolves,dash-7).Beams.Single();
+            Check(sight.TargetId>=0 && sight.WidthAt(0)==0);
+            var last=At(wolves,dash-1).Beams.Single();
+            Check(sight.Origin==last.Origin && sight.Angle==last.Angle && sight.TargetId==last.TargetId);
+            var dog=At(wolves,dash+3).Mobs.Single(m=>m.Radius>0);
+            Check(dog.Key==key && Vector2.Dot(dog.Delta,sight.Axis)>0);
+            Check(MathF.Abs(dog.Delta.X*sight.Axis.Y-dog.Delta.Y*sight.Axis.X)<.001f);
+        }
+        var impact=At(wolves,85).Mobs.Single(m=>m.Key==3).Pos;
+        Check(impact.X>0 && impact.X<W && impact.Y>0 && impact.Y<H);
+        Check(At(wolves,86).Mobs.Single(m=>m.Key==3).Pos==impact);
+        var petals=At(wolves,87).Bullets.Where(b=>b.Path[0]==impact && b.Style==Shot.Flame).ToArray();
+        Check(petals.Length==21 && petals.Count(b=>b.ColorIndex==4)==7);
+        Check(At(wolves,96).Mobs.Single().Kind==MobKind.WolfPack);
+        Check(At(wolves,174).Beams.Single().WidthAt(0)==0);
+        Check(At(wolves,178).Beams.Single().WidthAt(0)>30);
+
+        var maw=Solo(Maw,Team);
+        Check(At(maw,64).Bullets.Count(b=>b.Style==Shot.Small && b.ColorIndex==3 && b.Path[0]==maw.Mobs.Single().Pos)==60);
+        Check(At(maw,78).Beams.All(b=>b.TargetId<0));
+        float ground=maw.Mobs.Single().Pos.Y;
+        var tells=At(maw,115).Beams.Where(b=>b.TargetId>=0).ToArray();
+        Check(tells.Select(b=>b.TargetId).Distinct().Count()==3 && tells.All(b=>b.WidthAt(0)==0));
+        Check(At(maw,121).Mobs.Single().Pos.Y<ground);
+        Check(tells.All(t=>maw.Beams.Any(b=>t.TargetId==b.TargetId && t.Origin==b.Origin && b.WidthAt(0)>0)));
+        Check(At(maw,164).Beams.Any(b=>b.WidthAt(0)>40));
+        Check(At(maw,167).Beams.Count(b=>b.WidthAt(0)==0 && b.Axis.Y<0)==4);
+        Check(At(maw,169).Beams.Count(b=>b.WidthAt(0)>0 && b.Axis.Y<0)==2);
+        Check(At(maw,181).Beams.Count==0);
+
+        var moth=Solo(Moth,Team);
+        Check(At(moth,8).Mobs.Any(m=>m.Kind==MobKind.Scorpion && m.Hp==0));
+        Check(At(moth,14).Mobs.Single(m=>m.Kind==MobKind.Moth).Night?.Pose is 4 or 5);
+        Check(At(moth,35).Mobs.Single().Night?.Pose is <=2);
+        Check(At(moth,71).Bullets.All(b=>b.Style!=Shot.Needle || b.Velocity.Y<=0));
+        Check(At(moth,72).Bullets.Count(b=>b.Style==Shot.Needle && b.Velocity.Y>0)==24);
+        Check(At(moth,102).Mobs.Single().Radius>0);
+        var wake=At(moth,108).Bullets.Where(b=>b.Style==Shot.Scale && b.Forming).ToArray();
+        Check(wake.Length==10);
+        float gap=wake[5].Pos.X-wake[0].Pos.X;
+        At(moth,117);
+        Check(wake.All(b=>!b.Forming) && wake[5].Pos.X-wake[0].Pos.X>gap);
+        var spent=At(moth,165).Mobs.Single();
+        Check(spent.Radius==0 && spent.Night?.Pose==6);
+        var rest=spent.Pos;
+        Check(At(moth,185).Mobs.Single().Pos==rest && moth.Bullets.Count==0);
+    }
+
+    static void CheckCrown()
+    {
+        var edge=Solo(Charger,0);
+        At(edge,37).Runners.Single().Pos=new(W-36,H*.40f);
+        var slash=At(edge,40).Beams.First(b=>b.Velocity!=0);
+        float angle=slash.Angle+1.5f*slash.Velocity;
+        var crossing=slash.Origin+new Vector2(MathF.Cos(angle),MathF.Sin(angle))*(slash.Length*.91f);
+        Check(slash.Clearance(crossing,crossing,0)>0 && slash.Clearance(crossing,crossing,2)<0);
+        At(edge,68).Runners.Single().Pos=new(W-36,H*.5f);
+        var origin=At(edge,69).Mobs.Single().Pos;
+        Check(Vector2.Distance(origin,At(edge,90).Mobs.Single().Pos)>=H*.18f);
+        var f=Solo(Charger,Team);
+        Check(At(f,9).Beams.Select(b=>b.TargetId).Distinct().Count()==3);
+        Check(At(f,54).Mobs.Single().Radius>0 && At(f,65).Mobs.Single().Radius==0);
+        Check(At(f,79).Mobs.Single().Radius>0);
+        var sun=At(f,186).Bullets.Single(b=>b.Style==Shot.SunOrb && b.TargetId>=0);
+        At(f,190);
+        var blast=sun.Pos;
+        Check(At(f,191).Bullets.Count(b=>b.Style==Shot.SunOrb)==10);
+        // Six stakes must light once each, from near to far.
+        int count=0;
+        float last=0;
+        for(int t=191;t<=228;t++)
+            foreach(var b in At(f,t).Beams.Where(b=>b.Age==b.Warmup &&
+                Math.Abs(b.Length-36*f.PixelScale)<.01f))
+            {
+                var p=b.Origin+b.Axis*b.Length;
+                float d=Vector2.Distance(p,blast);
+                Check(d+.01f>=last);
+                Check(f.Bullets.Count(s=>s.Style==Shot.Star && Vector2.Distance(s.Path[0],p)<.1f)>=6);
+                last=d;
+                count++;
+            }
+        Check(count==6);
+
+        f=Solo(Scales,Team);
+        Check(At(f,20).Beams.Count==8 && f.Beams.All(b=>b.WidthAt(0)==0));
+        Check(At(f,32).Beams.All(b=>b.WidthAt(0)>0));
+        Check(At(f,49).Beams.Count==8+3*18 && f.Beams.Count(b=>b.WidthAt(0)>0)==8);
+        Check(At(f,65).Beams.All(b=>b.WidthAt(0)>0));
+        var petals=new HashSet<PlayBullet>();
+        for(int t=69;t<198;t++)
+            foreach(var b in At(f,t).Bullets.Where(b=>b.Style==Shot.Petal && b.ColorIndex==8 && petals.Add(b)))
+                Check(f.Beams.Take(8).Any(ray=>ray.Clearance(b.Path[0],b.Path[0],0)<=0));
+        Check(petals.Count>=2 && petals.Count%2==0);
+        Check(At(f,201).Beams.Count==0);
+
+        f=Solo(Frost,Team);
+        var chips=new HashSet<PlayBullet>();
+        Vector2[] contacts=[];
+        int impacts=0,dives=0;
+        for(int t=70;t<=284;t++)
+        {
+            At(f,t);
+            if(f.Mobs.Single().Radius>0) dives++;
+            var chunks=f.Bullets.Where(b=>b.Style==Shot.IceChunk);
+            var fresh=chunks.Where(b=>b.Radius<8 && chips.Add(b)).ToArray();
+            Check(fresh.Length==contacts.Length*4);
+            foreach(var chip in fresh)
+                Check(chip.Velocity.Y<0 && contacts.Any(p=>Vector2.Distance(p,chip.Path[0])<.1f));
+            contacts=chunks.Where(b=>b.Radius>8 && Math.Abs(b.Pos.Y+b.Radius-H)<.1f)
+                .Select(b=>b.Pos).ToArray();
+            impacts+=contacts.Length;
+        }
+        Check(dives==28 && impacts==11 && chips.Count==44);
+    }
+
+    static void CheckHollow()
+    {
+        var h=Solo(Harmony,Team);
+        Check(At(h,0).Mobs.Single().Night?.Pose==0);
+        Check(At(h,15).Mobs.Single().Pos.Y<.27f*H);
+        var first=At(h,26).Beams.ToArray();
+        Check(first.Length==3 && first.All(b=>b.WidthAt(0)==0));
+        Check(At(h,35).Beams.Zip(first).All(x=>x.First.WidthAt(0)>0 && x.First.Origin==x.Second.Origin));
+        Check(At(h,58).Beams.Single(b=>b.Lane==0).Axis.X*first[0].Axis.X<0);
+        Check(At(h,89).Bullets.Count(b=>b.Style is Shot.Knife or Shot.Needle && b.Velocity.X<0)>45);
+        Check(At(h,129).Beams.Count==7 && h.Beams.All(b=>b.WidthAt(0)==0));
+        Check(At(h,130).Beams.All(b=>b.WidthAt(0)>0));
+        Check(At(h,169).Mobs.Single().Pos.X<.20f*W && h.Mobs[0].Night?.Contact>0);
+        Check(At(h,176).Mobs.Single().Pos.X>.80f*W);
+        Check(At(h,195).Mobs.Single().Pos.X<.20f*W);
+        var blades=At(h,200).Bullets.Where(b=>b.Style==Shot.Knife).ToArray();
+        Check(blades.Length==30 && blades.Count(b=>b.ColorIndex==7)==16);
+        Check(blades.All(b=>b.Velocity.Y==0));
+        At(h,201);
+        Check(blades.All(b=>b.ColorIndex==7?b.Velocity.Y>0:b.Velocity.Y<0));
+        Check(At(h,207).Mobs.Single().Pos.Y<.20f*H);
+        var dive=At(h,212).Beams.Single();
+        Check(Vector2.Distance(At(h,224).Mobs.Single().Pos,dive.Origin+dive.Axis*dive.Length)<.01f);
+        Check(At(h,250).Beams.Count==15 && h.Beams.Count(b=>b.WidthAt(0)>0)==3);
+        Check(At(h,256).Bullets.Count(b=>b.Style==Shot.Needle && b.TargetId>=0)==18);
+        var d=Solo(Dregs,Team);
+        Check(At(d,16).Mobs.Single().Night?.Pose==2);
+        var staff=At(d,27).Mobs.Single().Pos;
+        Check(d.Bullets.Count(b=>b.Style==Shot.Square)==26);
+        Check(At(d,42).Mobs.Single().Pos==staff && d.Beams.All(b=>b.WidthAt(0)==0));
+        Check(At(d,43).Beams.Count(b=>b.WidthAt(0)>0)==1);
+        Check(At(d,45).Beams.Count(b=>b.WidthAt(0)>0)==5);
+        var globes=At(d,61).Bullets.Where(b=>b.Style==Shot.Bubble).OrderBy(b=>b.Pos.X).ToArray();
+        Check(globes.Length==2 && globes[0].ColorIndex==0 && globes[1].ColorIndex==3);
+        Check(At(d,63).Bullets.Count(b=>b.Style==Shot.Bubble)==1);
+        Check(d.Bullets.Count(b=>b.Style==Shot.Square && b.Path[0]==globes[0].Pos)==10);
+        Check(At(d,70).Bullets.Count(b=>b.Style==Shot.Square && b.Path[0]==globes[1].Pos)==10);
+        Check(d.Bullets.All(b=>b.Style!=Shot.Bubble));
+        var pool=At(d,145).Beams.Select(b=>b.Origin).ToArray();
+        Check(pool.Length==15 && d.Beams.All(b=>b.WidthAt(0)==0));
+        Check(At(d,156).Beams.Select(b=>b.Origin).SequenceEqual(pool));
+        Check(d.Beams.Count(b=>b.WidthAt(0)>0)==3);
+        Check(!At(d,165).Beams.Select(b=>b.Origin).SequenceEqual(pool));
+        Check(At(d,178).Beams.Count(b=>b.WidthAt(0)>0)==15);
+        Check(At(d,209).Bullets.Count==0 && d.Beams.Count==0);
+    }
+
     static void Replay(PlayField f,PlayField g)
     {
+        Check(f.Pulses.SequenceEqual(g.Pulses));
+        Check(f.NightTotal==g.NightTotal && f.NightWins==g.NightWins && f.NightLast==g.NightLast);
         Check(f.Section==g.Section && f.Defeated==g.Defeated && f.Fired==g.Fired);
         Check(f.Beams.SequenceEqual(g.Beams) && f.Marks.SequenceEqual(g.Marks));
         Check(f.Bursts.SequenceEqual(g.Bursts) && f.Volley.SequenceEqual(g.Volley));
@@ -414,7 +585,7 @@ static class EncounterChecks
         {
             var a=f.Mobs[i];
             var b=g.Mobs[i];
-            Check(a.Key==b.Key && a.Pos==b.Pos && a.Hp==b.Hp && a.Firing==b.Firing && a.Flash==b.Flash);
+            Check(a.Night==b.Night && a.Radius==b.Radius && a.Key==b.Key && a.Pos==b.Pos && a.Hp==b.Hp && a.Firing==b.Firing && a.Flash==b.Flash);
         }
         for(int i=0;i<f.Runners.Count;i++)
         {
@@ -446,7 +617,7 @@ static class EncounterChecks
         {
             for(int tick=1;tick<=f.Duration;tick++)
             {
-                int before=f.Defeated, launched=f.Fired;
+                int before=f.Defeated, launched=f.Fired, counters=f.NightTotal;
                 var outgoing=tick==start+route.Parts[section].Beats+WaveRoute.Interval
                     ? f.Bullets.ToArray() : null;
                 long begin=Stopwatch.GetTimestamp();
@@ -465,6 +636,7 @@ static class EncounterChecks
                 {
                     int expected=part.Kind is Meteor or Ota?0:Math.Min(team.Length,2);
                     Check(team.Count(f.Defender)==expected);
+                    if(route.IsNight)Check(f.NightStrikes==f.NightTotal-counters && (f.NightStrikes==0)==(f.NightLead==-1));
                     if(part.Kind==Meteor) Check(f.Volley.Count==0);
                     if(f.Section>0) Check(outgoing!=null && !f.Bullets.Intersect(outgoing).Any() && f.Volley.All(s=>s.Age==1));
                 }
@@ -496,7 +668,8 @@ static class EncounterChecks
             }
             Check(f.Done && f.CasterResult==RoundMood.None && section==route.Parts.Length-1);
             Check(f.Runners.All(r=>r.Result!=RoundMood.None && (r.Hits==0)==(r.Result==RoundMood.Cheer)));
-            if(team.Length==0) Check(f.Fired==0 && f.Defeated==0);
+            if(route.IsNight)Check(f.NightWins<=route.Parts.Length && f.NightTotal<=f.Fired && f.Defeated==0);
+            if(team.Length==0) Check(f.NightTotal==0 && f.NightWins==0 && f.Fired==0 && f.Defeated==0);
         }
         catch(Exception e)
         {
@@ -506,15 +679,27 @@ static class EncounterChecks
 
     public static void Verify()
     {
-        Check(WaveRoute.Singles.SelectMany(s=>s.Parts).Select(p=>p.Kind).SequenceEqual(Enum.GetValues<WaveKind>()));
+        Check(WaveRoute.Singles.Concat(NightRaid.Singles).SelectMany(s=>s.Parts).Select(p=>p.Kind).SequenceEqual(Enum.GetValues<WaveKind>()));
         Check(WaveRoute.Stages.SelectMany(s=>s.Parts).SequenceEqual(WaveRoute.Waves));
+        Check(NightRaid.Marathon.Parts.SequenceEqual(NightRaid.Acts));
+        foreach(var r in NightRaid.Singles)
+        {
+            Check(r.IsNight && r.Finale==null && r.Aliases.All(a=>NightRaid.Find(a)==r));
+            var solo=Solo(r.Parts[0].Kind,0);
+            At(solo,r.Beats);
+            Check(solo.NightTotal>0 && solo.NightTotal<=solo.Fired && solo.NightLast!=null && solo.NightLead==0);
+            Check(solo.NightWins==(solo.NightBroken?1:0) && solo.Defeated==0);
+        }
+        CheckBeasts();
+        CheckCrown();
+        CheckHollow();
         Library();
         Moon();
         Sea();
         int runs=0,steps=0;
-        foreach(var route in WaveRoute.Singles.Concat(WaveRoute.Stages))
+        foreach(var route in WaveRoute.Singles.Concat(WaveRoute.Stages).Concat(NightRaid.Menu))
         {
-            Check(WaveRoute.Find(route.Finale.HasValue,route.Name)==route);
+            Check((route.IsNight?NightRaid.Find(route.Name):WaveRoute.Find(route.Finale.HasValue,route.Name))==route);
             List<double> times=[];
             int peak=0;
             foreach(var (w,h) in new[]{(640,420),(768,1366),(1920,1040)})

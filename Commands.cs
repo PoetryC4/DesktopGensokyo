@@ -85,6 +85,7 @@ sealed partial class Colony
         {
             case "help": case "帮助": return """
                 panel  来客簿    play start  开启持续玩闹    play stop  关闭玩闹    play status  状态    play list  符卡簿
+                play boss list  夜袭名单    play boss 王三狼  试放    play boss all  黑夜连战
                 play wave 流星雨  道中试放    play stage 红魔馆  连续道中    play wave list  阵法表
                 play cast 芙兰 495  单次试放（可省略卡名）    play cancel  结束试放
                 fair demo shrine  周末品酒宴    fair today  今日活动    fair list  岁时历

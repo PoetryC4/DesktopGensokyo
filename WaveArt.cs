@@ -505,6 +505,7 @@ internal static partial class WaveArt
 
     internal static void Draw(Graphics g,PlayField f)
     {
+        if(f.IsNight){NightEffects(g,f);NightExit(g,f);}
         if(f.Volley.Count==0 && f.Mobs.Count==0 && f.Bursts.Count==0) return;
         using var wake=new Pen(Rgb(Mint,100),2);
         foreach(var shot in f.Volley)
@@ -522,6 +523,7 @@ internal static partial class WaveArt
         }
         foreach(var mob in f.Mobs)
         {
+            if(mob.Night is {} pose){DrawNight(g,f,mob.Kind,mob.Pos,pose,false);continue;}
             bool book=mob.Kind is MobKind.RedBook or MobKind.GreenBook or MobKind.Glyph;
             if(book)
             {

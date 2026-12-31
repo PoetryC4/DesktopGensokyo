@@ -28,6 +28,7 @@ internal sealed partial class PlayField
         WaveKind.Books or WaveKind.Lasers=>ids.Any(i=>i is 1 or 6 or 7),
         WaveKind.StarRings when ids.Contains(4)=>true,
         WaveKind.Meteor when ids.Contains(88)=>true,
+        >=WaveKind.Wolves=>false,
         _=>ids.Contains(21) || (kind is WaveKind.Revenge or WaveKind.StarRings && ids.Contains(0) && ids.Contains(1))
     };
     void AttributeReturn(int key,int first)
@@ -85,6 +86,7 @@ internal sealed partial class PlayField
             e.Previous[e.Rays[i]]=(previousRays[i],beamGrazed[i]);
         e.Rays.Clear();
         e.Live.Clear();
+        if(IsNight)Pulses.RemoveAll(p=>Tick-p.Tick>=13);
         for(int i=e.Blasts.Count-1;i>=0;i--)
         {
             var b=e.Blasts[i];
@@ -106,7 +108,8 @@ internal sealed partial class PlayField
         if(t<CurrentWave.Beats)
         {
             var kind=CurrentWave.Kind;
-            switch(kind)
+            if(IsNight)NightStep(t);
+            else switch(kind)
             {
                 case WaveKind.Fur: case WaveKind.Books: case WaveKind.Lasers: LibraryWave(kind,t);break;
                 case WaveKind.Sunflowers: case WaveKind.Crossfire: case WaveKind.Ota: case WaveKind.StarRings: WaveFive(kind,t);break;
@@ -114,6 +117,7 @@ internal sealed partial class PlayField
             }
         }
         Respond(e);
+        if(IsNight && t==CurrentWave.Beats-1 && NightBroken)NightWins++;
     }
 
     // Projectiles belong to one side only. A fighter catching her breath
@@ -158,7 +162,7 @@ internal sealed partial class PlayField
             {
                 var m=e.Live[i];
                 if(m.Hp<=0)continue;
-                float radius=m.Radius+(s.Owner==18?18:8);
+                float radius=(m.Night is {} boss ? 24*boss.Size*scale : m.Radius)+(s.Owner==18?18:8);
                 float d=ClosestSquared(s.Pos-(m.Pos-m.Delta),next-m.Pos);
                 float range=Vector2.DistanceSquared(s.Pos,m.Pos);
                 if(d<=radius*radius && range<nearest){nearest=range;hit=i;}
@@ -168,7 +172,14 @@ internal sealed partial class PlayField
                 var m=e.Live[hit];
                 e.Shots.RemoveAt(j);
                 m.Flash=true;
-                if(--m.Hp==0)
+                if(m.Night.HasValue)
+                {
+                    NightStrikes++; NightTotal++; NightLead=s.Owner;
+                    var impact=s.Pos-m.Pos;
+                    if(impact.LengthSquared()>1)impact=Vector2.Normalize(impact)*(24*scale);
+                    Impact(m.Pos+impact,0xffe688,0);
+                }
+                else if(--m.Hp==0)
                 {
                     m.KilledAt=Tick; m.FellTo=s.Owner;
                     e.Kills++; e.Live.RemoveAt(hit);

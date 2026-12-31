@@ -42,7 +42,7 @@ internal sealed class PlayRunner(int id, Vector2 home)
 internal readonly record struct PlayMark(PointF Center, int ColorIndex, int Ticks, float Radius);
 
 internal enum Shot { Small, Medium, Large, Rice, Scale, Talisman, Knife, Star, Butterfly, Crystal, Heart, Bubble, Pellet, Petal, Flame, Needle,
-    Doll, Blossom, Rosette, SunOrb, Square, Moon, Beast, Bird, PaperMan, Arrow, Dream, Lily, WindSeal }
+    Doll, Blossom, Rosette, SunOrb, Square, Moon, Beast, Bird, PaperMan, Arrow, Dream, Lily, WindSeal, IceChunk }
 
 // The painted pixel masters and collision discs share their nominal size.
 internal static class ShotSizes
@@ -53,7 +53,7 @@ internal static class ShotSizes
         Shot.Rice or Shot.Needle or Shot.Arrow => 4,
         Shot.Crystal or Shot.Flame or Shot.Square or Shot.Dream => 6,
         Shot.Star or Shot.Butterfly or Shot.Heart or Shot.WindSeal => 7,
-        Shot.Blossom or Shot.Beast or Shot.Bird or Shot.PaperMan => 8,
+        Shot.Blossom or Shot.Beast or Shot.Bird or Shot.PaperMan or Shot.IceChunk => 8,
         Shot.Medium or Shot.Doll => 9,
         Shot.Rosette => 10, Shot.Bubble => 12, Shot.Large => 15,
         Shot.SunOrb => 25, Shot.Moon => 38,
@@ -471,6 +471,7 @@ internal sealed partial class PlayField
                 if(encounter!=null)
                     foreach(var mob in encounter.Live)
                     {
+                        if(mob.Radius<=0)continue;
                         var center=mob.Pos+mob.Delta*(t-1);
                         float d=ClosestSquared(old-center+mob.Delta,next-center);
                         float pad=mob.Radius+HitRadius;
@@ -524,6 +525,7 @@ internal sealed partial class PlayField
             foreach(var m in encounter.Live)
             {
                 if(r.Invincible>0)break;
+                if(m.Radius<=0)continue;
                 float d=ClosestSquared(r.Pos-m.Pos+m.Delta,end-m.Pos);
                 float radius=HitRadius+m.Radius;
                 if(d<=radius*radius)r.Hit();

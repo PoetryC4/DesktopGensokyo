@@ -535,7 +535,7 @@ internal sealed class VisitorPanel : Form
     Label status = null!, nowPlaying = null!, totals = null!;
     Porch porch = null!;
     bool showingEnabled, showingTrial;
-    readonly WaveRoute[] routes=WaveRoute.Singles.Concat(WaveRoute.Stages).ToArray();
+    readonly WaveRoute[] routes=WaveRoute.Singles.Concat(WaveRoute.Stages).Concat(NightRaid.Menu).ToArray();
     ComboBox selector=null!;
     WaveRoute? displayedRoute;
     void BuildPlay(Panel p)
@@ -546,15 +546,15 @@ internal sealed class VisitorPanel : Form
         totals.TextAlign = ContentAlignment.MiddleRight;
         porch = Put(p, new Porch(), 18, 54, 644, 155);
         nowPlaying = Note(p, "", 18, 217, 644, 42, 18, Red, true);
-        Note(p, "道中全员避弹。遇到能击破的小怪，会有一两人迎击。", 18, 261, 644, 30, 15);
+        Note(p, "道中和夜袭时全员避弹。迎击手会打退小怪，也能在夜袭收招时反击。", 18, 261, 644, 30, 15);
         Note(p, "每位来客一次出场最多出招一次。用过符卡仍能躲弹，离场再来才可出招。", 18, 292, 644, 30, 15);
         selector=Put(p,new ComboBox { DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat,
-            BackColor=Card,ForeColor=Plum,AccessibleName="选择道中或连续关卡",MaxDropDownItems=8 },18,322,438,31,15);
-        foreach(var r in routes)selector.Items.Add(r.Finale==null ? r.Place+"　·　"+r.Name : $"连续道中　·　{r.Name}  /  {r.Parts.Length} 波＋关底");
+            BackColor=Card,ForeColor=Plum,AccessibleName="选择道中、连续关卡或黑夜君临",MaxDropDownItems=8 },18,322,438,31,15);
+        foreach(var r in routes)selector.Items.Add(r.IsNight ? "黑夜君临　·　"+(r==NightRaid.Marathon?"全部连战":r.Name+"  /  "+r.Place) : r.Finale==null ? r.Place+"　·　"+r.Name : $"连续道中　·　{r.Name}  /  {r.Parts.Length} 波＋关底");
         selector.SelectedIndex=0;
-        ButtonAt(p,"试放道中",477,319,185,33,()=>{
+        ButtonAt(p,"试放所选",477,319,185,33,()=>{
             var r=routes[selector.SelectedIndex];
-            Issue("play "+(r.Finale==null?"wave ":"stage ")+r.Name);
+            Issue("play "+(r.IsNight?"boss ":r.Finale==null?"wave ":"stage ")+r.Name);
             if(read().TrialActors!=null)Hide();
         });
         Note(p, "Ctrl + Alt + P　开启后随时关闭", 18, 358, 298, 46, 14, Muted);
@@ -587,11 +587,11 @@ internal sealed class VisitorPanel : Form
         porch.UpdateCast(present, s.Caster);
         status.Text = showingTrial ? (s.Enabled ? "试放中 · 自动玩闹暂停" : "试放中 · 单次演出") :
             !s.Enabled ? "未开启" : !s.Visible ? "已开启 · 暂停中" :
-            s.Caster != null ? "已开启 · 符卡发动中" : s.Card!=null ? "已开启 · 道中遭遇" : "已开启 · 自由活动";
+            s.Caster != null ? "已开启 · 符卡发动中" : s.Route?.IsNight==true ? "已开启 · 黑夜君临" : s.Card!=null ? "已开启 · 道中遭遇" : "已开启 · 自由活动";
         status.ForeColor = showingTrial || s.Enabled ? Color.FromArgb(30, 106, 90) : Muted;
         totals.Text = $"在场 {present.Length} 人" + (s.Enabled ? $"　·　已开场 {s.Rounds} 次" : "");
         nowPlaying.Text = !s.Visible ? "角色已隐藏，点击「恢复显示」继续" :
-            s.Caster is int id ? $"{Roster.Names[id]}　{s.Card}" : s.Card!=null ? $"道中遭遇　{s.Card}" :
+            s.Caster is int id ? $"{Roster.Names[id]}　{s.Card}" : s.Route?.IsNight==true ? $"黑夜君临　{s.Card}" : s.Card!=null ? $"道中遭遇　{s.Card}" :
             !s.Enabled ? "开启后，来客会自己决定何时出招" :
             present.Length < 2 ? "等同屏凑齐两位来客，就能一起玩了" :
             !present.Any(SpellBook.CanCast) ? "大家都能参加道中，留意下一批小怪" :

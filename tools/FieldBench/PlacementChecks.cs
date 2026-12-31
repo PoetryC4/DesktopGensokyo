@@ -77,6 +77,24 @@ static class PlacementChecks
                 total++;
                 peak=Math.Max(peak,released);
             }
+            // Include encounter-only ammunition in the atlas coverage.
+            // A raid has no caster and must never enter the spell deck.
+            foreach(var route in NightRaid.Singles)
+            {
+                var f=new PlayField(w,h,route.Card(),[0,1,7,8,18],670);
+                bool ice=false;
+                while(!f.Done)
+                {
+                    f.Step();
+                    foreach(var b in f.Bullets)
+                    {
+                        seen.Add(b.Style);
+                        ice|=b.Style==Shot.IceChunk;
+                        Check(float.IsFinite(b.Center.X+b.Center.Y) && b.ColorIndex>=0 && b.ColorIndex<f.Palette.Length,"night shot "+route.Name);
+                    }
+                }
+                Check(ice==(route.Parts[0].Kind==WaveKind.Frost),"ice chunk ownership "+route.Name);
+            }
             Console.WriteLine($"{w}x{h} ok");
         }
         Check(seen.Count==Enum.GetValues<Shot>().Length,"missing shots: "+string.Join(", ",Enum.GetValues<Shot>().Except(seen)));
