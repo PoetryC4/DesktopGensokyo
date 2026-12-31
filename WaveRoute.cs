@@ -2,11 +2,12 @@ using System.Numerics;
 
 // Encounters use the spell surface and dodging clock but have no owner or deck.
 internal enum WaveKind { Fur, Books, Lasers, Sunflowers, Crossfire, Ota, StarRings, Revenge, Crossing, Meteor,
-    Wolves, Maw, Moth, Charger, Scales, Frost, Harmony, Dregs }
+    Wolves, Maw, Moth, Charger, Scales, Frost, Nightlord, Harmony, Dregs }
 internal enum MobKind { Fur, GreenBook, RedBook, Sunflower, BlueFairy, RedFairy, Fairy, Spirit, Glyph,
-    Wolf, WolfPack, Maw, Moth, Scorpion, Charger, Scales, Frost, Harmony, Dregs }
+    Wolf, WolfPack, Maw, Moth, Scorpion, Charger, Scales, Frost, Nightlord, Harmony, Dregs }
 internal sealed record WaveSpec(WaveKind Kind,string Name,string Place,string Hint,params string[] Aliases)
 {
+    internal string Epithet {get;init;}="";
     internal int NightBeats {get;init;}
     public int Beats => NightBeats>0 ? NightBeats : Kind switch
     {

@@ -36,16 +36,190 @@ internal static partial class WaveArt
         }
     }
 
+    // A ring of light opens first. All four weapons use the same point
+    // (0,46) and align with the floor glint without moving their anchors.
+    static void PaintHeavenlyArm(NightCel c,int pose)
+    {
+        const int shade=0x60354c, bronze=0x9c543e, amber=0xe68f34, gold=0xffcc50,
+            edge=0xffee94, white=0xfffdea, silver=0xadd7ef, steel=0x747cac, rose=0xe55c88;
+        void Glint(int x,int y,int w)
+        {
+            c.Line(x-w,y,x+w,y,edge);
+            c.Line(x,y-w-2,x,y+w+2,white);
+            c.Disk(x,y,2,white);
+        }
+        void Gem(int x,int y)
+        {
+            c.Poly(amber,(x-4,y),(x,y-7),(x+4,y),(x,y+7));
+            c.Poly(white,(x-3,y),(x,y-5),(x+3,y),(x,y+5));
+            c.Poly(rose,(x-2,y),(x,y-4),(x+2,y),(x,y+4));
+            c.P(x-1,y-1,white);
+        }
+        if(pose<=16)
+        {
+            if(pose==14)
+            {
+                for(int d=-1;d<=1;d+=2)
+                {
+                    c.Line(0,0,d*19,d*12,edge);
+                    c.Line(0,0,d*15,-d*13,white);
+                    c.Line(d*21,-d*14,d*25,-d*17,amber);
+                }
+                c.Poly(gold,(0,-27),(6,-3),(32,0),(6,3),(0,27),(-6,3),(-32,0),(-6,-3));
+                Glint(0,0,24);
+                c.Disk(0,0,7,white);
+                return;
+            }
+            for(int d=-1;d<=1;d+=2)
+            {
+                c.Line(-26,d*6,26,-d*6,bronze);
+                c.Line(d*24,1,d*17,16,amber,2);
+                c.Line(d*24,1,0,18,edge);
+                c.Line(d*17,-12,d*4,3,white);
+            }
+            for(int layer=0;layer<2;layer++)
+            {
+                int w=layer==1?19:29, y=layer==1?12:-2;
+                for(int x=-w;x<=w;x++)
+                {
+                    int h=(int)MathF.Round(7*MathF.Sqrt(1-x*x/(float)(w*w)));
+                    for(int d=-1;d<=1;d+=2)
+                    {
+                        int p=y+d*h;
+                        c.Line(x,p-1,x,p+2,amber);
+                        c.Line(x,p-1,x,p,d<0?edge:white);
+                    }
+                }
+                int dx=(pose==15?1:-1)*(layer==0?20:12);
+                Glint(dx,y+4,6);
+                Glint(-dx,y-4,3);
+            }
+            Glint(0,-2,pose==15?23:15);
+            return;
+        }
+        // Ribbed haft and a hanging gold knot.
+        c.Line(0,-41,0,13,shade,6);
+        c.Line(0,-41,0,13,amber,4);
+        c.Line(-1,-41,-1,13,edge,2);
+        c.Line(2,-39,2,7,bronze);
+        c.Poly(amber,(0,-52),(5,-41),(0,-35),(-5,-41));
+        c.Poly(white,(0,-50),(2,-41),(0,-36),(-2,-41));
+        for(int y=-38;y<=-15;y+=5)
+        {
+            c.Line(-2,y+2,2,y,bronze,2);
+            c.Line(-2,y+1,2,y-1,gold);
+        }
+        if(pose==17)
+        {
+            // Double-edged greatsword, winged crossguard, blue fuller.
+            c.Poly(bronze,(-11,-11),(11,-11),(10,19),(0,46),(-10,19));
+            c.Poly(white,(-10,-11),(10,-11),(9,18),(0,45),(-9,18));
+            c.Poly(silver,(-8,-11),(8,-11),(7,18),(0,40),(-7,18));
+            c.Poly(steel,(1,-11),(8,-11),(7,18),(1,38));
+            c.Poly(amber,(0,1),(5,12),(0,31),(-5,12));
+            c.Line(0,-4,0,35,edge,2);
+            for(int d=-1;d<=1;d+=2)
+            {
+                c.Poly(bronze,(0,-16),(d*16,-13),(d*26,-24),(d*24,-10),(d*10,-6),(d*5,-1));
+                c.Poly(gold,(0,-14),(d*16,-11),(d*25,-21),(d*22,-11),(d*10,-8),(d*5,-4));
+                c.Line(d*15,-10,d*24,-18,white,2);
+                c.Line(d*9,-4,d*2,8,edge,2);
+                c.Line(d*9,16,d*5,26,white);
+            }
+            Gem(0,-12);
+            Glint(-9,18,4);
+        }
+        else if(pose==18)
+        {
+            // Halberd. Back spike and broad, scalloped cutting edge.
+            c.Poly(bronze,(-24,14),(-8,2),(-4,-5),(12,-5),(24,-19),
+                (21,-4),(29,7),(24,27),(18,34),(15,20),(9,12),(-5,10));
+            c.Poly(gold,(-20,12),(-4,2),(-2,-4),(13,-4),(23,-16),
+                (20,-2),(28,8),(22,25),(18,30),(16,18),(9,10),(-4,8));
+            c.Poly(white,(22,-13),(20,-1),(28,8),(22,25),(18,30),(21,15),(22,7),(17,0));
+            c.Poly(amber,(5,4),(16,-2),(21,7),(17,15));
+            c.Line(8,3,19,7,edge,2);
+            c.Poly(gold,(0,-7),(6,15),(0,46),(-6,17));
+            c.Poly(white,(0,10),(4,16),(0,45),(-4,17));
+            Gem(0,3);
+            Glint(22,21,5);
+        }
+        else if(pose==19)
+        {
+            // A forked lance. The outer tines have a shorter reach.
+            for(int d=-1;d<=1;d+=2)
+            {
+                c.Poly(bronze,(0,-17),(d*9,-6),(d*19,-18),(d*16,33),(d*11,21),(d*11,5),(0,3));
+                c.Poly(gold,(0,-13),(d*9,-4),(d*17,-15),(d*16,30),(d*12,21),(d*12,2),(0,0));
+                c.Line(d*16,-8,d*16,29,white,2);
+                c.Line(d*13,18,d*16,23,edge);
+                c.Line(d*5,3,d*13,10,edge);
+            }
+            c.Poly(gold,(0,-10),(8,7),(0,46),(-8,7));
+            c.Poly(white,(0,1),(5,8),(0,45),(-5,8));
+            Gem(0,-5);
+            Glint(15,13,3);
+        }
+        else
+        {
+            // Long gilded spear, matching the silver bearers' weapon.
+            for(int d=-1;d<=1;d+=2)
+            {
+                c.Poly(amber,(0,-14),(d*19,-23),(d*14,-9),(d*16,0),(0,10));
+                c.Poly(edge,(0,-10),(d*17,-20),(d*12,-8),(d*15,-1),(0,6));
+                c.Poly(bronze,(0,-5),(d*11,-10),(d*13,-2),(0,3));
+            }
+            c.Poly(gold,(0,-8),(12,7),(6,11),(0,46),(-6,11),(-12,7));
+            c.Poly(white,(0,-3),(8,7),(5,10),(0,45),(-5,10),(-8,7));
+            c.Poly(amber,(0,3),(5,7),(0,30),(-5,7));
+            c.Line(0,0,0,37,edge,2);
+            Gem(0,-8);
+            Glint(-7,6,5);
+        }
+    }
+
     static void PaintHarmonia(NightCel c,int pose)
     {
         const int dark=0x312444,metal=0x515376,silver=0x9cacc2,ice=0xe4edf0,
             wine=0x87365c,pink=0xe06d97,rim=0xffb4c4,shine=0xfff3df,
             bronze=0x854034,gold=0xe09d3f,lemon=0xffed87;
-        bool pale=pose==0, dash=pose==4, dive=pose==5, land=pose==7;
+        if(pose>=14){PaintHeavenlyArm(c,pose);return;}
+        bool pale=pose==0 || pose>=9, dash=pose is 4 or 11, dive=pose is 5 or 12, land=pose==7;
         int x=dash?9:land?5:0, y=land?8:dive?3:0;
         int plate=pale?silver:wine, light=pale?ice:pink, trim=pale?shine:rim;
         int wing=pose==8?9:land?12:pose==6?-5:0;
-        if(dash)
+        if(pale)
+        {
+            // The other weapon bearers have a silver train, never silk
+            // wings. The medals and armour remain visible during the swipe.
+            for(int d=-1;d<=1;d+=2)
+            {
+                if(dash)
+                {
+                    c.Poly(silver,(5,-16),(-18,-21),(-33,-13+d*4),(-53,-10+d*12),(-32,-7+d*4),(-5,-11));
+                    c.Line(-10,-18,-32,-11+d*3,ice,3);
+                    c.Line(-32,-11+d*3,-52,-10+d*12,shine,2);
+                    c.Line(-50,6+d*14,-12,4+d*10,lemon);
+                    c.Line(-48,-8+d*20,-6,-9+d*14,shine,2);
+                }
+                else if(dive)
+                {
+                    c.Poly(silver,(8*d,-11),(15*d,-35),(20*d,-49),(21*d,-27),(16*d,-15));
+                    c.Line(12*d,-17,20*d,-49,ice,2);
+                    c.Line(29*d,-42,23*d,8,lemon);
+                }
+                else
+                {
+                    c.Poly(metal,(3*d,-17),(11*d,-21),(14*d,-8),(14*d,7),(23*d,26),(13*d,20),(8*d,5));
+                    c.Poly(silver,(4*d,-16),(10*d,-19),(13*d,-9),(13*d,8),(20*d,23),(9*d,13));
+                    c.Line(8*d,-17,10*d,7,shine,2);
+                    c.Line(10*d,7,17*d,21,ice,2);
+                    c.P(13*d,1,shine);
+                    if(pose>=10)c.Line(19*d,-7,21*d,31,lemon);
+                }
+            }
+        }
+        else if(dash)
         {
             RoseSilk(c,(7,-8,2),(-10,-16,5),(-24,-17,1),(-37,-12,-4),(-48,-16,0),(-51,-25,3));
             RoseSilk(c,(6,-5,3),(-11,1,2),(-18,9,5),(-32,12,1),(-48,8,-6),(-52,4,0));
@@ -175,7 +349,8 @@ internal static partial class WaveArt
         // The blade changes orientation at the wrist instead of rotating the sprite.
         var (hx,hy,tipX,tipY)=pose switch
         {
-            3=>(13,2,42,29),4=>(21,1,51,1),5=>(9,10,5,46),6=>(13,-13,21,-48),
+            3=>(13,2,42,29),4 or 11=>(21,1,51,1),5 or 12=>(9,10,5,46),6=>(13,-13,21,-48),
+            9=>(17,-15,17,-51),10=>(15,1,43,22),13=>(14,-12,22,-51),
             7=>(16,12,32,39),_=>(12,6,36,29)
         };
         c.Line(x+8,-5+y,hx,hy,metal,5);
@@ -194,10 +369,10 @@ internal static partial class WaveArt
         c.P(jewel.X,jewel.Y,shine);
         c.Disk(hx,hy,3,metal);
         c.Line(hx-2,hy-1,hx+1,hy-2,ice,2);
-        if(pose is 3 or 5 or 6)
+        if(pose is 3 or 5 or 6 or >=9)
         {
-            c.Line(tipX-5,tipY,tipX+5,tipY,lemon);
-            c.Line(tipX,tipY-5,tipX,tipY+5,shine);
+            c.Line(tipX-4,tipY,tipX+4,tipY,lemon);
+            c.Line(tipX,tipY-4,tipX,tipY+4,shine);
             c.Disk(tipX,tipY,2,shine);
         }
     }

@@ -523,7 +523,11 @@ internal static partial class WaveArt
         }
         foreach(var mob in f.Mobs)
         {
-            if(mob.Night is {} pose){DrawNight(g,f,mob.Kind,mob.Pos,pose,false);continue;}
+            if(mob.Night is {} pose)
+            {
+                if(mob.Kind!=MobKind.Nightlord)DrawNight(g,f,mob.Kind,mob.Pos,pose,false);
+                continue;
+            }
             bool book=mob.Kind is MobKind.RedBook or MobKind.GreenBook or MobKind.Glyph;
             if(book)
             {

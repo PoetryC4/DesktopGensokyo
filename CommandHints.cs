@@ -88,6 +88,8 @@ internal static class CommandHints
                 rank=item.Alias==term ? 0 : 1;
             }
             else if (Prefix(item.Word)) rank=item.Word.Equals(term,StringComparison.OrdinalIgnoreCase)?0:1;
+            else if (args.Length==2 && Canonical(args[0])=="play" && args[1] is "boss" or "夜袭" or "遭遇" &&
+                NightRaid.Find(item.Word) is {} raid && raid.Aliases.Any(Prefix)) rank=2;
             else if (!latin && item.Note.Contains(term)) rank=3;
             else continue;
             matches.Add((match,rank));
@@ -149,7 +151,7 @@ internal static class CommandHints
             .Select(id=>Person(id,$"{Roster.Keys[id]} · {SpellBook.For(id).Length} 张符卡"));
         return (command,sub) switch
         {
-            ("play","boss" or "夜袭" or "遭遇") => [new("list","黑夜君临 · 点播单","名单"),..NightRaid.Menu.Select(w=>new Item(w.Name,w==NightRaid.Marathon?"依次挑战全部夜袭":w.Place,w.Aliases[^1]))],
+            ("play","boss" or "夜袭" or "遭遇") => [new("list","黑夜君临 · 点播单","名单"),..NightRaid.Menu.Select(w=>new Item(w.Name,w==NightRaid.Marathon?"依次挑战全部夜袭":w.Parts[0].Epithet+" · "+w.Place,w.Aliases[^1]))],
             ("play","wave" or "道中") => [new("list","道中阵法一览","名单"),..WaveRoute.Singles.Select(w=>new Item(w.Name,w.Parts[0].Hint,w.Aliases[^1]))],
             ("play","stage" or "连战") => [new("list","连续道中一览","名单"),..WaveRoute.Stages.Select(w=>new Item(w.Name,w.Hint,w.Aliases[^1]))],
             ("play","list" or "名单") or ("shop","guest") => guests,

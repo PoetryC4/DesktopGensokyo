@@ -373,10 +373,7 @@ internal sealed class VisitorPanel : Form
         void Filter()
         {
             string term = search.Text.Trim().ToLowerInvariant().Replace(" ", "");
-            int alias = Roster.Find(term);
-            matches = Roster.Ids.Where(k => k == alias || Roster.Names[k].Contains(term) ||
-                Roster.Keys[k].Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                (k < pinyin.Length && pinyin[k].Contains(term))).OrderBy(k => k!=alias).ToArray();
+            matches = SearchGuests(term);
             empty.Visible = matches.Length == 0;
             sheet = 0;
             ChangeSheet(0);
@@ -384,6 +381,14 @@ internal sealed class VisitorPanel : Form
         SelectMode(false);
         Filter();
     }
+    internal static int[] SearchGuests(string term)
+    {
+        int alias=Roster.Find(term);
+        return Roster.Ids.Where(k=>k==alias || Roster.Names[k].Contains(term) ||
+            Roster.Keys[k].Contains(term,StringComparison.OrdinalIgnoreCase) ||
+            (k<pinyin.Length && pinyin[k].Contains(term))).OrderBy(k=>k!=alias).ToArray();
+    }
+
     void SelectMode(bool two)
     {
         pairing = two;
@@ -546,11 +551,11 @@ internal sealed class VisitorPanel : Form
         totals.TextAlign = ContentAlignment.MiddleRight;
         porch = Put(p, new Porch(), 18, 54, 644, 155);
         nowPlaying = Note(p, "", 18, 217, 644, 42, 18, Red, true);
-        Note(p, "道中和夜袭时全员避弹。迎击手会打退小怪，也能在夜袭收招时反击。", 18, 261, 644, 30, 15);
+        Note(p, "首领仅在弹幕战中作为敌人出现。来客一起躲弹，迎击手负责破势和反击。", 18, 261, 644, 30, 15);
         Note(p, "每位来客一次出场最多出招一次。用过符卡仍能躲弹，离场再来才可出招。", 18, 292, 644, 30, 15);
         selector=Put(p,new ComboBox { DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat,
             BackColor=Card,ForeColor=Plum,AccessibleName="选择道中、连续关卡或黑夜君临",MaxDropDownItems=8 },18,322,438,31,15);
-        foreach(var r in routes)selector.Items.Add(r.IsNight ? "黑夜君临　·　"+(r==NightRaid.Marathon?"全部连战":r.Name+"  /  "+r.Place) : r.Finale==null ? r.Place+"　·　"+r.Name : $"连续道中　·　{r.Name}  /  {r.Parts.Length} 波＋关底");
+        foreach(var r in routes)selector.Items.Add(r.IsNight ? "黑夜君临　·　"+(r==NightRaid.Marathon?"全部连战":r.Name+"（"+r.Aliases[0]+"）  /  "+r.Place) : r.Finale==null ? r.Place+"　·　"+r.Name : $"连续道中　·　{r.Name}  /  {r.Parts.Length} 波＋关底");
         selector.SelectedIndex=0;
         ButtonAt(p,"试放所选",477,319,185,33,()=>{
             var r=routes[selector.SelectedIndex];

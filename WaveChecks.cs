@@ -52,8 +52,30 @@ sealed partial class Colony
         check(rain.IsDisposed && visitor.Visible && visitor.Bounds==b && visitor.CanStartSpell &&
             (lastRound,nextSpell,spellCount,previousCaster)==(saved.lastRound,saved.nextSpell,saved.spellCount,saved.previousCaster),
             "cancel encounter restores location and visit");
+        var invitation=invited;
+        foreach(var raid in NightRaid.Singles)
+        {
+            check(Roster.Find(raid.Name)<0 && !Roster.Ids.Any(i=>Roster.Names[i]==raid.Name) &&
+                VisitorPanel.SearchGuests(raid.Name).Length==0 && VisitorPanel.SearchGuests(raid.Parts[0].Epithet).Length==0 &&
+                raid.Card().Owner==-1 && !SpellBook.All.Any(c=>c.Figure==Figure.Encounter) &&
+                Execute("summon "+raid.Name).Contains("只在弹幕战中作为敌人出现") && invitation==invited &&
+                pets.Single()==visitor && spell==null,"enemy only, never a guest "+raid.Name);
+        }
         check(Execute("play boss list").Contains("王三狼") && CommandHints.Find("play boss ",10).Items.Length==NightRaid.Menu.Length+1 &&
             CommandHints.Find("玩闹 夜袭 ",6).Items.Length==NightRaid.Menu.Length+1,"night catalogue, menu and completion");
+        foreach(var (command,kind) in new[]{("不得其名",WaveKind.Nightlord),("不得其明",WaveKind.Nightlord),("布德奇冥",WaveKind.Nightlord),
+            ("黑夜之爵",WaveKind.Maw),("艾德雷",WaveKind.Maw),("神兵",WaveKind.Harmony),("哈耳摩尼亚",WaveKind.Harmony)})
+            check(NightRaid.Find(command)?.Parts[0].Kind==kind && CommandHints.Find("play boss "+command,10+command.Length).Items.Length>0,
+                "boss aliases and completion "+command);
+        Execute("play boss 开天");
+        var sky=spell!;
+        AdvanceSpell(19);
+        check(sky.Field.SkyCount==sky.Field.SkyNeed && sky.Field.SkyOpened && Execute("play status").Contains("布德奇冥"),
+            "sky opens by charge in desktop trial");
+        Execute("play boss 天降神兵");
+        check(sky.IsDisposed && spell?.Field.CurrentWave.Kind==WaveKind.Harmony,"transition by attack name");
+        Execute("play boss 风暴");
+        check(spell?.Field.CurrentWave.Kind==WaveKind.Maw,"storm by attack name");
         Execute("play boss wolf");
         var night=spell!;
         Execute("play boss 未知");
@@ -73,7 +95,7 @@ sealed partial class Colony
             "night cancellation restores desktop and spell allowance");
         Execute("play boss 废弃物之王");
         AdvanceSpell(spell!.Field.Duration*.1);
-        check(spell==null && trialReport!.Contains("反击成功") && visitor.CanStartSpell,"night score and return without finale");
+        check(spell==null && trialReport!.Contains("反击成功") && visitor.CanStartSpell && invitation==invited && pets.Single()==visitor && visitor.Bounds==b,"night score and return without finale");
         foreach(var route in WaveRoute.Stages)
         {
             Execute("play stage "+route.Name);
@@ -137,13 +159,14 @@ sealed partial class Colony
             int[] frames=field.CurrentWave.Kind switch
             {
                 WaveKind.Wolves=>[20,35,45,82,92,179],
-                WaveKind.Maw=>[24,69,86,128,149,179],
+                WaveKind.Maw=>[23,69,135,165,205,241],
                 WaveKind.Moth=>[6,30,65,97,129,155],
-                WaveKind.Charger=>[34,57,83,175,195,205],
-                WaveKind.Scales=>[18,57,66,86,121,185],
-                WaveKind.Frost=>[37,91,110,136,207,258],
-                WaveKind.Harmony=>[42,89,134,170,204,252],
-                WaveKind.Dregs=>[16,27,47,75,152,178],
+                WaveKind.Charger=>[32,61,140,160,193,207],
+                WaveKind.Scales=>[40,54,65,80,94,124],
+                WaveKind.Frost=>[25,55,94,110,136,213],
+                WaveKind.Nightlord=>[16,94,163,194,218,246],
+                WaveKind.Harmony=>[39,64,91,156,164,404],
+                WaveKind.Dregs=>[27,45,78,98,132,179],
                 WaveKind.Fur=>[12,26,55,70,103,124],
                 WaveKind.Books=>[10,19,31,51,72,95],
                 WaveKind.Lasers=>[17,43,65,128,167,213],

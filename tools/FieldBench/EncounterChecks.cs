@@ -425,6 +425,7 @@ static class EncounterChecks
         var petals=At(wolves,87).Bullets.Where(b=>b.Path[0]==impact && b.Style==Shot.Flame).ToArray();
         Check(petals.Length==21 && petals.Count(b=>b.ColorIndex==4)==7);
         Check(At(wolves,96).Mobs.Single().Kind==MobKind.WolfPack);
+        Check(At(wolves,145).Bullets.Count>310);
         Check(At(wolves,174).Beams.Single().WidthAt(0)==0);
         Check(At(wolves,178).Beams.Single().WidthAt(0)>30);
 
@@ -439,7 +440,28 @@ static class EncounterChecks
         Check(At(maw,164).Beams.Any(b=>b.WidthAt(0)>40));
         Check(At(maw,167).Beams.Count(b=>b.WidthAt(0)==0 && b.Axis.Y<0)==4);
         Check(At(maw,169).Beams.Count(b=>b.WidthAt(0)>0 && b.Axis.Y<0)==2);
-        Check(At(maw,181).Beams.Count==0);
+        var spiral=At(maw,181).Beams;
+        Check(spiral.Count==54 && spiral.All(b=>b.WidthAt(0)==0));
+        Check(At(maw,189).Beams.All(b=>b.WidthAt(0)>0));
+        var eye=maw.StormHub;
+        var points=maw.Beams.Select(b=>b.Origin-eye).ToArray();
+        for(int arm=0;arm<3;arm++)
+        {
+            // Three paths of 18 segments, one opening in each path, each
+            // displaced radially by a further four segment lengths.
+            var radial=points.Skip(arm*18).Take(18).Select(v=>v.Length()/maw.PixelScale).ToArray();
+            int opening=4+4*arm;
+            Check(radial[opening]-radial[opening-1]>125);
+            Check(radial.Zip(radial.Skip(1)).Count(v=>v.Second-v.First>80)==1);
+        }
+        Check(At(maw,204).Beams.Count==54 && maw.Bullets.Any(b=>b.Style==Shot.Square && b.KeepForPath));
+        Check(maw.Beams.Zip(points).All(v=>Vector2.Distance(v.First.Origin-eye,v.Second)>20));
+        var warning=At(maw,226).Beams.Single(b=>b.TargetId>=0);
+        Check(warning.WidthAt(0)==0 && At(maw,235).Beams.Count==1);
+        var jaw=At(maw,244).Mobs.Single();
+        Check(jaw.Night?.Pose==7 && jaw.Radius>0 && Vector2.Distance(jaw.Pos,warning.Origin+warning.Axis*warning.Length)<.1f);
+        Check(At(maw,245).Mobs.Single().Night?.Pose==9);
+        Check(At(maw,283).Mobs.Single().Radius==0 && maw.Beams.Count==0);
 
         var moth=Solo(Moth,Team);
         Check(At(moth,8).Mobs.Any(m=>m.Kind==MobKind.Scorpion && m.Hp==0));
@@ -447,7 +469,7 @@ static class EncounterChecks
         Check(At(moth,35).Mobs.Single().Night?.Pose is <=2);
         Check(At(moth,71).Bullets.All(b=>b.Style!=Shot.Needle || b.Velocity.Y<=0));
         Check(At(moth,72).Bullets.Count(b=>b.Style==Shot.Needle && b.Velocity.Y>0)==24);
-        Check(At(moth,102).Mobs.Single().Radius>0);
+        Check(At(moth,102).Mobs.Single().Radius>0 && moth.Bullets.Count>320);
         var wake=At(moth,108).Bullets.Where(b=>b.Style==Shot.Scale && b.Forming).ToArray();
         Check(wake.Length==10);
         float gap=wake[5].Pos.X-wake[0].Pos.X;
@@ -472,12 +494,18 @@ static class EncounterChecks
         Check(Vector2.Distance(origin,At(edge,90).Mobs.Single().Pos)>=H*.18f);
         var f=Solo(Charger,Team);
         Check(At(f,9).Beams.Select(b=>b.TargetId).Distinct().Count()==3);
+        // Every other ground lance opens sideways in three-shot pairs.
+        Check(At(f,13).Bullets.Count(b=>b.Style==Shot.Arrow && b.TargetId<0 && b.Forming)==6);
         Check(At(f,54).Mobs.Single().Radius>0 && At(f,65).Mobs.Single().Radius==0);
         Check(At(f,79).Mobs.Single().Radius>0);
+        // Golden ribbons must still be returning to the sword during
+        // the wind-up. The detonation happens later, at the snapshot.
+        Check(At(f,162).Bullets.Count(b=>b.PositionAt!=null && b.Style==Shot.Needle)>30);
         var sun=At(f,186).Bullets.Single(b=>b.Style==Shot.SunOrb && b.TargetId>=0);
         At(f,190);
         var blast=sun.Pos;
         Check(At(f,191).Bullets.Count(b=>b.Style==Shot.SunOrb)==10);
+        Check(f.Bullets.Count(b=>b.Style==Shot.Rice && b.Path[0]==blast)>44);
         // Six stakes must light once each, from near to far.
         int count=0;
         float last=0;
@@ -497,8 +525,19 @@ static class EncounterChecks
         f=Solo(Scales,Team);
         Check(At(f,20).Beams.Count==8 && f.Beams.All(b=>b.WidthAt(0)==0));
         Check(At(f,32).Beams.All(b=>b.WidthAt(0)>0));
+        // Three ranks leave each arm, keeping the same traversable
+        // gate. The second set runs at right angles to the first.
+        for(int i=0;i<3;i++)
+        {
+            var front=At(f,34+i*3).Bullets.Where(b=>b.Forming).ToArray();
+            Check(front.Length>=24 && front.All(b=>Math.Abs(b.Velocity.X)<.01f && Math.Abs(b.Velocity.Y)>1));
+            Check(front.All(b=>f.Beams.Take(8).Any(ray=>ray.Clearance(b.Path[0],b.Path[0],0)<=0)));
+        }
         Check(At(f,49).Beams.Count==8+3*18 && f.Beams.Count(b=>b.WidthAt(0)>0)==8);
+        var cross=At(f,50).Bullets.Where(b=>b.Forming).ToArray();
+        Check(cross.Length>=12 && cross.All(b=>Math.Abs(b.Velocity.X)>1 && Math.Abs(b.Velocity.Y)<.01f));
         Check(At(f,65).Beams.All(b=>b.WidthAt(0)>0));
+        Check(f.Bullets.Count(b=>b.Style==Shot.Scale && b.Forming)==3*6);
         var petals=new HashSet<PlayBullet>();
         for(int t=69;t<198;t++)
             foreach(var b in At(f,t).Bullets.Where(b=>b.Style==Shot.Petal && b.ColorIndex==8 && petals.Add(b)))
@@ -507,12 +546,28 @@ static class EncounterChecks
         Check(At(f,201).Beams.Count==0);
 
         f=Solo(Frost,Team);
+        var breath=At(f,10).Bullets.Where(b=>b.Style==Shot.Scale).ToArray();
+        Check(breath.Length==28);
+        At(f,23);
+        Check(breath.All(b=>b.Velocity==System.Drawing.PointF.Empty));
+        At(f,28);
+        Check(breath.All(b=>b.ColorIndex==5 && b.Velocity!=System.Drawing.PointF.Empty));
+        var snow=At(f,54).Bullets.Where(b=>b.Style==Shot.Crystal && b.KeepForPath)
+            .Select(b=>b.Pos.X).Order().ToArray();
+        Check(snow.Length>=20 && snow.Zip(snow.Skip(1)).Any(pair=>pair.Second-pair.First>120));
+        PlayBullet[] ridges=[];
         var chips=new HashSet<PlayBullet>();
         Vector2[] contacts=[];
         int impacts=0,dives=0;
         for(int t=70;t<=284;t++)
         {
             At(f,t);
+            if(t==85)
+            {
+                ridges=f.Bullets.Where(b=>b.Style==Shot.Scale && b.Forming && b.Velocity==System.Drawing.PointF.Empty).ToArray();
+                Check(ridges.Length==2);
+            }
+            if(t==91)Check(ridges.All(b=>!b.Forming && b.Velocity!=System.Drawing.PointF.Empty));
             if(f.Mobs.Single().Radius>0) dives++;
             var chunks=f.Bullets.Where(b=>b.Style==Shot.IceChunk);
             var fresh=chunks.Where(b=>b.Radius<8 && chips.Add(b)).ToArray();
@@ -529,28 +584,56 @@ static class EncounterChecks
     static void CheckHollow()
     {
         var h=Solo(Harmony,Team);
-        Check(At(h,0).Mobs.Single().Night?.Pose==0);
-        Check(At(h,15).Mobs.Single().Pos.Y<.27f*H);
-        var first=At(h,26).Beams.ToArray();
+        Check(h.CurrentWave.Beats==470 && At(h,0).Mobs.Single().Night?.Pose==0);
+        var levy=At(h,39);
+        Check(levy.Mobs.Count==6 && levy.Mobs.Count(m=>m.Night?.Pose==9 && m.Hp==0)==5);
+        Check(levy.Mobs.Count(m=>m.Hp>0)==1);
+        int i=0;
+        for(int launch=60;launch<=116;launch+=14)
+        {
+            Vector2 origin=At(h,launch-7).Beams.Single(b=>b.Age==0).Origin;
+            var guide=At(h,launch).Beams.First(b=>b.Origin==origin);
+            Check(guide.WidthAt(0)==0 && guide.Length>0);
+            var clone=At(h,launch+4).Mobs.Single(m=>m.Radius>0);
+            Check(clone.Hp==0 && clone.Night?.Pose is 11 or 12 or 13);
+            Check(Vector2.Distance(clone.Pos,origin+guide.Axis*guide.Length*.5f)<.1f);
+            if(launch==116)Check(At(h,launch+12).Beams.Any(b=>b.Origin==origin && b.WidthAt(0)>0));
+            i++;
+        }
+        Check(i==5);
+        Check(At(h,142).Mobs.Count(m=>m.Night?.Pose is 14 or 15 or 16)>=8);
+        Check(h.Mobs.Count(m=>m.Night?.Pose==9 && m.Pos.X>=0 && m.Pos.X<W && m.Pos.Y>=0 && m.Pos.Y<H)==5);
+        var overhead=At(h,148).Mobs.Where(m=>m.Night?.Pose>=17).ToDictionary(m=>m.Key,m=>m.Pos);
+        Check(overhead.Count>=8 && h.Beams.All(b=>b.WidthAt(0)==0));
+        var moving=At(h,153).Beams.First(b=>b.WidthAt(0)>0 && b.Length>0);
+        Check(moving.Length<H*.5f && moving.Clearance(moving.Origin+new Vector2(0,H*.55f),moving.Origin+new Vector2(0,H*.55f),0)>0);
+        Check(At(h,155).Mobs.Where(m=>overhead.ContainsKey(m.Key)).All(m=>m.Pos.Y>overhead[m.Key].Y && m.Hp==0));
+        var weapons=At(h,157).Mobs.Where(m=>overhead.ContainsKey(m.Key)).ToArray();
+        Check(weapons.Length==overhead.Count && weapons.Select(m=>m.Night?.Pose).Distinct().Count()==4);
+        Check(At(h,173).Mobs.Count(m=>m.Night?.Pose>=17)>=8 && h.Beams.Any(b=>b.WidthAt(0)>0));
+        Check(At(h,199).Mobs.Count==1);
+        Check(At(h,200).Mobs.Single().Night?.Pose==8);
+        Check(At(h,215).Mobs.Single().Pos.Y<.27f*H);
+        var first=At(h,226).Beams.ToArray();
         Check(first.Length==3 && first.All(b=>b.WidthAt(0)==0));
-        Check(At(h,35).Beams.Zip(first).All(x=>x.First.WidthAt(0)>0 && x.First.Origin==x.Second.Origin));
-        Check(At(h,58).Beams.Single(b=>b.Lane==0).Axis.X*first[0].Axis.X<0);
-        Check(At(h,89).Bullets.Count(b=>b.Style is Shot.Knife or Shot.Needle && b.Velocity.X<0)>45);
-        Check(At(h,129).Beams.Count==7 && h.Beams.All(b=>b.WidthAt(0)==0));
-        Check(At(h,130).Beams.All(b=>b.WidthAt(0)>0));
-        Check(At(h,169).Mobs.Single().Pos.X<.20f*W && h.Mobs[0].Night?.Contact>0);
-        Check(At(h,176).Mobs.Single().Pos.X>.80f*W);
-        Check(At(h,195).Mobs.Single().Pos.X<.20f*W);
-        var blades=At(h,200).Bullets.Where(b=>b.Style==Shot.Knife).ToArray();
+        Check(At(h,235).Beams.Zip(first).All(x=>x.First.WidthAt(0)>0 && x.First.Origin==x.Second.Origin));
+        Check(At(h,258).Beams.Single(b=>b.Lane==0).Axis.X*first[0].Axis.X<0);
+        Check(At(h,289).Bullets.Count(b=>b.Style is Shot.Knife or Shot.Needle && b.Velocity.X<0)>45);
+        Check(At(h,329).Beams.Count==7 && h.Beams.All(b=>b.WidthAt(0)==0));
+        Check(At(h,330).Beams.All(b=>b.WidthAt(0)>0));
+        Check(At(h,369).Mobs.Single().Pos.X<.20f*W && h.Mobs[0].Night?.Contact>0);
+        Check(At(h,376).Mobs.Single().Pos.X>.80f*W);
+        Check(At(h,395).Mobs.Single().Pos.X<.20f*W);
+        var blades=At(h,400).Bullets.Where(b=>b.Style==Shot.Knife).ToArray();
         Check(blades.Length==30 && blades.Count(b=>b.ColorIndex==7)==16);
         Check(blades.All(b=>b.Velocity.Y==0));
-        At(h,201);
+        At(h,401);
         Check(blades.All(b=>b.ColorIndex==7?b.Velocity.Y>0:b.Velocity.Y<0));
-        Check(At(h,207).Mobs.Single().Pos.Y<.20f*H);
-        var dive=At(h,212).Beams.Single();
-        Check(Vector2.Distance(At(h,224).Mobs.Single().Pos,dive.Origin+dive.Axis*dive.Length)<.01f);
-        Check(At(h,250).Beams.Count==15 && h.Beams.Count(b=>b.WidthAt(0)>0)==3);
-        Check(At(h,256).Bullets.Count(b=>b.Style==Shot.Needle && b.TargetId>=0)==18);
+        Check(At(h,407).Mobs.Single().Pos.Y<.20f*H);
+        var dive=At(h,412).Beams.Single();
+        Check(Vector2.Distance(At(h,424).Mobs.Single().Pos,dive.Origin+dive.Axis*dive.Length)<.01f);
+        Check(At(h,450).Beams.Count==15 && h.Beams.Count(b=>b.WidthAt(0)>0)==3);
+        Check(At(h,456).Bullets.Count(b=>b.Style==Shot.Needle && b.TargetId>=0)==18);
         var d=Solo(Dregs,Team);
         Check(At(d,16).Mobs.Single().Night?.Pose==2);
         var staff=At(d,27).Mobs.Single().Pos;
@@ -571,6 +654,41 @@ static class EncounterChecks
         Check(!At(d,165).Beams.Select(b=>b.Origin).SequenceEqual(pool));
         Check(At(d,178).Beams.Count(b=>b.WidthAt(0)>0)==15);
         Check(At(d,209).Bullets.Count==0 && d.Beams.Count==0);
+    }
+
+    static void CheckSky()
+    {
+        foreach(var (w,h,quota) in new[]{(640,420,64),(1000,640,128),(1366,768,192),(3840,2160,256)})
+        {
+            var adaptive=new PlayField(w,h,NightRaid.Find("开天")!.Card(),[0,1],Seed);
+            Check(!At(adaptive,147).SkyOpened && At(adaptive,148).SkyCount==quota &&
+                adaptive.SkyNeed==quota && adaptive.SkyOpened);
+        }
+        var f=Solo(Nightlord,Team);
+        // The stars outlive the sword stroke. Verify identity, the hold,
+        // curl and the frame opening the rift, not just projectile counts.
+        var seed=At(f,16).Bullets.Where(b=>b.KeepForPath).ToArray();
+        Check(seed.Length==48 && seed.All(b=>b.Forming));
+        At(f,25);
+        var first=seed.Select(b=>b.Pos).ToArray();
+        Check(At(f,32).Bullets.Intersect(seed).Count()==48 && seed.Select(b=>b.Pos).SequenceEqual(first));
+        Check(At(f,57).SkyCount==0 && !seed.Select(b=>b.Pos).SequenceEqual(first));
+        for(int n=1;n<=4;n++)
+        {
+            At(f,58+(n-1)*30);
+            Check(f.SkyCount==n*48 && f.SkyOpened==(n==4));
+        }
+        Check(f.SkyAge==0 && f.Bullets.Count(b=>b.KeepForPath)==f.SkyNeed);
+        Check(At(f,178).Beams.Single().WidthAt(0)==0);
+        var cut=At(f,186).Beams.Single();
+        Check(cut.WidthAt(0)>0 && cut.Axis.X>0 && cut.Axis.Y<0 && cut.Length>W);
+        var landing=At(f,194).SkyGround;
+        Check(At(f,212).SkyGround==landing && f.Beams.Single().WidthAt(0)>0);
+        Check(At(f,217).Mobs.Single().Pos==landing && f.Pulses.Any(p=>p.At==landing && p.Size>200));
+        Check(At(f,230).Beams.Count==3 && f.Beams.All(b=>b.WidthAt(0)==0));
+        Check(At(f,236).Beams.All(b=>b.WidthAt(0)>0) && f.Bullets.Intersect(seed).Count()==48);
+        Check(!At(f,250).Bullets.Any(b=>b.KeepForPath));
+        Check(NightRaid.Find("开天")==NightRaid.Find("黑夜王 布德奇冥"));
     }
 
     static void Replay(PlayField f,PlayField g)
@@ -684,6 +802,7 @@ static class EncounterChecks
         Check(NightRaid.Marathon.Parts.SequenceEqual(NightRaid.Acts));
         foreach(var r in NightRaid.Singles)
         {
+            Check(NightRaid.Find(r.Parts[0].Epithet)==r && NightRaid.Find(NightRaid.Caption(r))==r && NightRaid.Find(r.Place)==r);
             Check(r.IsNight && r.Finale==null && r.Aliases.All(a=>NightRaid.Find(a)==r));
             var solo=Solo(r.Parts[0].Kind,0);
             At(solo,r.Beats);
@@ -693,6 +812,7 @@ static class EncounterChecks
         CheckBeasts();
         CheckCrown();
         CheckHollow();
+        CheckSky();
         Library();
         Moon();
         Sea();

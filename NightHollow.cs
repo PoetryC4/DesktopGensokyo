@@ -4,14 +4,24 @@ using static Shot;
 
 internal sealed partial class PlayField
 {
+    // The hit discs stay pixel-sized. Vary the number of lanes as a
+    // desktop narrows or widens, keeping the attack times unchanged.
+    int HollowCount(int standard)
+    {
+        float measure=Math.Clamp(Min(width/1152f,height/660f),.56f,1);
+        float wide=Math.Clamp(width/1450f,1,1.85f);
+        return (int)Round(standard*measure*wide);
+    }
+
     Target[] hollowMarks=[];
     Vector2 hollowPivot;
 
     void NightHollow(WaveKind kind,int t)
     {
         if(t==0) { hollowMarks=[]; hollowPivot=At(.5f,.63f); }
-        if(kind==WaveKind.Harmony) HarmonyFlight(t);
-        else DregSlam(t);
+        if(kind==WaveKind.Dregs)DregSlam(t);
+        else if(t<200)HarmoniaAscension(t);
+        else HarmonyFlight(t-200);
     }
 
     // Targets are snapshots. Neither a delayed eruption nor the second half
@@ -25,6 +35,177 @@ internal sealed partial class PlayField
     static Vector2 HollowLeg(Vector2 start,Vector2 end,int t,int from,int to)
         => Vector2.Lerp(start,end,Math.Clamp((t-from)/(float)(to-from),0,1));
 
+    // 09:42–10:05 in the Hollow recording. Five silver spear bearers
+    // answer the pink leader. They leave a scar, then take to the sky
+    // again. The pink leader remains the only target for return fire.
+    Vector2[] sisterCuts=[];
+    void HarmoniaAscension(int t)
+    {
+        if(t==0)sisterCuts=new Vector2[5];
+        var start=At(.5f,.39f);
+        var rise=At(.5f,.23f);
+        var leader=t<48?HollowLeg(start,rise,t,8,45):
+            t<178?rise:HollowLeg(rise,At(.38f,.61f),t,182,199);
+        int pose=t<12?0:t<26?1:t is >=134 and <155?6:t/4%2==0?2:8;
+        NightActor(0,MobKind.Harmony,leader,pose,charging:t<20 || t is >=134 and <156,size:1.12f);
+
+        if(t<14)
+        {
+            for(int j=0;j<5;j++)
+            {
+                float a=t*.48f+j*Tau/5;
+                var q=leader+Polar(a,118*scale);
+                Fire(q,a+PI,12,Petal,j%2==0?4:7,bloom:2,lifetime:10);
+            }
+        }
+        if(t==14)Impact(leader,0xffcbe3,174);
+        int petals=4*HollowCount(14);
+        if(t is 14 or 20 or 26)
+            for(int j=0;j<petals;j++)
+            {
+                if(j%(petals/4)<2)continue;
+                Fire(leader,j*Tau/petals+t*.018f,18-(t-14)*.5f,j%2==0?Star:Petal,
+                    j%2==0?4:7,spin:t==20?-.019f:.012f,bloom:2,lifetime:64);
+            }
+
+        // Launch in an outside-in sequence. Assign each clone a distinct
+        // emitter and retain its one aim until the last ground flash.
+        for(int i=0;i<5;i++)HarmoniaSister(i,t);
+        if(t is >=49 and <=134 && (t-49)%3==0)
+        {
+            int row=(t-49)/3;
+            int lanes=HollowCount(7);
+            for(int j=-lanes;j<=lanes;j++)
+            {
+                if((j+2*lanes+row/2)%lanes<2)continue;
+                float a=Down+j*1.2f/lanes+Sin(row*.4f)*.19f;
+                Fire(leader+Polar(a,68*scale),a,12+(j&1)*4,j%3==0?Petal:Rice,
+                    (j&1)==0?7:4,spin:(row&1)==0?.009f:-.009f,bloom:3,lifetime:56);
+            }
+        }
+        if(t>=129)
+        {
+            // Two falling fronts. The second row drops blades into some
+            // of the first row's open lanes. All portals appear in advance.
+            int n=Math.Clamp((int)Round(width/(116*scale)),7,22);
+            for(int row=0;row<2;row++)
+            for(int j=0;j<n;j++)
+            {
+                if((j+2*row)%5==1)continue;
+                float x=(j+.5f+(row==0?-.14f:.14f))/n;
+                int fall=149+row*17+(int)Round(9*Abs(x-.5f));
+                HarmoniaArms(t-fall,At(x,.31f+.03f*(j%2)),j+row*24,(j+row)%4);
+            }
+        }
+    }
+
+    void HarmoniaSister(int i,int t)
+    {
+        int order=i<3?2*i:2*(4-i)+1;
+        int id=10+i;
+        bool left=i>=3;
+        var rank=At(.5f+(i-2)*.19f,.48f-.03f*Abs(i-2));
+        var sky=At(.5f+(i-2)*.204f,i==2?.39f:.19f+.045f*Abs(i-2));
+        int age=t-60-14*order;
+        if(t<18+order*2)return;
+        if(t<53)
+        {
+            var at=HollowLeg(rank+At(.04f*(i-2),.11f),rank,t,18+order*2,34);
+            at=HollowLeg(at,sky,t,43,52);
+            NightActor(id,MobKind.Harmony,at,t<35?0:9,left,t is >=37 and <43,.90f,target:false);
+            if(t==40)
+                for(int j=-2;j<=2;j++)
+                    Fire(at,-Down+.05f*j,12+Abs(j)*3,Needle,4,bloom:3,lifetime:15);
+            return;
+        }
+        if(age< -7)
+        {
+            NightActor(id,MobKind.Harmony,sky,9,left,size:.87f,target:false);
+            return;
+        }
+        if(age==-7)
+        {
+            var group=LockOn(78000+i);
+            var aim=group.IsEmpty?At(.50f,.8f):group[order%group.Length].Position;
+            var delta=aim-sky;
+            if(delta.Length()<34*scale)delta=At(.5f,.80f)-sky;
+            var u=Vector2.Normalize(delta);
+            // Follow through the visitor, even when the lock was made
+            // close to the top edge and this particular pass points up.
+            static float Edge(float at,float v,float span)=>Abs(v)<.0001f?float.PositiveInfinity:
+                (v<0?-at:span-at)/v;
+            float run=Min(Edge(sky.X,u.X,width),Edge(sky.Y,u.Y,height));
+            sisterCuts[i]=sky+u*(run+52*scale);
+        }
+        if(age<=23)
+        {
+            var delta=sisterCuts[i]-sky;
+            left=delta.X<0;
+            float a=Atan2(delta.Y,delta.X);
+            if(age<=8)
+            {
+                var p=HollowLeg(sky,sisterCuts[i],age,0,8);
+                int cel=age<0?10:Abs(delta.Y)>Abs(delta.X)?delta.Y>0?12:13:11;
+                NightActor(id,MobKind.Harmony,p,cel,left,age<0,1,age>=0?22:0,target:false);
+                if(age>=0)
+                {
+                    for(int j=-1;j<=1;j+=2)
+                        Fire(p,a+j*Down,7,Scale,5,spin:j*.026f,bloom:2,lifetime:26);
+                }
+            }
+            // The telegraph carries through the swipe. Delayed white-hot
+            // teeth break the ground starting at the end closest to the sky.
+            if(age<19)
+                Beam(sky,a,0,7*scale,age+7,19,6,length:delta.Length(),ink:4,emitter:610+i);
+            if(age is >=12 and <=18)
+            {
+                var cut=sky+delta*((age-11)/8f);
+                if(age%2==0)Impact(cut,0xffdf71,67);
+                for(int j=-2;j<=2;j++)
+                    Fire(cut,-Down+.19f*j,21-2*Abs(j),j==0?Arrow:Needle,j==0?5:4,
+                        gravity:1.82f,lifetime:18);
+            }
+        }
+        // After rushing offscreen the sisters regroup behind the portals.
+        // No contact damage is carried across this discontinuity.
+        if(t is >=131 and <=184)
+        {
+            var p=HollowLeg(new(sky.X,-height*.08f),new(sky.X,height*(i==2?.39f:.16f)),t,131,141);
+            p=HollowLeg(p,At(.50f,.23f),t,176,184);
+            NightActor(id,MobKind.Harmony,p,9,i>2,size:.74f,target:false);
+        }
+    }
+
+    void HarmoniaArms(int age,Vector2 gate,int i,int weapon)
+    {
+        if(age< -14 || age>17)return;
+        int id=30+i;
+        var foot=new Vector2(gate.X,height*.92f);
+        if(age<9)
+            NightActor(id,MobKind.Harmony,gate,age< -10?14:15+(age+10)%2,size:.95f,target:false);
+        float u=Math.Clamp(age/7f,0,1);
+        var tip=Vector2.Lerp(gate,foot,u*u);
+        // Show the complete potential lane first. Once a weapon starts
+        // falling only the space behind its tip can deal damage.
+        if(age>=-10 && age<12)
+            Beam(gate,Down,0,6*scale,age+10,10,11,
+                length:(age<0?foot:tip).Y-gate.Y,ink:4,emitter:680+i);
+        if(age>=-5 && age<=12)
+        {
+            // The tip and the glint arrive at the same floor point. Each
+            // giant weapon has its own sprite, independent of the beam.
+            float size=1.03f;
+            var center=tip-new Vector2(0,92*size*scale);
+            NightActor(id+60,MobKind.Harmony,center,17+weapon,size:size,target:false);
+        }
+        if(age!=7)return;
+        Impact(foot,0xffe284,117);
+        for(int k=-4;k<=4;k++)
+            if(k!=0)
+                Fire(foot,-Down+.27f*k,17+Abs(k)*2,Abs(k)%2==0?Scale:Small,k<0?4:5,
+                    spin:k<0?-.009f:.009f,bloom:1,lifetime:37);
+    }
+
     // Weapon-Bequeathed Harmonia. The gold volleys and pink aerial melee are
     // two excerpts of the normal DLC battle, joined on the wing unfurl.
     void HarmonyFlight(int t)
@@ -36,7 +217,7 @@ internal sealed partial class PlayField
         Vector2 p=HarmoniaPosition(t);
         int pose=t switch
         {
-            <5=>0, <15=>1, >=27 and <36 or >=50 and <59=>3,
+            <5=>8, <15=>1, >=27 and <36 or >=50 and <59=>3,
             >=100 and <106 or >=118 and <131 or >=161 and <169 or >=211 and <218=>6,
             >=106 and <111 or >=218 and <224=>5,
             >=111 and <118 or >=224 and <232=>7,
@@ -50,6 +231,21 @@ internal sealed partial class PlayField
         if(t==5 || t==150)
             for(int i=0;i<18;i++)
                 Fire(p,Tau*i/18,6+i%3,i%3==0?Star:Petal,t==5?4:7,.035f,bloom:3,lifetime:18);
+
+        // The outer silk shears cross behind the two aimed cuts. A
+        // staggered comb leaves routes to either side of each spear mark.
+        if(t is >=10 and <=70 && (t-10)%4==0)
+        {
+            int row=(t-10)/4;
+            int n=HollowCount(12);
+            for(int j=-n;j<=n;j++)
+            {
+                if((j+30+row)%6<2)continue;
+                float a=Down+j*1.37f/n-.39f;
+                Fire(p+Polar(a,62*scale),a,14+Abs(j)%3,Petal,row%2==0?7:5,
+                    spin:(row%2==0?1:-1)*.012f,bloom:2,lifetime:53);
+            }
+        }
 
         // 10:30.6 and 10:32.9. Two crossing cuts touch down successively.
         if(t is >=26 and <42 or >=49 and <65)
@@ -74,13 +270,14 @@ internal sealed partial class PlayField
 
         // 10:35.5. Oblique rain sweeps across the arena. Leave a moving
         // opening between bundles instead of drawing one solid curtain.
-        if(t is >=74 and <=107 && (t-74)%3==0)
+        if(t is >=74 and <=107 && (t-74)%2==0)
         {
-            int row=(t-74)/3;
-            for(int j=0;j<20;j++)
+            int row=(t-74)/2;
+            int n=HollowCount(26);
+            for(int j=0;j<n;j++)
             {
                 if((j+9-row%10)%9 is 0 or 1) continue;
-                var at=At(.045f+.064f*j+.018f*(row%2),-.015f);
+                var at=At(.045f+1.325f*j/n+.018f*(row%2),-.015f);
                 Fire(at,Down+.50f,36,j%3==1?Needle:Knife,(j+row)%3==0?4:5,bloom:3,lifetime:49);
             }
         }
@@ -110,8 +307,8 @@ internal sealed partial class PlayField
             }
             if(t==130)Impact(hollowPivot,0xffec99,167);
             if(t is 130 or 134)
-                for(int i=0;i<36;i++)
-                    if(i%9!=0) Fire(hollowPivot,Tau*(i+(t-130)*.5f)/36,t==130?18:13,
+                for(int i=0;i<60;i++)
+                    if(i%15>1) Fire(hollowPivot,Tau*(i+(t-130)*.5f)/60,t==130?18:13,
                         t==130?Scale:Rice,t==130?5:4,bloom:1,lifetime:41);
         }
 
@@ -143,6 +340,20 @@ internal sealed partial class PlayField
                 var velocity=new Vector2(k*6,dir*16)*scale;
                 Fire(p,dir*Down,0,Knife,upper?7:5,bloom:5,lifetime:hold+24,
                     path:n=>n<=hold?Vector2.Lerp(p,end,Min(1,n/5f)):end+velocity*(n-hold));
+            }
+        }
+        if(t is >=156 and <=238 && (t-156)%3==0)
+        {
+            int row=(t-156)/3;
+            // Echoes of the feather blades drift in from alternating sides.
+            int sign=(row&1)==0?1:-1;
+            int lanes=HollowCount(14);
+            for(int j=0;j<lanes;j++)
+            {
+                if((j+row)%7<2)continue;
+                var q=At(sign>0?.01f:.99f,.07f+j*.98f/lanes);
+                Fire(q,(sign>0?0:PI)+Sin(row*.36f)*.27f,16+4*(j%2),Petal,
+                    sign>0?7:5,spin:sign*.005f,bloom:3,lifetime:49);
             }
         }
         if(t is >=242 and <259)
@@ -243,6 +454,33 @@ internal sealed partial class PlayField
             DregBubble(t-43,1,27);
         }
 
+        // The two globules also seed a scarlet aftershock. Ash lofted
+        // out of the crater falls back through staggered moving openings.
+        if(t is >=31 and <112 && (t-31)%4==0)
+        {
+            int row=(t-31)/4;
+            int n=HollowCount(23);
+            for(int j=0;j<n;j++)
+            {
+                if((j+row/2)%8<2)continue;
+                var ash=At(.02f+.99f*j/n,.025f);
+                float drift=Sin(row*.55f+j*.28f);
+                Fire(ash,Down+drift*.22f,9+j%4,j%4==1?Flame:Small,
+                    j%4==1?8:0,bloom:2,gravity:.37f,lifetime:54);
+            }
+        }
+        if(t is 78 or 84 or 90)
+        {
+            int wave=(t-78)/6;
+            int n=4*HollowCount(16);
+            for(int j=0;j<n;j++)
+            {
+                if((j+wave)%(n/4)<3)continue;
+                Fire(hollowPivot,Tau*j/n,13+wave*2,j%3==0?Flame:Square,
+                    wave==1?3:0,spin:wave==1?.024f:-.016f,bloom:2,lifetime:49);
+            }
+        }
+
         // 01:09–01:17. The other hand ignites. A short shock wave,
         // withdrawal, then two separately locked eruptions underfoot.
         if(t is >=106 and <=113 or >=133 and <=148)
@@ -254,8 +492,12 @@ internal sealed partial class PlayField
                     Fire(p+Polar(a,124*scale),a+PI,14,Small,i%2==0?0:3,bloom:3,lifetime:8);
                 }
         }
-        if(t==115)
-            for(int i=0;i<32;i++) Fire(p,Tau*i/32,16+(i%2)*4,Flame,i%4==0?3:0,lifetime:34);
+        int burst=HollowCount(53);
+        if(t is 115 or 119 or 124 or 130)
+            for(int i=0;i<burst;i++)
+                if((i+t/3)%11!=0) Fire(p,Tau*(i+t*.07f)/burst,16+(i%2)*4,
+                    t==119 || t==130?Rice:Flame,i%4==0?3:0,
+                    spin:t==119 || t==130?-.021f:.013f,lifetime:47);
         if(t is 145 or 165) HollowLock(t);
         if(t>=145)
         {
@@ -318,7 +560,7 @@ internal sealed partial class PlayField
                 length:(heavy?241:167)*scale*(1-.23f*Abs(j)),ink:j%2==0?0:7,emitter:emitter+j);
         }
         if(age!=delay) return;
-        int n=heavy?36:18;
+        int n=HollowCount(heavy?66:36);
         for(int i=0;i<n;i++)
         {
             float a=Tau*(i+.5f)/n;

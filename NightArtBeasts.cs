@@ -1,3 +1,6 @@
+using System.Numerics;
+using static System.MathF;
+
 internal static partial class WaveArt
 {
     static void PaintBeasts(NightCel c,MobKind kind,int pose)
@@ -120,104 +123,251 @@ internal static partial class WaveArt
         }
     }
 
+    // The jaws hinge along the left/right edges. The exposed inner teeth,
+    // the purple crystalline mane and the torn flight membranes are separate
+    // pixel shapes, so opening the jaws never stretches a closed-mouth frame.
     static void PaintMaw(NightCel c,int pose)
     {
-        const int deep=0x181832, rock=0x30274d, facet=0x473968, rim=0x74619a, crack=0xb063fc,
-            hot=0xf5abff, ivory=0xffeacb, shadow=0xb89bbd;
-        bool fly=pose is 3 or 4;
-        int tilt=pose switch {1=>-8,2=>4,3=>-9,4=>-6,5=>8,_=>0};
-        int knee=fly?9:pose==5?12:16;
-        c.Poly(rock,(-10,3),(-22,7),(-36,4),(-43,-7),(-34,-1),(-29,-1),(-35,-8),(-21,-1),(-9,-5));
-        c.Line(-39,-4,-31,1,rim);
-        c.Line(-32,1,-20,1,crack);
-        c.Line(-26,2,-22,4,hot);
-        void Leg(int x,int shift,int h,bool far)
+        const int night=0x161229,coal=0x241d3c,rock=0x382856,facet=0x553980,
+            slate=0x7866a1,edge=0xb69ad1,shard=0x5538a9,vein=0x9e46e5,
+            glow=0xde71ff,hot=0xffc5ff,ivory=0xffebc5,shadow=0xae8097;
+        bool racing=pose is 2 or 9;
+        bool flying=pose is 2 or 3 or 4 or 6 or 7 or 9;
+        bool spark=pose is 1 or 3 or 4 or 6 or 7 or 8;
+        int wing=pose switch { 1 or 6=>-41, 3 or 8=>-34, 4=>-15, 2 or 7=>-6, 9=>2, _=>-19 };
+        int spread=pose switch { 2 or 9=>40, 0 or 5=>45, _=>54 };
+        int jaw=pose switch { 1=>8, 2=>5, 3 or 4=>13, 5 or 9=>3, 6=>10, 7 or 8=>16, _=>6 };
+        int nod=pose switch { 0=>2, 1 or 6=>-8, 2=>6, 3=>-5, 7 or 9=>8, 8=>-11, 5=>9,_=>0 };
+        int neck=racing?6:pose is 0 or 5?3:0;
+        // Each wing has a hooked thumb, a heavy leading edge, dark webbing
+        // and free, ragged tips. The wing roots never leave the shoulders.
+        for(int side=-1;side<=1;side+=2)
         {
-            int toe=x+shift;
-            c.Line(x,1,x-3,9,far?deep:rock,8);
-            c.Line(x-3,8,toe,h,far?deep:rock,5);
-            c.Oval(toe+2,h,6,3,deep);
-            for(int i=0;i<3;i++)
+            (int X,int Y) V(int x,int y)=>(side*x,y);
+            int w=spread, h=wing+(side<0?2:0);
+            int a=w-18;
+            c.Poly(night,V(4,-10),V(15,-16),V(a,h),V(w,h+4),
+                V(w-3,h+11),V(w-1,h+20),V(w,h+30),V(w-6,h+24),V(w-6,h+29),
+                V(w-14,h+27),V(w-15,h+36),V(w-19,h+28),V(a-7,h+26),V(a-6,h+34),
+                V(10,9),V(6,-1));
+            c.Poly(rock,V(10,-7),V(a,h+2),V(w-1,h+5),V(w-4,h+23),
+                V(w-9,h+17),V(w-14,h+23),V(a-9,h+23),V(14,0));
+            c.Poly(coal,V(11,-3),V(a+1,h+9),V(a+7,h+23),V(a+3,h+30),
+                V(a-1,h+22),V(a-8,h+21),V(a-6,h+26),V(12,4));
+            c.Poly(facet,V(a+1,h+3),V(w-1,h+5),V(w-6,h+13));
+            c.Poly(coal,V(a+5,h+6),V(w-6,h+10),V(w-3,h+20));
+            c.Poly(slate,V(8,-11),V(15,-17),V(a-1,h-2),V(w,h+4),
+                V(a+1,h+1),V(17,-13),V(9,-7));
+            c.Poly(rock,V(9,-9),V(17,-15),V(a,h),V(w,h+4),V(a+1,h+6),V(16,-8),V(9,-5));
+            c.Line(side*(a-1),h-2,side*(w-5),h+2,edge);
+            c.Line(side*a,h+2,side*(w-3),h+6,facet);
+            c.Poly(shadow,V(a-5,h+2),V(a-2,h-6),V(a+3,h-8),V(a+6,h-5),V(a+1,h-5),V(a,h+2));
+            c.Line(side*(a-2),h-6,side*(a+2),h-8,ivory);
+            c.Poly(night,V(a+1,h+5),V(w-4,h+24),V(a+7,h+21));
+            c.Line(side*(a+1),h+4,side*(w-4),h+23,facet);
+            c.Line(side*(a-2),h+4,side*(w-14),h+28,facet);
+            c.Line(side*(a-4),h+5,side*(a-7),h+22,facet);
+            c.Line(side*14,-12,side*(a-5),h+7,vein);
+            c.Line(side*(a-5),h+7,side*(a-6),h+12,vein);
+            c.Line(side*(a-6),h+12,side*(w-11),h+(spark?4:7),spark?glow:vein);
+            if(spark)
             {
-                c.Line(toe+1+2*i,h,toe+3+2*i,h+2,far?facet:rim,2);
-                c.P(toe+3+2*i,h+2,shadow);
+                c.Line(side*(w-11),h+4,side*(w-9),h+12,hot);
+                c.Line(side*(w-9),h+12,side*(w-4),h+10,vein);
+                c.Line(side*(w-17),h+9,side*(w-15),h+20,vein);
+                c.Line(side*(w-17),h+9,side*(w-13),h+7,hot);
             }
-            if(far)return;
-            c.Poly(facet,(x-6,8),(x+3,1),(x,8),(toe+1,h-1),(toe-2,h-2));
-            c.Line(x,3,x-3,7,rim,2);
-            c.Line(x-3,6,x,8,crack);
-            c.P(x-3,8,hot);
+            c.Line(side*(w-1),h+26,side*(w-1),h+30,slate);
+            c.Line(side*(w-4),h+11,side*(w-1),h+22,slate);
+            c.Line(side*(a-4),h+6,side*(a-7),h+19,0x8759c7);
+            c.Line(side*(a+2),h+8,side*(a+7),h+20,0x805dcc);
+            c.Line(side*a,h+14,side*(a+2),h+20,vein);
+            c.P(side*(a+2),h+20,glow);
+            // Heavy hind claws and a small pair of hooked forelegs.
+            int knee=flying?9:13,heel=flying?19:27, foot=racing?26:22;
+            c.Poly(coal,V(3,-7),V(19,-6),V(25,1),V(26,knee),V(foot-2,heel-7),
+                V(foot+1,heel-3),V(foot+5,heel-2),V(foot+5,heel+3),V(foot-4,heel+4),V(16,heel-3),V(12,knee));
+            c.Poly(facet,V(15,0),V(20,-4),V(25,1),V(24,knee),V(19,knee-2));
+            c.Line(side*22,1,side*24,knee-2,slate);
+            c.Line(side*25,knee-2,side*19,knee+2,vein);
+            c.Line(side*19,knee+2,side*21,heel-5,glow);
+            for(int j=0;j<3;j++)
+            {
+                int toe=foot-3+j*4;
+                c.Line(side*toe,heel,side*(toe+1),heel+4,rock,4);
+                c.Line(side*toe,heel+1,side*(toe+2),heel+4,shadow,2);
+                c.P(side*(toe+2),heel+5,ivory);
+            }
+            c.Line(side*14,-8,side*24,-4,rock,6);
+            c.Line(side*24,-4,side*28,3,facet,4);
+            c.Poly(shadow,V(26,3),V(30,1),V(31,5),V(27,10),V(29,6));
+            c.Line(side*29,2,side*31,5,ivory);
         }
-        Leg(-13,fly?-9:5,knee-2,true);
-        Leg(10,pose==2?10:4,knee-1,true);
-        c.Oval(-4,1,22,11,deep);
-        c.Poly(rock,(-25,3),(-20,-7),(-12,-12),(4,-8),(10,tilt-8),(17,tilt),
-            (11,tilt+13),(-9,8),(-16,6));
-        // Broken, broad shoulder fins lift like the vanes of a storm.
-        int wing=pose switch {3=>-32,4=>-18,1=>-24,5=>-6,_=>-15};
-        for(int i=0;i<4;i++)
+        c.Oval(0,-5,18,17,coal);
+        c.Oval(0,-6,14,15,rock);
+        for(int i=-2;i<=2;i++)
         {
-            int x=-34+9*i,y=wing+(i-1)*(i-1)*3;
-            int u=x+16;
-            c.Poly(facet,(u+2,-3),(x,y),(x+10,y+3),(x+18,y+11),(u+10,-3));
-            c.Poly(rock,(x,y),(x+6,y+5),(u+6,-2),(u-4,0));
-            c.Line(x+1,y+1,x+8,y+3,rim);
-            c.Line(x+5,y+4,u,-4,i%2==0?crack:rim);
-            c.Line(u,-4,u+4,-7,crack);
-            c.P(u-2,-6,hot);
+            int x=6*i,h=-31+4*Math.Abs(i);
+            c.Poly(shard,(x-5,-10),(x+i*3,h),(x+4,-12));
+            c.Line(x+i*3,h,x-3,-12,slate);
+            c.Line(x-3,-13,x,-18,vein);
         }
-        Leg(-13,fly?-9:-6,knee,false);
-        Leg(8,pose==2?10:pose==5?6:fly?-6:0,knee+2,false);
-        int gape=pose switch {1=>7,3=>12,4=>10,5=>1,_=>3};
-        int y0=tilt+1;
-        int top=y0-gape, bottom=y0+gape;
-        // Heavy squared snout and a separate hinged lower jaw.
-        c.Poly(deep,(10,y0+2),(17,top-5),(34,top-3),(38,top+2),(35,bottom+4),
-            (22,bottom+6),(15,bottom+3));
-        c.Poly(0x802153,(13,y0+1),(32,top),(35,bottom),(17,bottom+3));
-        c.Poly(0xdb4182,(19,bottom),(24,bottom-4),(34,bottom),(26,bottom+3));
-        if(gape>=7)
+        // Vertical gullet. The tips actually part at maximum gape.
+        int top=nod-15, chin=nod+20;
+        (int X,int Y) Q(int x,int y)=>(neck+x,y);
+        c.Poly(night,Q(-4,top),Q(-jaw-3,nod),Q(-jaw-3,chin),Q(-jaw+3,chin-1),
+            Q(-jaw+4,nod+6),Q(0,top+9),Q(jaw-4,nod+6),Q(jaw-3,chin-1),
+            Q(jaw+3,chin),Q(jaw+3,nod),Q(4,top));
+        c.Poly(0x410e36,Q(-jaw-1,nod),Q(-4,top),Q(4,top),Q(jaw+1,nod),
+            Q(jaw-2,chin-5),Q(0,nod+3),Q(-jaw+2,chin-5));
+        c.Poly(0x210d30,Q(-jaw+2,nod),Q(0,top+5),Q(jaw-2,nod),
+            Q(jaw-4,chin-9),Q(0,nod+2),Q(-jaw+4,chin-9));
+        if(spark)
         {
-            c.Disk(20,y0,5,0x892dca);
-            c.Disk(21,y0-1,3,hot);
-            c.Line(22,y0-4,23,y0+2,0xffffff);
+            c.Disk(neck,nod-3,6,shard);c.Disk(neck,nod-3,4,vein);
+            c.Disk(neck,nod-3,2,hot);
+            c.Line(neck-2,nod-5,neck+2,nod-1,ivory);
+            c.Line(neck+2,nod-1,neck-2,nod+3,hot);
+            c.Line(neck-2,nod+3,neck+1,nod+6,glow);
         }
-        c.Poly(rock,(11,y0+2),(19,bottom),(37,bottom-1),(34,bottom+4),(24,bottom+6),(15,bottom+5));
-        c.Line(18,bottom+1,32,bottom+1,rim,2);
-        c.Line(28,bottom+2,34,bottom,shadow);
-        for(int j=0;j<3;j++)
+        for(int side=-1;side<=1;side+=2)
         {
-            int x=23+5*j;
-            c.Poly(shadow,(x,bottom+1),(x+1,bottom-4),(x+3,bottom));
-            c.Line(x+1,bottom-3,x+2,bottom-1,ivory);
+            int X(int x)=>neck+side*x;
+            (int X,int Y) V(int x,int y)=>(X(x),y);
+            c.Poly(coal,V(0,top-4),V(7,top-2),V(jaw+7,nod-3),V(jaw+6,chin),
+                V(jaw-2,chin+2),V(jaw-1,nod+2),V(1,top+5));
+            c.Poly(facet,V(1,top-2),V(6,top),V(jaw+5,nod-4),V(jaw,nod+5),V(jaw-3,nod-4));
+            c.Line(X(1),top,X(jaw),nod-7,slate,2);
+            c.Line(X(jaw+2),nod-6,X(jaw),nod+3,vein,2);
+            for(int i=0;i<5;i++)
+            {
+                int y=nod-8+6*i, x=jaw+(i<1?1:4), reach=5+(i%2)*3;
+                c.Poly(night,V(x-4,y+1),V(x+reach,y-6),V(x+4,y+3),V(x-3,y+7));
+                c.Poly(shard,V(x,y+1),V(x+reach,y-6),V(x+3,y+2));
+                c.Line(X(x),y+1,X(x+reach),y-6,i%2==0?edge:vein);
+                c.P(X(x+reach),y-6,glow);
+            }
+            c.Line(X(jaw),nod-5,X(jaw+3),chin-4,0x8d4560,5);
+            c.Line(X(jaw+3),nod-3,X(jaw+4),nod+3,0xce7898,2);
+            c.Line(X(jaw+4),nod+8,X(jaw+4),chin-3,0xb85689,2);
+            for(int i=0;i<7;i++)
+            {
+                int y=nod-7+4*i, x=jaw+(i==0?-3:i<4?-1:i==6?2:0);
+                int len=Math.Min(jaw+1,i==1 || i==4?7:i==6?6:4);
+                c.Oval(X(x),y,3,2,i%2==0?0xae5c75:0x853f68);
+                c.Poly(shadow,V(x+1,y-2),V(x-len,y+1),V(x-2,y+2),V(x+1,y+1));
+                c.Line(X(x),y-1,X(x-len),y+1,ivory);
+            }
+            c.Poly(shadow,V(jaw-2,chin-3),V(jaw+2,chin-2),V(jaw+2,chin+1),V(jaw-4,chin+4));
+            c.Line(X(jaw+1),chin-2,X(jaw-4),chin+4,ivory);
+            c.Line(X(jaw+5),nod+1,X(jaw+7),nod+7,vein,2);
+            c.Line(X(jaw+7),nod+7,X(jaw+4),nod+11,glow);
+            if(spark)c.P(X(jaw+6),nod+8,hot);
         }
-        c.Poly(facet,(7,y0-3),(10,top-7),(16,top-11),(23,top-9),(26,top-6),
-            (34,top-6),(38,top-3),(38,top+1),(22,top+2),(12,y0+3));
-        c.Poly(rock,(6,y0-1),(9,top-6),(14,top-11),(16,top-7),(24,top-6),(19,top-1));
-        c.Line(10,top-6,15,top-10,rim,2);
-        c.Line(25,top-6,34,top-6,rim);
-        c.Line(12,top-7,21,top-4,deep,3);
-        c.Line(14,top-6,20,top-4,crack);
-        c.P(19,top-4,hot);
-        c.Line(29,top-3,34,top-2,deep,2);
-        c.P(35,top-4,crack);
-        c.Line(18,top+1,36,top+1,shadow,2);
-        for(int i=0;i<4;i++)
+    }
+
+    // A low-contrast cloud deck under the real strikes. The fractured
+    // filaments attach to an active beam, never to an unmarked target.
+    static void DrawStorm(Graphics g,PlayField field)
+    {
+        int t=field.LocalBeat;
+        if(t<58 || t>241 || field.Mobs.Count!=1)return;
+        float s=field.PixelScale;
+        var hub=field.StormHub;
+        var beast=field.Mobs[0].Pos;
+        float swell=Math.Clamp((t-58)/10f,0,1)*Math.Clamp((241-t)/17f,0,1);
+        var eye=t<101?beast:t<164?new Vector2(hub.X,hub.Y*.27f):hub;
+        int count=t<100?6:13;
+        float pitch=t<101?.79f:t<164?.23f:.69f;
+        float span=t<101?225*s:t<164?Min(hub.X,680*s):Min(hub.X*1.2f,730*s);
+        float size=t<101?.6f:t<164?Math.Clamp((t-96)/18f,.3f,1):Math.Clamp((t-162)/24f,.45f,1);
+        // Broken pixel ribbons evoke the black spiral around the arena.
+        using var ribbon=new Pen(Rgb(0x392264,48),1);
+        using var haze=new SolidBrush(Rgb(0x6f40bc,29));
+        for(int i=0;i<count;i++)
         {
-            int x=19+i*5;
-            int length=i==3?8:i==1?5:3;
-            c.Poly(shadow,(x,top+1),(x+4,top),(x+3,top+length-2),(x,top+length));
-            c.Line(x+3,top+1,x+1,top+length-1,ivory);
+            float r=span*size*(.45f+.53f*(i%4)/3);
+            float a=Tau*i/count+t*.046f;
+            PointF Swirl(int n)
+            {
+                float b=a+.077f*n;
+                float d=r*(.62f+.037f*n);
+                return new(eye.X+Cos(b)*d,eye.Y+Sin(b)*d*pitch);
+            }
+            var prev=Swirl(0);
+            for(int j=1;j<=14;j++)
+            {
+                var next=Swirl(j);
+                int w=Math.Min(15-j,j+1);
+                int tint=i%3==0?0x5225a2:i%3==1?0x221846:0x337cb3;
+                ribbon.Color=Rgb(tint,(int)(swell*(i%3==1?108:63)));
+                ribbon.Width=Max(1,w*s*(i%3==2?1:4));
+                g.DrawLine(ribbon,prev,next);
+                if((j+i)%3==0)
+                {
+                    float k=(13+j%4*6)*s;
+                    haze.Color=Rgb(i%2==0?0x7b36ac:0x341851,(int)(swell*48));
+                    g.FillRectangle(haze,next.X-k*2,next.Y-k*.16f,k*4,k*.42f);
+                    g.FillRectangle(haze,next.X-k,next.Y-k*.37f,k*2.5f,k*.48f);
+                    g.FillRectangle(haze,next.X-k*2.65f,next.Y+k*.16f,k*1.4f,k*.17f);
+                }
+                prev=next;
+            }
         }
-        if(fly || pose==1)
+        if(t is >=106 and <165)
         {
-            c.Line(-23,-10,-16,-17,crack);
-            c.Line(-16,-17,-16,-13,hot);
-            c.Line(-16,-13,1,-26,hot);
-            c.Line(1,-26,-1,-20,crack);
-            c.Line(-1,-20,10,top-10,hot);
-            c.Line(30,top-4,28,top-11,crack);
-            c.P(32,top-11,hot);
+            // Fine veins inside the crown, beneath the live strikes.
+            for(int sign=-1;sign<=1;sign+=2)
+                for(int k=0;k<3;k++)
+                {
+                    var last=new Vector2(beast.X,eye.Y);
+                    for(int j=1;j<=17;j++)
+                    {
+                        float offset=Sin(j*1.9f+k*7f+t*.61f)*11+Sin(k*1.2f+j*.45f)*23;
+                        var q=eye+new Vector2(sign*span*j/18,offset*s);
+                        ribbon.Color=Rgb(0xcd56ff,56);
+                        ribbon.Width=Max(2,10*s);
+                        g.DrawLine(ribbon,last.X,last.Y,q.X,q.Y);
+                        ribbon.Color=Rgb(k==0?0xfdacff:0xb771ff,128);
+                        ribbon.Width=Max(1,s*2);
+                        g.DrawLine(ribbon,last.X,last.Y,q.X,q.Y);
+                        last=q;
+                    }
+                }
+        }
+        foreach(var b in field.Beams)
+        {
+            if(b.WidthAt(0)<=0 || !float.IsFinite(b.Length))continue;
+            var d=b.Axis*b.Length;
+            var n=new Vector2(-b.Axis.Y,b.Axis.X);
+            float mult=b.Radius>10*s?2:1;
+            ribbon.Width=Max(2,s*23*mult);
+            ribbon.Color=Rgb(0xd45bff,76);
+            g.DrawLine(ribbon,b.Origin.X,b.Origin.Y,b.Origin.X+d.X,b.Origin.Y+d.Y);
+            var last=b.Origin;
+            if(t>=175 && b.Lane%3==1)
+            {
+                // Short, jagged filaments hug the active arm; do not
+                // extend the filaments past a segment or across a gate.
+                float side=b.Lane%2==0?-1:1;
+                var tip=b.Origin;
+                for(int j=1;j<=6;j++)
+                {
+                    var fork=b.Origin+d*(j/6f)+n*(j==6?0:side*(10+8*Sin(t*.34f+b.Lane+j*2f))*s);
+                    ribbon.Width=Max(1,3*s);
+                    ribbon.Color=Rgb(0xbe4cff,154);
+                    g.DrawLine(ribbon,tip.X,tip.Y,fork.X,fork.Y);
+                    tip=fork;
+                }
+            }
+            for(int i=1;i<=5;i++)
+            {
+                var q=b.Origin+d*(i*.2f)+n*(i==5?0:Sin(b.Lane*2.15f+t*.9f+i*2.13f)*10*s*mult);
+                ribbon.Width=Max(1,s*1.6f);
+                ribbon.Color=Rgb(0xfe97ff,176);
+                g.DrawLine(ribbon,last.X,last.Y,q.X,q.Y);
+                last=q;
+            }
         }
     }
 

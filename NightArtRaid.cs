@@ -96,7 +96,7 @@ internal static partial class WaveArt
         MobKind.Frost=>0x78eaff, MobKind.Maw=>0xc084ff,
         MobKind.Wolf or MobKind.WolfPack=>0xff7735,
         MobKind.Moth or MobKind.Scorpion or MobKind.Dregs=>0xff345b,
-        MobKind.Harmony=>0xf99adb,
+        MobKind.Nightlord=>0x8f77ff, MobKind.Harmony=>0xf99adb,
         _=>0xffce57
     };
 
@@ -112,6 +112,7 @@ internal static partial class WaveArt
                     PaintBeasts(c,kind,pose.Pose);break;
                 case MobKind.Charger:case MobKind.Scales:case MobKind.Frost:
                     PaintCrown(c,kind,pose.Pose);break;
+                case MobKind.Nightlord:PaintSky(c,pose.Pose);break;
                 case MobKind.Harmony:case MobKind.Dregs:PaintHollow(c,kind,pose.Pose);break;
                 default:throw new ArgumentOutOfRangeException(nameof(kind));
             }
@@ -148,6 +149,8 @@ internal static partial class WaveArt
 
     static void NightEffects(Graphics g,PlayField f)
     {
+        if(f.CurrentWave.Kind==WaveKind.Maw)DrawStorm(g,f);
+        if(f.CurrentWave.Kind==WaveKind.Nightlord)DrawSky(g,f);
         // The middle lane always belongs to the real projectile/attacker.
         // Trails are broken, tapered, and much dimmer than the active core.
         float s=f.PixelScale;

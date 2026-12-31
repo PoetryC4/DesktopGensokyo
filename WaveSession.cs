@@ -9,8 +9,8 @@ sealed partial class Colony
         var rows=night?NightRaid.Menu:stage?WaveRoute.Stages:WaveRoute.Singles;
         if(tokens.Length==2 || tokens[2] is "list" or "名单")
         {
-            if(night)return "黑夜君临 · play boss 王三狼  /  play boss all 全部连战\n"+
-                string.Join("\n",NightRaid.Singles.Select(r=>r.Name+"　"+r.Place+"　"+r.Aliases[^1]));
+            if(night)return "黑夜君临 · play boss 开天  /  play boss all 全部连战\n"+
+                string.Join("\n",NightRaid.Singles.Select(r=>NightRaid.Caption(r)+"（"+r.Aliases[0]+"）　"+r.Place+"　"+r.Aliases[^1]));
             var intro=stage?"连续道中 · play stage 红魔馆":"道中遭遇 · play wave 流星雨";
             return intro+"\n"+string.Join("\n",rows.Select(r=>r.Name+"　"+(stage?r.Hint+" → "+
                 Roster.Names[SpellBook.All.Single(c=>c.Figure==r.Finale).Owner]:r.Parts[0].Hint)));

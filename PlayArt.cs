@@ -435,6 +435,7 @@ internal static partial class PlayArt
                 if (field.ClockStop>=0) art.StopDial(field);
                 if(field.Card.Figure==Figure.KillingLily) art.Lily(field);
                 else foreach (var beam in field.Beams) art.Ray(beam, width, height, field.Tick);
+                if (field.IsNight && field.CurrentWave.Kind==WaveKind.Nightlord)WaveArt.DrawSkyKnight(g,field);
                 if (!field.IsWave && field.Beams.Count != 0 && field.Beams[0].Ink<0) art.Charge(field);
                 else if (field.Card.Figure == Figure.RunawayFusion)
                     art.Sun(Point.Round(field.Caster), field.Tick, left);
@@ -734,7 +735,7 @@ internal static partial class PlayArt
                 Line(Offset(pivot,22,a),Offset(pivot,22,a+MathF.PI*.75f),accent,2);
             }
             Spark(pivot,12,Gold);
-            string heading = f.IsNight ? (f.Card.Route==NightRaid.Marathon ? "黑夜君临  ·  连战" : "异界遭遇  ·  黑夜君临") : f.IsWave ? $"{f.Card.Route!.Place}  ·  Lunatic" : f.Card.RecalledFrom is int from
+            string heading = f.IsNight ? f.CurrentWave.Epithet+"  ·  Lunatic" : f.IsWave ? $"{f.Card.Route!.Place}  ·  Lunatic" : f.Card.RecalledFrom is int from
                 ? $"古明地觉  ·  {Roster.Names[from]}的记忆  ·  {f.Card.Tier}"
                 : $"{Roster.Names[f.CasterId]}  ·  {f.Card.Tier}";
             int names = Math.Clamp(heading.Length*8+14,90,w/2-114);
