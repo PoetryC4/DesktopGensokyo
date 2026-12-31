@@ -67,6 +67,48 @@ sealed partial class Colony
             ("黑夜之爵",WaveKind.Maw),("艾德雷",WaveKind.Maw),("神兵",WaveKind.Harmony),("哈耳摩尼亚",WaveKind.Harmony)})
             check(NightRaid.Find(command)?.Parts[0].Kind==kind && CommandHints.Find("play boss "+command,10+command.Length).Items.Length>0,
                 "boss aliases and completion "+command);
+        check(!Execute("play boss list 法环").Contains("格拉狄乌斯") && Execute("play boss list 法环").Contains("普拉顿桑克斯") &&
+            Execute("玩闹 遭遇 名单 33").Contains("克莱雅") && CommandHints.Find("play boss list ",15).Items.Length==5,
+            "filtered worlds and completion");
+        foreach(var raid in NightRaid.Others.Parts)
+        {
+            var command="play boss "+raid.Aliases[0];
+            Execute(command);
+            check(spell is {Trial:true,Field.CasterId:-1} && spell.Field.CurrentWave==raid && !playEnabled &&
+                spell.Field.Runners.Count==1 && CommandHints.Find(command,command.Length).Items.Length>0,
+                "single world raid by alias "+raid.Name);
+        }
+        Execute("play boss 星西蒙");
+        OpenVisitors(true);
+        static IEnumerable<Control> AllControls(Control host)
+        {
+            foreach(Control child in host.Controls)
+            {
+                yield return child;
+                foreach(var nested in AllControls(child))yield return nested;
+            }
+        }
+        var menus=AllControls(visitorPanel!).OfType<ComboBox>().ToArray();
+        var shelf=menus.Single(x=>x.AccessibleName=="选择作品或道中分类");
+        var choice=menus.Single(x=>x.AccessibleName=="选择道中、连续关卡或首领战");
+        check(shelf.Text=="33号远征队" && choice.Text.Contains("西蒙") && choice.Items.Count==5,"selected raid and collection on play panel");
+        foreach(var tour in NightRaid.Tours)
+        {
+            shelf.SelectedItem=NightRaid.World(tour.Parts[0].Kind);
+            check(choice.Items.Count==tour.Parts.Length+1 && choice.Items.Cast<string>().Last().Contains("连战"),"campaign menu "+tour.Name);
+        }
+        shelf.SelectedItem="跨作品连战";
+        check(choice.Items.Count==2 && choice.Text.Contains("13") && !playEnabled && spell!.Field.CurrentWave.Kind==WaveKind.Simon,
+            "choosing a different world does not interrupt trial");
+        visitorPanel!.Hide();
+        Execute("play boss 异界");
+        var worlds=spell!;
+        AdvanceSpell((PlayField.Release+NightRaid.Others.Parts[0].Beats+WaveRoute.Interval+10)*.1);
+        check(worlds.Field.CurrentWave.Kind==WaveKind.Placidusax && worlds.Field.Card.Route==NightRaid.Others &&
+            worlds.Field.CasterId==-1 && visitor.CanStartSpell,"worlds continue with same roster");
+        Execute("play cancel");
+        check(worlds.IsDisposed && !playEnabled && visitor.Visible && visitor.Bounds==b && invited==invitation,
+            "worlds cancellation returns the same visitor");
         Execute("play boss 开天");
         var sky=spell!;
         AdvanceSpell(19);
@@ -171,6 +213,19 @@ sealed partial class Colony
                 WaveKind.Nightlord=>[16,94,163,194,218,246],
                 WaveKind.Harmony=>[39,64,91,156,164,404],
                 WaveKind.Dregs=>[18,36,53,329,342,357],
+                WaveKind.Bayle=>[42,75,123,170,185,249],
+                WaveKind.Placidusax=>[39,61,122,152,183,211],
+                WaveKind.Radahn=>[45,102,126,164,187,204],
+                WaveKind.Firewheel=>[38,72,117,146,161,224],
+                WaveKind.Moyuan=>[38,115,153,174,223,246],
+                WaveKind.Snowblade=>[44,55,105,164,216,278],
+                WaveKind.Lampmaster=>[47,88,132,146,224,287],
+                WaveKind.Clea=>[50,85,113,171,221,283],
+                WaveKind.Simon=>[41,102,117,182,246,359],
+                WaveKind.Paintress=>[46,78,163,254,299,315],
+                WaveKind.Silk=>[23,58,91,121,185,252],
+                WaveKind.Dia=>[39,88,119,171,202,292],
+                WaveKind.Carmelita=>[38,75,133,177,213,282],
                 WaveKind.Fur=>[12,26,55,70,103,124],
                 WaveKind.Books=>[10,19,31,51,72,95],
                 WaveKind.Lasers=>[17,43,65,128,167,213],

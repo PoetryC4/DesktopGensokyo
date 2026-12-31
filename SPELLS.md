@@ -106,6 +106,6 @@
 
 紫和觉的这两张符卡也常译作[「波与粒的界线」](https://thwiki.cc/波与粒的界线)。桌面实现参考[五路加速旋转的 Unity 示例](https://www.bilibili.com/opus/377674547563498745)和[逐次增加转角的实现记录](https://frontiersman.blog61.fc2.com/blog-entry-138.html)。[《文花帖》资料](https://thbwiki.cc/波与粒的界线/游戏资料)记载弹链会随拍照进度变化。桌面没有拍照进度，因此紫使用固定五路。[《地灵殿》攻略](https://wikiwiki.jp/thk/地/4#dbb1225e)提到觉的发射间隔较长，高难度的路数更多，桌面版选用七路。两者的发射初相固定，弹速和加速度按桌面尺寸及显示节奏调校。
 
-![30 种像素弹型，含神德方札、光玉与夜袭裂冰](docs/ShotAtlas.png)
+![36 种像素弹型，含神德方札、裂冰、青磷火与回旋歌印](docs/ShotAtlas.png)
 
 [怎么玩](PLAY.md) · [返回首页](README.md)

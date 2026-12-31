@@ -370,6 +370,85 @@ internal static partial class PlayArt
             "..............oto....",
             "..............o......"
         ],
+        [Shot.RedBolt] = [
+            "..............o..",
+            ".......o....oo...",
+            ".....oto...too...",
+            "....ot+to.otto...",
+            "...ot+++tttttoo..",
+            ".oooottt+++ttttoo",
+            "....oot++++ttoo..",
+            "...ott++ttoo.....",
+            "..ottttoo........",
+            ".otto...o........",
+            "oo..............."
+        ],
+        [Shot.WispFire] = [
+            ".......o.......",
+            "........oo.....",
+            "...oo....oto...",
+            "....oto..otto..",
+            ".....ottoot+to.",
+            "ooo.ootttt+++t.",
+            "..ooottt+++++to",
+            "....ott++**++to",
+            "...ottt++**+to.",
+            "..oootttt+tto..",
+            ".o...ootttoo...",
+            "....ooo........",
+            "...o..........."
+        ],
+        [Shot.BrushDrop] = [
+            ".....ooooo.....",
+            "....ot+++too...",
+            ".oo.otttxxtoo..",
+            "..oot+txxxttoo.",
+            "ooott+txxxotttt",
+            ".xootttxxxxoo..",
+            "...xootttto....",
+            "..xo..oooo.....",
+            ".o............."
+        ],
+        [Shot.LoomPin] = [
+            "....ooooo..............",
+            "..oottttto.............",
+            ".ottto.otttoooo........",
+            "ottoo...ot++++tttttttoo",
+            ".ottto.otttoooo........",
+            "..oottttto.............",
+            "....ooooo.............."
+        ],
+        [Shot.DewSpike] = [
+            "..........o..........",
+            ".........oto.........",
+            "........ot+to........",
+            "......ot++x++to......",
+            "...ott+++xxx+++tto...",
+            "ott+++++xxoxx+++++tto",
+            "...ott+++xxx+++tto...",
+            "......ot++x++to......",
+            "........ot+to........",
+            ".........oto.........",
+            "..........o.........."
+        ],
+        [Shot.Cantabile] = [
+            ".......oooooo......",
+            ".....ott+++ttoo....",
+            "....ottto.oot+to...",
+            "...ot+o......t+to..",
+            "..ot+o..ooottt+to..",
+            "..ot+ootttt+tot+to.",
+            ".ot+ottto.ott.ot+o.",
+            ".ot+ttto...tt.ot+to",
+            "ot+tt+o....tt.ot+t.",
+            "ot+ott...otttottto.",
+            "ot+o.ttotttott+to..",
+            ".tt+ootto..ot+to...",
+            ".ot+to...oot+to....",
+            "..ot+ttott++to.....",
+            "...ooottttto.......",
+            "......ooo.........."
+        ],
         [Shot.Dream] = [
             "......ooooooo......",
             "...ootttttttttoo...",
@@ -436,9 +515,10 @@ internal static partial class PlayArt
                 if(field.Card.Figure==Figure.KillingLily) art.Lily(field);
                 else foreach(var beam in field.Beams)
                 {
-                    if(field.IsNight && WaveArt.GroundStrike(field,beam))continue;
+                    if(field.IsWorld || field.IsNight && WaveArt.GroundStrike(field,beam))continue;
                     art.Ray(beam,width,height,field.Tick);
                 }
+                if(field.IsWorld && field.CurrentWave.Kind==WaveKind.Placidusax)WaveArt.RuinLight(g,field);
                 if (field.IsNight && field.CurrentWave.Kind==WaveKind.Nightlord)WaveArt.DrawSkyKnight(g,field);
                 if (!field.IsWave && field.Beams.Count != 0 && field.Beams[0].Ink<0) art.Charge(field);
                 else if (field.Card.Figure == Figure.RunawayFusion)
@@ -569,6 +649,7 @@ internal static partial class PlayArt
                 Shot.Small or Shot.Large or Shot.Medium or Shot.Bubble or Shot.Pellet or Shot.Heart or Shot.Crystal => 0,
                 Shot.Moon or Shot.SunOrb or Shot.Square or Shot.Beast or Shot.Bird or Shot.PaperMan or Shot.Doll => 0,
                 Shot.WindSeal => (int)MathF.Round(b.StampAngle*Turns/MathF.Tau),
+                Shot.Cantabile => tick*2+b.ColorIndex,
                 Shot.Star => tick/2+b.ColorIndex*3,
                 Shot.Rosette => (b.ColorIndex==2 ? 1 : -1)*tick/3+(int)MathF.Round(MathF.Atan2(v.Y,v.X)*Turns/MathF.Tau),
                 Shot.Blossom => tick/5+b.ColorIndex*3,
@@ -730,7 +811,7 @@ internal static partial class PlayArt
             Box(badge-22,y+22,44,44,Scarlet);
 
             for (int i=0;i<4;i++)
-                Text((f.IsNight ? "黑夜君临" : f.IsWave ? "道中遭遇" : f.Card.RecalledFrom.HasValue ? "心眼想起" : "符卡宣言")[i].ToString(),title,Paper,badge-20+(i%2)*20,y+23+i/2*20,20,20);
+                Text((f.IsNight ? NightRaid.Badge(f.CurrentWave.Kind) : f.IsWave ? "道中遭遇" : f.Card.RecalledFrom.HasValue ? "心眼想起" : "符卡宣言")[i].ToString(),title,Paper,badge-20+(i%2)*20,y+23+i/2*20,20,20);
             int c = x+w-56;
             var pivot = new Point(c,y+44);
             for (int i=0; i<8; i++)
@@ -787,7 +868,7 @@ internal static partial class PlayArt
                 heading = field.IsNight ? $"反击成功 {field.NightWins}/{field.Card.Route!.Parts.Length} 场　·　命中 {field.NightTotal} 次" : best != null && best.Grazes > 0
                     ? $"擦弹最多   {Roster.Names[best.Id]} · {best.Grazes} 次"
                     : field.IsWave ? $"道中通过  ·  击破 {field.Defeated} 体" : $"{Roster.Names[field.CasterId]}  收起了符卡";
-            Text(result ? "报" : field.IsNight ? "夜" : field.IsWave ? "道" : "符", title, White, x + 4, 8, 28, 25);
+            Text(result ? "报" : field.IsWorld ? "战" : field.IsNight ? "夜" : field.IsWave ? "道" : "符", title, White, x + 4, 8, 28, 25);
             Fitted(heading, title, Ink, x + 32, 8, w - 109, 25);
             Text($"{left / 10f:0.0} s", title, Ink, x + w - 77, 8, 73, 25);
             int split = w / 4;

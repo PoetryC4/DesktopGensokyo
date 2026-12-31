@@ -7,7 +7,7 @@ internal static partial class WaveArt
 {
     // All poses use a common pivot. Rasterise once at native pixel resolution,
     // including the continuous outer contour, then cache both directions.
-    sealed class NightCel
+    sealed partial class NightCel
     {
         const int R=57,N=R*2+1;
         readonly int[,] pixels=new int[N,N];
@@ -97,6 +97,7 @@ internal static partial class WaveArt
         MobKind.Wolf or MobKind.WolfPack=>0xff7735,
         MobKind.Moth or MobKind.Scorpion or MobKind.Dregs=>0xff345b,
         MobKind.Nightlord=>0x8f77ff, MobKind.Harmony=>0xf99adb,
+        >=MobKind.Bayle=>WorldTint(kind),
         _=>0xffce57
     };
 
@@ -114,7 +115,7 @@ internal static partial class WaveArt
                     PaintCrown(c,kind,pose.Pose);break;
                 case MobKind.Nightlord:PaintSky(c,pose.Pose);break;
                 case MobKind.Harmony:case MobKind.Dregs:PaintHollow(c,kind,pose.Pose);break;
-                default:throw new ArgumentOutOfRangeException(nameof(kind));
+                default:PaintWorld(c,kind,pose.Pose);break;
             }
             giants[key]=image=c.Bake(pose.Left,flash);
         }
@@ -149,6 +150,7 @@ internal static partial class WaveArt
 
     static void NightEffects(Graphics g,PlayField f)
     {
+        if(f.IsWorld)DrawWorld(g,f);
         if(f.CurrentWave.Kind==WaveKind.Wolves)DrawHunt(g,f);
         if(f.CurrentWave.Kind==WaveKind.Moth)DrawScarletFaults(g,f);
         if(f.CurrentWave.Kind is WaveKind.Charger or WaveKind.Scales or WaveKind.Frost)DrawCrown(g,f);

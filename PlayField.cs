@@ -42,7 +42,8 @@ internal sealed class PlayRunner(int id, Vector2 home)
 internal readonly record struct PlayMark(PointF Center, int ColorIndex, int Ticks, float Radius);
 
 internal enum Shot { Small, Medium, Large, Rice, Scale, Talisman, Knife, Star, Butterfly, Crystal, Heart, Bubble, Pellet, Petal, Flame, Needle,
-    Doll, Blossom, Rosette, SunOrb, Square, Moon, Beast, Bird, PaperMan, Arrow, Dream, Lily, WindSeal, IceChunk }
+    Doll, Blossom, Rosette, SunOrb, Square, Moon, Beast, Bird, PaperMan, Arrow, Dream, Lily, WindSeal, IceChunk,
+    RedBolt, WispFire, BrushDrop, LoomPin, DewSpike, Cantabile }
 
 // The painted pixel masters and collision discs share their nominal size.
 internal static class ShotSizes
@@ -51,9 +52,9 @@ internal static class ShotSizes
     {
         Shot.Pellet => 3,
         Shot.Rice or Shot.Needle or Shot.Arrow => 4,
-        Shot.Crystal or Shot.Flame or Shot.Square or Shot.Dream => 6,
+        Shot.RedBolt or Shot.WispFire or Shot.BrushDrop or Shot.Crystal or Shot.Flame or Shot.Square or Shot.Dream => 6,
         Shot.Star or Shot.Butterfly or Shot.Heart or Shot.WindSeal => 7,
-        Shot.Blossom or Shot.Beast or Shot.Bird or Shot.PaperMan or Shot.IceChunk => 8,
+        Shot.Blossom or Shot.Beast or Shot.Bird or Shot.PaperMan or Shot.IceChunk or Shot.Cantabile => 8,
         Shot.Medium or Shot.Doll => 9,
         Shot.Rosette => 10, Shot.Bubble => 12, Shot.Large => 15,
         Shot.SunOrb => 25, Shot.Moon => 38,
@@ -190,7 +191,7 @@ internal sealed partial class PlayField
     public SpellCard Card { get; }
     public int CasterId => Card.Owner;
     public string CardName => Card.Name;
-    public int[] Palette => Card.Palette;
+    public int[] Palette => IsWorld ? WorldPalette(CurrentWave.Kind) : Card.Palette;
     public int Accent => Palette[0];
     public const int Entry = 12, Release = 30;
     public bool Entering => Tick < Entry;
@@ -356,6 +357,7 @@ internal sealed partial class PlayField
         CasterMoving=false;
         marks.Clear();
         beams.Clear();
+        if(IsNight)ClearWorldFrame();
         if (Tick >= ClearTick)
         {
             if (Scored)
@@ -441,6 +443,7 @@ internal sealed partial class PlayField
             if (Vector2.DistanceSquared(b.Pos, r.Pos) < range * range ||
                 b.PositionAt!=null && Vector2.DistanceSquared(b.Pos,b.Path[1])>32*32*scale*scale) nearby.Add(b);
 
+        float pace=InBlizzard(r.Pos)?.54f:1f;
         Vector2 goal=r.Home;
         if(storm)
         {
@@ -451,7 +454,7 @@ internal sealed partial class PlayField
         float bestCost = float.MaxValue;
         for (int choice=sidestep ? -1 : 0; choice<optionCount; choice++)
         {
-            Vector2 v=choice<0 ? weave : options[choice];
+            Vector2 v=choice<0 ? weave : options[choice]*pace;
             Vector2 end = Bound(r.Pos + v * LookAhead);
             float cost = (Vector2.DistanceSquared(end, goal) * .00055f
                 + v.LengthSquared() * .026f + Vector2.DistanceSquared(v, r.Move) * .018f) / (scale * scale);

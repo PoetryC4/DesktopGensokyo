@@ -3,7 +3,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using static WaveKind;
 
-static class EncounterChecks
+static partial class EncounterChecks
 {
     const int W=1366, H=768, Seed=104;
     static readonly int[] Team=[0,1,3,4,8,10,13,16,18];
@@ -832,6 +832,16 @@ static class EncounterChecks
     static void Replay(PlayField f,PlayField g)
     {
         Check(f.Pulses.SequenceEqual(g.Pulses));
+        Check(f.StageMarks.SequenceEqual(g.StageMarks) && f.Materials.SequenceEqual(g.Materials));
+        Check(f.SnowCenter==g.SnowCenter && f.SnowRadius==g.SnowRadius && f.Callout==g.Callout);
+        if(f.IsWorld)
+        {
+            Check(f.Materials.Count==f.Beams.Count);
+            foreach(var mark in f.StageMarks)
+                Check(Finite(mark.P) && Finite(mark.Q) && float.IsFinite(mark.Size) && mark.Size>=0 && float.IsFinite(mark.Angle));
+        }
+        if(!f.IsWorld || f.LocalBeat<0 || f.LocalBeat>=f.CurrentWave.Beats)
+            Check(f.Materials.Count==0 && f.StageMarks.Count==0 && f.SnowRadius==0 && f.Callout=="");
         Check(f.NightTotal==g.NightTotal && f.NightWins==g.NightWins && f.NightLast==g.NightLast);
         Check(f.Section==g.Section && f.Defeated==g.Defeated && f.Fired==g.Fired);
         Check(f.Beams.SequenceEqual(g.Beams) && f.Marks.SequenceEqual(g.Marks));
@@ -952,6 +962,7 @@ static class EncounterChecks
         CheckCrown();
         CheckHollow();
         CheckSky();
+        CheckWorlds();
         Library();
         Moon();
         Sea();

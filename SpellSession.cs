@@ -12,7 +12,7 @@ sealed partial class Colony
     SpellStage? spell;
     Glass[] pausedWindows = [];
     string? lastRound;
-    const string SpellUsage = "play start 开启持续玩闹 · play stop 关闭 · play status 状态 · play list 符卡簿\nplay cast 角色 [符卡名] 单次试放 · play boss list 黑夜君临 · play wave list 道中 · play stage list 连战 · play cancel 收招";
+    const string SpellUsage = "play start 开启持续玩闹 · play stop 关闭 · play status 状态 · play list 符卡簿\nplay cast 角色 [符卡名] 单次试放 · play boss list 首领战 · play wave list 道中 · play stage list 连战 · play cancel 收招";
 
     string SpellStatus()
     {

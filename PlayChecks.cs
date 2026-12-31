@@ -631,10 +631,11 @@ internal static partial class PlayArt
     internal static void WriteShotAtlas()
     {
         string[] names = ["小玉","中玉","大玉","米弹","鳞弹","符札","飞刀","星弹","蝶弹","冰晶","心弹","空心光玉","点弹","花瓣","火焰","光针",
-            "白垩人偶","六瓣花","蔷薇","核热","方框","月球","兽形","鸟形","纸人","箭矢","梦环","百合","神德方札","裂冰"];
+            "白垩人偶","六瓣花","蔷薇","核热","方框","月球","兽形","鸟形","纸人","箭矢","梦环","百合","神德方札","裂冰",
+            "焰雷刺","青磷火","墨滴","针梭","生质晶刺","回旋歌印"];
         var shapes=Enum.GetValues<Shot>();
         if(shapes.Length!=names.Length) throw new InvalidOperationException("Missing shot label");
-        using var image=new Bitmap(1152,1302);
+        using var image=new Bitmap(1152,1519);
         using var g=Graphics.FromImage(image);
         g.Clear(Rgb(0x121226));
         g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
@@ -648,7 +649,8 @@ internal static partial class PlayArt
         using var fmt=new StringFormat{Alignment=StringAlignment.Center};
         int[] tones=[0xff5176,0x837dff,0xf64f85,0x5ddddd,0xfc81b2,0xff5365,0x72caff,
             0xffc553,0xbb9bf2,0x61d1ff,0xff4d8d,0xf5808b,0x798dff,0xff91ba,0xff8138,0x71bede,
-            0xacace2,0xea89b6,0x5f77ff,0xff4c47,0x6d82ff,0x998eaf,0x71ffac,0xff6345,0x74c7ec,0xff524a,0x7575ff,0xfa3855,0xf54460,0x39cfff];
+            0xacace2,0xea89b6,0x5f77ff,0xff4c47,0x6d82ff,0x998eaf,0x71ffac,0xff6345,0x74c7ec,0xff524a,0x7575ff,0xfa3855,0xf54460,0x39cfff,
+            0xff6621,0xacfb29,0xffa852,0xffe4a9,0x55eaff,0xffbd7e];
         for(int i=0;i<shapes.Length;i++)
         {
             int x=192*(i%6),y=217*(i/6);
@@ -666,7 +668,7 @@ internal static partial class PlayArt
         var wind=SpellBook.For(42).Single(c=>c.Figure==Figure.DivineWind);
         for(int layer=0;layer<wind.Palette.Length;layer++)
         {
-            int x=192*layer,y=1085;
+            int x=192*layer,y=1302;
             g.FillRectangle(panel,x+4,y+4,184,209);
             var ink=Rgb(wind.Palette[layer]);
             using var color=new SolidBrush(Blend(ink,White,.34f));
@@ -674,7 +676,7 @@ internal static partial class PlayArt
             for(int j=0;j<4;j++)
             {
                 var shot=new PlayBullet(new(x+45+34*j,y+94+Math.Abs(2*j-3)*3),new(1,0),Shot.WindSeal,
-                    layer,18,0,0,0,null,new(1152,1302),0,0,-1,0,-1,132) { SealAngle=(j-1.5f)*.13f };
+                    layer,18,0,0,0,null,new(1152,1519),0,0,-1,0,-1,132) { SealAngle=(j-1.5f)*.13f };
                 art.Bullet(shot,0,90,ink);
             }
             g.DrawString(new[]{"内环","中环","外环"}[layer%3],face,color,new PointF(x+96,y+176),fmt);

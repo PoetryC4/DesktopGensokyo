@@ -113,7 +113,8 @@ internal static partial class PlayArt
             return (uint)v<mask.Length && (uint)u<mask[v].Length ? "#xot+*".IndexOf(mask[v][u]) : -1;
         }
         bool soft=shape is Shot.WindSeal or Shot.Star or Shot.Rice or Shot.Scale or Shot.Petal
-            or Shot.Flame or Shot.Needle or Shot.Crystal or Shot.Talisman or Shot.Knife or Shot.Butterfly;
+            or Shot.Flame or Shot.Needle or Shot.Crystal or Shot.Talisman or Shot.Knife or Shot.Butterfly
+            or Shot.RedBolt or Shot.WispFire or Shot.LoomPin or Shot.DewSpike or Shot.Cantabile;
         Color outline=soft ? Color.FromArgb(shape==Shot.WindSeal ? 108 : 160,edge) : Ink;
         Color[] pigments=[outline,dark,tone,Blend(tone,White,.52f),Color.White,Gold];
 

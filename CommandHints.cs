@@ -88,7 +88,7 @@ internal static class CommandHints
                 rank=item.Alias==term ? 0 : 1;
             }
             else if (Prefix(item.Word)) rank=item.Word.Equals(term,StringComparison.OrdinalIgnoreCase)?0:1;
-            else if (args.Length==2 && Canonical(args[0])=="play" && args[1] is "boss" or "夜袭" or "遭遇" &&
+            else if (args.Length is 2 or 3 && Canonical(args[0])=="play" && args[1] is "boss" or "夜袭" or "遭遇" &&
                 NightRaid.Find(item.Word) is {} raid && raid.Aliases.Any(Prefix)) rank=2;
             else if (!latin && item.Note.Contains(term)) rank=3;
             else continue;
@@ -115,7 +115,7 @@ internal static class CommandHints
         if (args.Length==1) return command switch
         {
             "play" => [new("start","开启持续玩闹","开启"), new("stop","关闭玩闹","关闭"),
-                new("boss","黑夜君临 · 单场或连战","夜袭"), new("wave","道中遭遇 · 单次试放","道中"), new("stage","连续道中与关底符卡","连战"),
+                new("boss","首领战 · 单场或连战","夜袭"), new("wave","道中遭遇 · 单次试放","道中"), new("stage","连续道中与关底符卡","连战"),
                 new("cast","试放一次 · 角色名后可追加符卡名","试放"), new("cancel","只结束当前试放","收招"),
                 new("list","符卡簿 · 可追加角色名","名单"), new("status","状态和战报","状态")],
             "summon" or "sit" => guests,
@@ -146,12 +146,14 @@ internal static class CommandHints
         var sub = args[1];
         if (command=="link") return Partners(args);
         if (command=="trace" && sub=="demo") return Trace(args);
+        if (args.Length==3 && command=="play" && sub is "boss" or "夜袭" or "遭遇" && args[2] is "list" or "名单")
+            return NightRaid.Tours.Select(w=>new Item(NightRaid.World(w.Parts[0].Kind),w.Parts.Length+" 位首领",w.Aliases[^1]));
         if (args.Length!=2) return [];
         if (Casting(args)) return Roster.Ids.Where(SpellBook.CanCast)
             .Select(id=>Person(id,$"{Roster.Keys[id]} · {SpellBook.For(id).Length} 张符卡"));
         return (command,sub) switch
         {
-            ("play","boss" or "夜袭" or "遭遇") => [new("list","黑夜君临 · 点播单","名单"),..NightRaid.Menu.Select(w=>new Item(w.Name,w==NightRaid.Marathon?"依次挑战全部夜袭":w.Parts[0].Epithet+" · "+w.Place,w.Aliases[^1]))],
+            ("play","boss" or "夜袭" or "遭遇") => [new("list","首领战 · 按作品查询","名单"),..NightRaid.Menu.Select(w=>new Item(w.Name,w.Parts.Length>1?$"连战 · {w.Parts.Length} 场":w.Parts[0].Epithet+" · "+w.Place,w.Aliases[^1]))],
             ("play","wave" or "道中") => [new("list","道中阵法一览","名单"),..WaveRoute.Singles.Select(w=>new Item(w.Name,w.Parts[0].Hint,w.Aliases[^1]))],
             ("play","stage" or "连战") => [new("list","连续道中一览","名单"),..WaveRoute.Stages.Select(w=>new Item(w.Name,w.Hint,w.Aliases[^1]))],
             ("play","list" or "名单") or ("shop","guest") => guests,
