@@ -114,14 +114,14 @@ sealed partial class Colony
             var field=new PlayField(1152,684,route.Card(),cast,121);
             int[] frames=field.CurrentWave.Kind switch
             {
-                WaveKind.Fur=>[14,25,41,53,65,78],
+                WaveKind.Fur=>[12,26,55,70,103,124],
                 WaveKind.Books=>[10,19,31,51,72,95],
-                WaveKind.Lasers=>[12,36,52,71,107,143],
-                WaveKind.Sunflowers=>[17,43,85,102,147,179],
-                WaveKind.Crossfire=>[13,41,74,112,145,178],
+                WaveKind.Lasers=>[17,43,65,128,167,213],
+                WaveKind.Sunflowers=>[17,41,84,103,150,180],
+                WaveKind.Crossfire=>[16,23,47,115,152,180],
                 WaveKind.Ota=>[29,34,99,103,127,153],
                 WaveKind.StarRings=>[22,49,90,119,166,212],
-                WaveKind.Revenge=>[18,65,119,194,215,230],
+                WaveKind.Revenge=>[18,65,119,195,211,230],
                 WaveKind.Crossing=>[19,38,65,107,154,172],
                 _=>[36,82,116,165,223,279]
             };

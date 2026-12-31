@@ -10,7 +10,7 @@ internal static partial class WaveArt
     static readonly Dictionary<(MobKind Kind,int Phase,bool Firing,bool Flash,bool Flip,bool Crossing),Bitmap> figures=[];
     static readonly Dictionary<(MobKind,int),Bitmap> bursts=[];
     static readonly Dictionary<(int,int),Bitmap> friendly=[];
-    static readonly Dictionary<(bool,int),Bitmap> seals=[];
+    static readonly Dictionary<(MobKind,int),Bitmap> seals=[];
 
     // Local, centred pixel stamps. Outline the joined silhouette only once
     // so the wing roots, sleeves and feet never have doubled borders.
@@ -311,11 +311,38 @@ internal static partial class WaveArt
         if(fire)c.Rows(-1,4,[".g.","gsg",".g."],Pigment);
     }
 
+    // The auxiliary laser seals have no book. Leave the eye open until
+    // ignition and counter-rotate a second set of points inside the seal.
+    static void Glyph(Cel c,int phase,bool fire)
+    {
+        for(int i=0;i<8;i++)
+        {
+            float a=i*MathF.PI/4-phase*MathF.PI/16;
+            int r=i%2==0?11:8;
+            int x=(int)MathF.Round(r*MathF.Cos(a)),y=(int)MathF.Round(r*MathF.Sin(a));
+            for(int j=-2;j<=2;j++)
+            {
+                c.P(x,y+j,0x7872ef);
+                c.P(x+j,y,0xb8bbff);
+            }
+            c.P(x,y,Ivory);
+        }
+        int inner=fire?8:4;
+        for(int y=-inner;y<=inner;y++)
+        for(int x=-inner;x<=inner;x++)
+        {
+            int d=x*x+y*y;
+            if(d<=inner*inner && d>(inner-2)*(inner-2))c.P(x,y,0x9b9aff);
+            if(fire && d<=(inner-2)*(inner-2))c.P(x,y,d<28?0xffffff:0xe0e9ff);
+        }
+    }
+
     static Bitmap MakeMob(MobKind kind,int f,bool fire,bool hit,bool flip,bool crossing)
     {
         var c=new Cel();
         switch(kind)
         {
+            case MobKind.Glyph: Glyph(c,f,fire); break;
             case MobKind.GreenBook:
             case MobKind.RedBook: Book(c,kind==MobKind.RedBook,f,fire); break;
             case MobKind.Spirit: Wisp(c,f,crossing,fire); break;
@@ -405,12 +432,19 @@ internal static partial class WaveArt
         return c.Bake(opacity:203);
     }
 
-    static Bitmap Seal(bool red,int f)
+    static Bitmap Seal(MobKind kind,int f)
     {
         var img=new Bitmap(96,96,PixelFormat.Format32bppPArgb);
         using var g=Graphics.FromImage(img);
-        using var circle=new Pen(Rgb(red?0xff888d:0x81ffd2,170),1);
-        using var ray=new Pen(Rgb(0xffdfcd,155),1);
+        bool glyph=kind==MobKind.Glyph;
+        if(glyph)
+        {
+            using var halo=new SolidBrush(Rgb(0x7862ff,32));
+            for(int r=38;r>=18;r-=5)g.FillEllipse(halo,48-r,48-r,2*r,2*r);
+        }
+        int tint=kind switch { MobKind.GreenBook=>0x81ffd2, MobKind.RedBook=>0xff888d, _=>0xc0baff };
+        using var circle=new Pen(Rgb(tint,170),1);
+        using var ray=new Pen(Rgb(glyph?0xc8dcff:0xffdfcd,155),1);
         using var light=new SolidBrush(Rgb(0xffedc4,195));
         using var shadow=new Pen(Rgb(Ink,102),3);
         g.DrawEllipse(shadow,5,5,86,86);
@@ -436,7 +470,7 @@ internal static partial class WaveArt
         bool book=kind is MobKind.RedBook or MobKind.GreenBook;
         int tint=kind switch
         {
-            MobKind.GreenBook=>0x91ffcc,MobKind.RedBook=>0xff8880,
+            MobKind.GreenBook=>0x91ffcc,MobKind.RedBook or MobKind.Glyph=>0xff8880,
             MobKind.Spirit=>0xb7d6ff,MobKind.Fairy=>0xff9fdf,_=>0xffcb67
         };
         var c=new Cel();
@@ -488,12 +522,12 @@ internal static partial class WaveArt
         }
         foreach(var mob in f.Mobs)
         {
-            bool book=mob.Kind is MobKind.RedBook or MobKind.GreenBook;
+            bool book=mob.Kind is MobKind.RedBook or MobKind.GreenBook or MobKind.Glyph;
             if(book)
             {
-                var ring=(Red:mob.Kind==MobKind.RedBook,Phase:(f.Tick+mob.Key)&7);
+                var ring=(mob.Kind,Phase:(f.Tick+mob.Key)&7);
                 if(!seals.TryGetValue(ring,out var seal))
-                    seals[ring]=seal=Seal(ring.Red,ring.Phase);
+                    seals[ring]=seal=Seal(ring.Kind,ring.Phase);
                 Print(g,seal,mob.Pos);
             }
             int phase=(mob.Age/2+mob.Key)&3;

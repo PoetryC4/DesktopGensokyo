@@ -96,6 +96,8 @@ internal sealed partial class PlayField
         {
             e.Offset+=CurrentWave.Beats+WaveRoute.Interval;
             e.Section++;
+            // Let trailing bullets fly in the interlude, never into a new formation.
+            bullets.Clear();
             e.Registry.Clear(); e.Shots.Clear(); e.FireAt.Clear();
             lockedVolley=-1;
         }

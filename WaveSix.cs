@@ -16,96 +16,120 @@ internal sealed partial class PlayField
     const int SpiritCount=36;
     Vector2[]? seaScatter;
     Vector2[][]? crossingPosts;
-    Random? meteorSky;
+    Random? seaSky;
 
     void WaveSix(WaveKind kind,int t)
     {
-        if(kind==WaveKind.Meteor)
+        // Chapter Finish cancels the remaining rounds together (00:31.2,
+        // 00:53.0, 01:26.9). Do not leave a live curtain in the next section.
+        int cancel=kind==WaveKind.Meteor ? 319 : SixTicks(kind)-1;
+        if(t>=cancel)
         {
-            if(t==0) meteorSky=new Random(Seed);
-            MeteorShower(t,meteorSky!);
+            bullets.Clear();
             return;
         }
         if(t==0)
         {
-            // Decide every spawn position in advance. Destroying one spirit
-            // must not shift the rest of the formation or its firing times.
-            var rng=new Random(Seed);
-            seaScatter=new Vector2[SpiritCount*4];
-            for(int i=0;i<seaScatter.Length;i++)
-                seaScatter[i]=new(rng.NextSingle(),rng.NextSingle());
+            seaSky=new Random(Seed);
+            if(kind!=WaveKind.Meteor)
+            {
+                seaScatter=new Vector2[SpiritCount*4];
+                for(int i=0;i<seaScatter.Length;i++)
+                    seaScatter[i]=new(seaSky.NextSingle(),seaSky.NextSingle());
+            }
             if(kind==WaveKind.Crossing) crossingPosts=new Vector2[4][];
         }
-        if(kind==WaveKind.Crossing) SpiritCrossing(t);
+        if(kind==WaveKind.Meteor) MeteorShower(t,seaSky!);
+        else if(kind==WaveKind.Crossing) SpiritCrossing(t,seaSky!);
         else SpiritRevenge(t);
     }
 
-    // 00:02.7–19.8. Three staggered sweeps materialise over the sea.
-    // The player holds fire here. We use a small aimed return fan only
-    // on destruction, never on a timeout or a natural exit.
-    void SpiritRevenge(int t)
+    // Preserve the travel time across the original portrait playfield even
+    // on a wide desktop. All emitters on this beat share at most three locks.
+    void SeaSnipe(Vector2 p,int t,float speed,Shot style,int ink,int size,float delay=0)
     {
-        for(int row=0;row<3;row++)
+        foreach(var target in LockOn(t+1))
         {
-            int beat=t-47*row;
-            if(beat<0 || beat>74) continue;
-            for(int i=0;i<SpiritCount;i++)
-            {
-                int key=row*SpiritCount+i;
-                int age=beat-i*17/SpiritCount;
-                if(age<0 || age>58) continue;
-                if(JustDefeated(key,out var hit))
-                {
-                    int first=bullets.Count;
-                    Snipe(hit,1+t,3,.15f,.036f*height/scale,Rice,7);
-                    AttributeReturn(key,first);
-                    continue;
-                }
-                var jitter=seaScatter![key];
-                float phase=Tau*jitter.X;
-                float leave=Max(0,(age-29)/27f);
-                float x=.065f+.87f*(i+jitter.X)/SpiritCount+.018f*Sin(phase+age*.21f)-.32f*leave*leave;
-                float y=.18f+.17f*jitter.Y+.032f*Sin(age*.17f+phase)-.48f*leave*leave;
-                if(y<-.04f || x<-.04f) continue;
-                Mob(key,MobKind.Spirit,At(row==1?1-x:x,y),age,hp:1);
-            }
-        }
-
-        // 00:23.6–31.3. Keep the two mirror-image hooks and their overlap,
-        // shortening only the empty chapter-title interval. These magenta
-        // rounds come from living spirits as they go round the bend.
-        for(int side=0;side<2;side++)
-        for(int i=0;i<24;i++)
-        {
-            int age=t-175-side*23-i*20/24;
-            if(age<0 || age>35) continue;
-            int key=3*SpiritCount+side*24+i;
-            var j=seaScatter![i];
-            float a=-1.98f+age*.104f;
-            float x=.21f+(.54f+.078f*(j.X-.5f))*Cos(a);
-            float y=.624f+(.407f+.085f*(j.Y-.5f))*Sin(a);
-            var p=At(side==0?1-x:x,y);
-            bool fire=age is 8 or 22;
-            if(Mob(key,MobKind.Spirit,p,age,hp:1,firing:fire) && fire)
-                Snipe(p,1+t,1,0,.033f*height/scale,Medium,7,size:3);
+            var d=target.Position-p;
+            float distance=new Vector2(d.X*400/(510*width),d.Y/height).Length();
+            float units=distance>.00001f ? d.Length()/distance : height;
+            float angle=target.From(p);
+            float full=speed*units/scale;
+            // Several stars may enter on one 100 ms beat. They fly on
+            // staggered sub-frames, then keep their individual bearings.
+            Fire(p,angle,full*(1-delay),style,ink,size:size,target:target.Id,
+                waitAt:1,then:delay>0 ? Polar(angle,full) : null);
         }
     }
 
-    // 00:33.3–53.1. The first member of each sweep chooses the charge
-    // destination. Later members inherit the same snapshot even when their
-    // target has already crossed the screen. The scales travel downwards.
-    void SpiritCrossing(int t)
+    // 00:02.7–19.8. Each row spends over four seconds bobbing in the
+    // upper band before peeling off almost vertically, in arrival order.
+    // The recording holds fire here. Keep the desktop return fan on kills only.
+    void SpiritRevenge(int t)
+    {
+        ReadOnlySpan<int> starts=[0,47,93];
+        for(int row=0;row<starts.Length;row++)
+        for(int i=0;i<SpiritCount;i++)
+        {
+            int key=row*SpiritCount+i;
+            int age=t-starts[row]-i/2;
+            if(age<0 || age>62) continue;
+            if(JustDefeated(key,out var hit))
+            {
+                int first=bullets.Count;
+                Snipe(hit,1+t,3,.15f,.036f*height/scale,Rice,7);
+                AttributeReturn(key,first);
+                continue;
+            }
+            var j=seaScatter![key];
+            float drift=Tau*j.X+age*.16f;
+            float leave=Max(0,(age-44)/16f);
+            float x=.075f+.85f*(i+j.X)/SpiritCount+.032f*Sin(drift)-.028f*leave*leave;
+            float y=.18f+.17f*j.Y+.028f*Cos(drift)-.44f*leave*leave;
+            if(y<-.04f) continue;
+            Mob(key,MobKind.Spirit,At(row==1?1-x:x,y),age,hp:1);
+        }
+
+        // 00:23.6–31.2. Only the blank stage-title interval is compressed.
+        // Right then left: climb slightly, round the far shoulder at about
+        // 22% / 78% width, then curl back under. Pink shots already appear
+        // at the entry and re-aim down the bend, even upwards after a dodge.
+        for(int side=0;side<2;side++)
+        for(int i=0;i<SpiritCount;i++)
+        {
+            int frame=6*(t-175-side*25)-i*4;
+            if(frame<0 || frame>=270) continue;
+            var j=seaScatter![side*SpiritCount+i];
+            float a=-1.01f-.014f*frame-.13f*Sin(PI*Min(1,frame/150f));
+            float x=.736f+(.515f+.035f*(j.X-.5f))*Cos(a);
+            float y=.607f+(.409f+.045f*(j.Y-.5f))*Sin(a);
+            if(x>1.04f || y>1.04f) continue;
+            var p=At(side==0?x:1-x,y);
+            // Stagger the firing phase across the train, not just the
+            // spawn time. Otherwise every shot leaves from the same point.
+            int shot=frame-(i==0 ? 6 : 9+(int)(j.Y*65));
+            bool fire=shot>=0 && shot%72<6;
+            int key=(3+side)*SpiritCount+i;
+            if(Mob(key,MobKind.Spirit,p,frame/6,hp:1,firing:fire) && fire)
+                SeaSnipe(p,t,.079f,Medium,7,Math.Clamp((int)Round(height*.026f),11,26)-9);
+        }
+    }
+
+    // 00:33.3–53.0. A wave drifts towards a single snapshot. It barely
+    // moves at first, then accelerates through that point. Switching sides
+    // draws the next wave, never the scales already falling from the last.
+    void SpiritCrossing(int t,Random sky)
     {
         ReadOnlySpan<int> starts=[0,45,91,136];
         for(int row=0;row<starts.Length;row++)
         {
             int beat=t-starts[row];
-            if(beat<0 || beat>69) continue;
+            if(beat<0 || beat>82) continue;
             if(beat==0)
             {
                 var targets=LockOn(row+1);
                 var posts=new Vector2[Math.Max(1,targets.Length)];
-                if(targets.IsEmpty) posts[0]=new(.5f,.85f);
+                if(targets.IsEmpty) posts[0]=new(row%2==0?.025f:.975f,.06f);
                 for(int i=0;i<targets.Length;i++)
                     posts[i]=targets[i].Position/new Vector2(width,height);
                 crossingPosts![row]=posts;
@@ -113,61 +137,63 @@ internal sealed partial class PlayField
             var locked=crossingPosts![row];
             for(int i=0;i<SpiritCount;i++)
             {
-                int age=beat-i*17/SpiritCount;
-                if(age<0 || age>53) continue;
+                int frame=beat*6-i*3;
+                if(frame<0 || frame>=390) continue;
                 int key=row*SpiritCount+i;
                 var j=seaScatter![key];
-                float x=.065f+.87f*(i+j.X)/SpiritCount;
-                var start=new Vector2(row%2==0 ? x : 1-x,.14f+.19f*j.Y);
+                float x=.075f+.85f*(i+j.X)/SpiritCount;
+                var start=new Vector2(row%2==0 ? x : 1-x,.15f+.17f*j.Y);
                 var d=locked[i%locked.Length]-start;
                 var dir=d.LengthSquared()<.000001f ? Vector2.UnitY : Vector2.Normalize(d);
-                float run=Max(0,age-16)/36f;
-                var v=start+dir*(1.44f*run*run)+
-                    new Vector2(.009f*Sin(age*.32f+j.X*Tau),.016f*Sin(age*.24f+j.Y*Tau));
+                float age=frame/6f;
+                float run=(.0014f*age+Pow(age/58f,3.4f))*(.8f+.35f*d.Length());
+                var v=start+dir*run+
+                    new Vector2(.013f*Sin(age*.23f+j.X*Tau),.014f*Sin(age*.19f+j.Y*Tau));
                 if(v.X is < -.025f or >1.025f || v.Y is < -.025f or >1.025f) continue;
                 var p=At(v.X,v.Y);
-                bool fire=age>=5 && (2*age+i)%5<2;
-                if(!Mob(key,MobKind.Spirit,p,age,hp:1,firing:fire) || !fire) continue;
-                float angle=Down+.27f*Sin(phase+key*3.89f+age*1.73f);
-                Fire(p,angle,(.031f+.008f*j.X)*height/scale,Scale,9);
+                // First scale after about 0.5 s, then one every ten game
+                // frames. Sample even for a killed spirit so the next lane
+                // stays deterministic. The spread is always around down.
+                bool fire=frame>=30 && (frame-30)%10<6;
+                float tilt=fire ? (sky.NextSingle()-.5f)*.68f : 0;
+                if(!Mob(key,MobKind.Spirit,p,frame/6,hp:1,firing:fire) || !fire) continue;
+                var velocity=At(.0425f*Sin(tilt),.0333f*Cos(tilt));
+                Fire(p,Atan2(velocity.Y,velocity.X),velocity.Length()/scale,Scale,9);
             }
         }
     }
 
-    // 00:55.1–87.2. No enemies. A shower is made from short, straight
-    // columns, not beams. Every bead has its own swept collision. One blue
-    // column traverses about 5–6% of the captured field per 100 ms.
+    // 00:55.0–01:26.9. Blue rice falls in straight, eleven-bead columns.
+    // A column enters tip first, takes two beats to unfold and advances
+    // about 27.5 / 510 per beat. Its tail starts above the screen.
     void MeteorShower(int t,Random sky)
     {
-        // Accumulated rate differences keep sub-beat volleys deterministic.
-        // The rain builds over seven seconds. The stars begin at 01:04
-        // and gradually fill the gaps between columns.
-        static int Count(int n,int rise,int rate)
-            => n<=0?0:n<rise?n*n*rate/(2*rise):(2*n-rise)*rate/2;
-        int rain=Count(t+1,70,3)-Count(t,70,3);
-        if(t==0) rain=1;
+        static int Columns(int n)=>n<=16 ? (n+3)/4 : n<70 ? n*n/70+1 : 2*n-69;
+        int rain=Columns(t+1)-Columns(t);
         for(int i=0;i<rain;i++)
         {
             float x=sky.NextSingle();
-            float dy=.052f+.012f*sky.NextSingle();
-            float head=.046f+.047f*sky.NextSingle();
-            float pitch=Min(.0085f,11f/height);
+            float dy=.051f+.006f*sky.NextSingle();
+            float head=dy*(i+.5f)/rain;
+            float pitch=Min(.0086f,11f/height);
             int size=Math.Clamp((int)Round(pitch*height*.55f)-4,0,3);
             for(int j=10;j>=0;j--)
-                Fire(At(x,head-pitch*j),Down,dy*height/scale,Rice,9,size:size,bloom:j==0?1:0);
+            {
+                var start=At(x,head-pitch*j-dy);
+                var delta=At(0,dy);
+                int life=(int)Ceiling((height+24-start.Y)/delta.Y);
+                Fire(start,Down,dy*height/scale,Rice,9,size:size,bloom:j==0?1:0,
+                    lifetime:life,path:n=>start+delta*n,keepForPath:true);
+            }
         }
-        int k=t-89;
+
+        // The red stars begin at 01:04. Their rate rises from roughly
+        // 5 to 30/s, but their tracks stay straight at about 37 / 510.
+        int k=t-90;
         if(k<0) return;
-        int count=Count(k+1,140,3)-Count(k,140,3);
-        if(k%6==0 && k<24) count++;
-        if(count==0) return;
-        var targets=LockOn(1+t);
+        static int Stars(int n)=>n<140 ? (n*(n+56)+111)/112 : 245+3*(n-140);
+        int count=Stars(k+1)-Stars(k);
         for(int i=0;i<count;i++)
-        {
-            var p=At(sky.NextSingle(),sky.NextSingle()*.072f);
-            float speed=(.070f+.004f*Min(1,k/120f))*height/scale;
-            foreach(var target in targets)
-                Fire(p,target.From(p),speed,Star,0,target:target.Id);
-        }
+            SeaSnipe(At(sky.NextSingle(),0),t,.073f,Star,0,0,i/(float)count);
     }
 }

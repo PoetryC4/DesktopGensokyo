@@ -1,4 +1,4 @@
-# 桌上幻想乡 1.5.1 · 红魔乡至绀珠传
+# 桌上幻想乡 1.5.2 · 红魔乡至绀珠传
 
 [幻想乡异闻录](Tales.html) · [岁时、市集与物候](VILLAGE.md) · [连续故事、异变与窗沿](JOURNEYS.md) · [拾遗绘卷](LostGallery.html) · [拾遗与重逢](TRACES.md) · [1.0.0 检查记录](QA.md) · [联动剧目与企划核对表](LINKS.md) · [查看更新日志](CHANGELOG.md) · [打开离线预览](Preview.html) · [90 组角色的造型依据与取舍](APPEARANCE.md)
 

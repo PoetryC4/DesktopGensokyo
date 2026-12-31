@@ -7,7 +7,7 @@ internal sealed partial class PlayField
 {
     internal static int FiveTicks(WaveKind kind) => kind switch
     {
-        WaveKind.Sunflowers => 211,
+        WaveKind.Sunflowers => 222,
         WaveKind.Crossfire => 212,
         WaveKind.Ota => 189,
         WaveKind.StarRings => 249,
@@ -25,63 +25,76 @@ internal sealed partial class PlayField
         }
     }
 
-    // 01:53–02:14. The fairy and her planted orbs have separate lifetimes.
-    // Only orbs that have left her hands survive an early defeat.
+    // 01:53.2–02:15.4. The stage crop is 432 x 504. Keep both radii in
+    // field coordinates: the openings stay in the same lanes on a wide desk.
+    Vector2 LunarVector(float angle,float radius)=>
+        new(width*(radius/432f)*Cos(angle),height*(radius/504f)*Sin(angle));
+
     int[]? plantedPairs;
     void LunarSunflowers(int t)
     {
         plantedPairs??=new int[3];
-        ReadOnlySpan<int> arrivals=[0,63,122];
         for(int i=0;i<3;i++)
         {
-            int age=t-arrivals[i];
-            if(age<0 || age>116) continue;
-            float x=i==0?.625f:i==1?.375f:.5f;
-            var hub=At(x,.308f);
+            int age=t-i*63;
+            if(age<0 || age>164) continue;
+            bool middle=i==2;
+            var hub=At(i==0?.625f:i==1?.375f:.5f,.308f);
             float entry=1-Clamp01(age/10f);
-            float exit=Clamp01((age-(i==2?57:84))/32f);
-            var pos=hub+new Vector2((x-.5f)*width*exit,-.35f*height*entry*entry+.76f*height*exit*exit);
+            // The surviving left fairy starts down at 02:10, still in her lane.
+            var pos=hub+new Vector2(0,height*(-.35f*entry*entry+.0134f*Max(0,age-107)));
             int clock=age-10;
-            bool firing=clock>=0 && clock<(i==2?47:54);
-            bool alive=Mob(500+i,MobKind.Sunflower,pos,age,i==2?28:24,firing);
+            bool firing=clock>=0 && age<107;
+            bool alive=Mob(500+i,MobKind.Sunflower,pos,age,middle?28:24,firing);
             if(clock<0) continue;
             if(alive && firing)
             {
-                // Irregular star spray continues long after the final pair.
-                var rnd=new Random(unchecked(Seed+96557*(t+233*i)));
-                for(int k=0;k<7;k++)
-                    Fire(pos,rnd.NextSingle()*Tau,9+11*rnd.NextSingle(),Shot.Star,9,size:-1);
+                // The little white stars brake almost to a stop, then fall in
+                // a narrow downward fan. This continues well after planting.
+                var rng=new Random(unchecked(Seed+96557*(t+233*i)));
+                for(int j=0;j<4;j++)
+                {
+                    var spread=LunarVector(rng.NextSingle()*Tau,166+84*rng.NextSingle());
+                    var rain=LunarVector(PI*.5f+.36f*(rng.NextSingle()-.5f),14+6*rng.NextSingle());
+                    Fire(hub,0,0,Shot.Star,5,size:-1,lifetime:Math.Min(58,CurrentWave.Beats-t),path:n=>
+                    {
+                        float remain=1-Clamp01(n/13f);
+                        return hub+spread*(1-remain*remain)+rain*Max(0,n-13);
+                    });
+                }
             }
 
-            // The two side fairies sweep in opposite directions, about
-            // 8 degrees per pair. The middle fairy skips 137.5 degrees,
-            // filling the large gaps first instead of unrolling a spiral.
-            int reach=i==2?13:10;
-            int shutdown=i==2?67:43;
-            if(clock>=shutdown+3) continue;
-            int count=i==2?45:30;
-            for(int j=0;j<count;j++)
+            // One opposing pair per two video frames (30 fps). At 137.5°
+            // the 72nd pair fills the last gap before the angles would repeat.
+            int pairs=middle?72:26;
+            for(int j=0;j<pairs;j++)
             {
-                int birth=i==2?j*5/6:j*2/3;
-                if(clock<birth) break;
-                if(birth==clock && alive) plantedPairs[i]=j+1;
+                int birth=2*j/3;
+                if(birth>clock) break;
+                if(alive && birth==clock) plantedPairs[i]=j+1;
                 if(j>=plantedPairs[i]) break;
-                int pulse=clock-birth-reach;
-                const int warning=5;
-                int sustain=shutdown-birth-reach-warning;
+                int n=clock-birth;
+                // The side fans close in quick succession. The central
+                // lights expire individually while new ones are still arriving.
+                int life=middle?32:46-j/6-birth;
+                if(n>=life) continue;
                 float angle=(i switch{0=>135-8*j,1=>45+8*j,_=>45+137.5f*j})*(PI/180);
                 for(int side=-1;side<=1;side+=2)
                 {
-                    // Expand the ring horizontally on widescreen displays.
-                    var offset=side*new Vector2(Cos(angle)*Math.Clamp(.49f*height,.34f*width,.575f*width),
-                                                Sin(angle)*.49f*height);
+                    var offset=side*LunarVector(angle,249);
                     var root=hub+offset;
-                    float a=Atan2(offset.Y,offset.X);
-                    if(clock==birth)
-                        Fire(hub,a,0,Shot.Large,9,size:-2,lifetime:shutdown-birth,
-                            path:n=>hub+offset*(1-Pow(1-Clamp01(n/(float)reach),2)));
+                    const int travel=10, warning=6;
+                    if(n==0)
+                        Fire(hub,0,0,Shot.Large,9,size:-2,lifetime:life,path:k=>
+                        {
+                            float remain=1-Clamp01(k/(float)travel);
+                            return hub+offset*(1-remain*remain);
+                        });
+                    int pulse=n+1-travel;
                     if(pulse<0 || root.X<0 || root.Y<0 || root.X>width || root.Y>height) continue;
-                    Beam(root,a,0,3.2f*scale,pulse,warning,sustain,ink:1,emitter:100*i+2*j+(side==1?1:0));
+                    float a=Atan2(offset.Y,offset.X);
+                    Beam(root,a,0,3.2f*scale*Clamp01((life-n)/3f),pulse,warning,life-travel+1-warning,
+                        ink:1,emitter:200*i+2*j+(side==1?1:0));
                 }
             }
         }
@@ -89,42 +102,60 @@ internal sealed partial class PlayField
 
     static float Clamp01(float x)=>Math.Clamp(x,0f,1f);
 
-    // 02:16–02:36. Rice-shaped buds leave the two wings. Each blooms
-    // into a detached short laser. Its tail travels too, so a dodger can
-    // pass behind the shaft before the next volley crosses the screen.
-    readonly record struct LunarBolt(Vector2 At,Vector2 Delta,int Born,int Ink,int Key);
-    int boltSerial;
+    // 02:16–02:37.2. Recovered from expanding rice rings, not from
+    // the player's hit flashes. Each row is a separate fairy's single cast.
+    // Local beat, release centre in the 432 x 504 crop, first spoke in degrees.
+    static readonly (int Beat,int X,int Y,float Phase)[] LunarCasts=
+    [
+        (7,401,87,6.5f), (8,46,104,-5f), (10,412,119,10.5f), (11,36,139,3f),
+        (19,422,82,15f), (22,431,109,10f), (22,1,107,10f),
+        (33,418,85,3.5f), (33,9,60,-9.5f), (46,6,119,3f),
+        (52,0,107,6f), (53,415,133,6.5f), (72,431,94,6f), (76,430,119,5f), (79,432,119,7.5f),
+        (104,414,114,16f), (113,424,133,-1.5f), (136,15,114,12.5f), (136,16,67,-11f),
+        (139,32,48,12f), (143,34,106,-3f), (150,22,52,4f), (158,2,133,-5f),
+        (164,16,71,-12f), (167,12,97,-7f), (171,41,122,-6f), (173,21,141,-7f),
+        (178,0,88,-12f), (186,428,50,13f)
+    ];
+
+    readonly record struct LunarBolt(Vector2 Root,Vector2 Launch,Vector2 Step,int Born,int Ink,int Key)
+    {
+        public Vector2 Point(float age)=>Root+Launch*Clamp01(age)+Step*Max(0,age-1);
+    }
     List<LunarBolt>? lunarBolts;
     void LunarCrossfire(int t)
     {
         lunarBolts??=[];
-        for(int wing=0;wing<2;wing++)
+        for(int i=0;i<LunarCasts.Length;i++)
         {
-            bool green=wing==1;
-            int ink=green?6:4;
-            for(int row=0;row<5;row++)
-            for(int side=0;side<2;side++)
+            var (beat,x,y,phase)=LunarCasts[i];
+            int n=t-beat;
+            if(n< -4 || n>24) continue;
+            int side=x<216?1:-1;
+            int lead=1+Math.Min(x,432-x)/15;
+            if(n< -lead) continue;
+            // The recorded run shoots all the little fairies down. Continue
+            // their inward/downward approach across the field if left alive.
+            float vx=18+i%5, vy=5+i%4;
+            var at=At((x+side*n*vx)/432f,(y+n*vy)/504f);
+            if(at.X< -width*.05f || at.X>width*1.05f) continue;
+            if(!Mob(510+i,MobKind.Fairy,at,n+lead,1,n==0) || n!=0) continue;
+
+            bool green=beat>=100;
+            int ways=green?12:8, ink=green?6:4;
+            const int grow=12;
+            for(int j=0;j<ways;j++)
             {
-                int age=t-(wing*98+row*18+side*2);
-                if(age<0 || age>=26) continue;
-                float u=age/25f;
-                float x=.105f*Sin(PI*u)-.026f;
-                var at=At(side==0?1-x:x,.11f+.16f*u+.03f*Sin(row*1.7f));
-                bool shot=age==6 || age==11;
-                if(!Mob(510+wing*10+row*2+side,MobKind.BlueFairy,at,age,3,shot) || !shot) continue;
-                int ways=green?12:8;
-                float spin=(row*.139f+side*.103f+(age==6?0:PI/ways))*(side==1?1:-1);
-                for(int j=0;j<ways;j++)
-                {
-                    float a=spin+Tau*j/ways;
-                    var delta=Polar(a,.064f*height);
-                    delta.X*=Math.Clamp(width/(height*1.05f),.8f,2.1f);
-                    if((at+delta*2).X<=0 || (at+delta*2).X>=width || (at+delta*2).Y<0) continue;
-                    var start=at+delta*2;
-                    float dir=Atan2(delta.Y,delta.X);
-                    Fire(at,dir,delta.Length()*.4f/scale,Shot.Rice,ink,size:2,lifetime:5);
-                    lunarBolts.Add(new(start,delta,t+5,ink,boltSerial++));
-                }
+                float a=phase*(PI/180)+Tau*j/ways;
+                var bud=LunarVector(a,74);
+                var root=at+bud;
+                Fire(at,a,0,Shot.Rice,ink,size:2,bloom:1,lifetime:grow,
+                    path:k=>at+bud*((k-1f)/(grow-1)));
+                if(root.X<0 || root.X>width || root.Y<0 || root.Y>height) continue;
+                // Yellow carries straight on. Green hooks in opposite senses
+                // on the two wings, turning through 45° then settling at 60°.
+                var kick=green?LunarVector(a+side*PI/4,43):LunarVector(a,81);
+                var step=green?LunarVector(a+side*PI/3,43):kick;
+                lunarBolts.Add(new(root,kick,step,t+grow,ink,12*i+j));
             }
         }
         for(int i=lunarBolts.Count-1;i>=0;i--)
@@ -132,17 +163,17 @@ internal sealed partial class PlayField
             var bolt=lunarBolts[i];
             int n=t-bolt.Born;
             if(n<0) continue;
-            var tip=bolt.At+bolt.Delta*(n+1);
-            var tail=bolt.At+bolt.Delta*Max(0,n-4);
-            if(n>23 || tail.X<0 || tail.Y<0 || tail.X>width || tail.Y>height)
+            var tip=bolt.Point(n+1);
+            var tail=bolt.Point(Max(0,n+1-(bolt.Ink==4?1.75f:3f)));
+            if(n>=20 || tail.X<0 || tail.Y<0 || tail.X>width || tail.Y>height)
             {
                 lunarBolts.RemoveAt(i);
                 continue;
             }
-            float a=Atan2(bolt.Delta.Y,bolt.Delta.X);
-            Beam(tail,a,0,4*scale,n,0,24,length:(tip-tail).Length(),ink:bolt.Ink,emitter:bolt.Key);
-            if(n==0) Fire(bolt.At,a,bolt.Delta.Length()/scale,Shot.Medium,bolt.Ink,size:-2,lifetime:24,
-                path:k=>bolt.At+bolt.Delta*k);
+            var axis=tip-tail;
+            float a=Atan2(axis.Y,axis.X);
+            Beam(tail,a,0,4*scale,n,0,20,length:axis.Length(),ink:bolt.Ink,emitter:bolt.Key);
+            if(n==0) Fire(bolt.Root,a,0,Shot.Medium,bolt.Ink,size:-2,lifetime:20,path:k=>bolt.Point(k));
         }
     }
 
@@ -300,44 +331,81 @@ internal sealed partial class PlayField
         }
     }
 
-    // 02:59–03:24. The narrow blue chains are counterfire. A fairy
-    // destroyed before releasing her two offset eleven-star rings leaves
-    // one fast train per target. An ordinary exit never triggers a train.
+    // 02:59–03:24. The centre seam reopens around 03:06.2, 08.5,
+    // 10.8, 13.2 ... At 60 Hz that is seven pairs, 20 frames apart.
+    // Draw the per-fairy jitter once, independent of the order of kills.
+    readonly record struct StarFlight(int Entry,float Lane,float Drift,int Release,float Angle);
+    StarFlight[]? starFlights;
+    StarFlight[] PlanStarFlights()
+    {
+        var rng=new Random(Seed ^ 0x5a77);
+        var flights=new StarFlight[66*2];
+        for(int i=0;i<flights.Length;i++)
+        {
+            int row=i/2, side=(i&1)==0?-1:1;
+            int entry=(4+10*row)/3;
+            float lane=.5f+side*(row%7)*.073f+(rng.NextSingle()-.5f)*.052f;
+            float drift=(rng.NextSingle()-.5f)*.44f;
+            // Outer fliers can leave at the side, but not before the
+            // opening salvo. The launch height varies even within a pair.
+            drift=Math.Clamp(drift,-lane+.012f,1-lane-.012f);
+            flights[i]=new(entry,lane,drift,rng.Next(8,15),rng.NextSingle()*Tau);
+        }
+        return flights;
+    }
+
     void LunarSquadron(int t)
     {
-        for(int row=0;row<68;row++)
+        starFlights??=PlanStarFlights();
+        for(int i=0;i<starFlights.Length;i++)
         {
-            int birth=row<14 ? row*4 : 56+(row-14)*3;
-            int age=t-birth;
-            if(age<0) break;
-            if(age>33) continue;
-            for(int side=0;side<2;side++)
+            var flight=starFlights[i];
+            int age=t-flight.Entry;
+            if(age<0)break;
+            if(age>27)continue;
+            int key=600+i;
+            if(age<=flight.Release && JustDefeated(key,out var hit))
             {
-                int key=600+row*2+side;
-                int release=13+(row+side)%4;
-                if(age<=release && JustDefeated(key,out var hit))
+                int first=bullets.Count;
+                foreach(var target in LockOn(50000+t))
                 {
-                    int first=bullets.Count;
-                    foreach(var target in LockOn(50000+t))
+                    float a=target.From(hit);
+                    var axis=Polar(a,height/560f);
+                    // At 03:04 an isolated counter shows eight stars.
+                    // The tail catches up to the lead speed, spacing
+                    // settling at ~22 px in a 560 px high playfield.
+                    for(int j=0;j<8;j++)
                     {
-                        float a=target.From(hit);
-                        for(int j=0;j<7;j++)
-                            Fire(hit,a,((.039f+.0046f*j)*height)/scale,Shot.Star,9,
-                                size:5,target:target.Id,lifetime:44);
+                        float gap=22.5f*j;
+                        Fire(hit,a,0,Shot.Star,9,size:5,target:target.Id,lifetime:55,
+                            path:n=>hit+axis*(30*n-gap*(1-Pow(Max(0,1-n/14f),2))));
                     }
-                    AttributeReturn(key,first);
-                    continue;
                 }
-                // The columns separate from the central seam, meet again,
-                // and flood the playfield in successively closer pairs.
-                float phase=(row<14 ? row*.51f : row*.337f)+side*.08f;
-                float x=.5f+(side==0?-1:1)*.438f*Sin(phase+.023f*age);
-                float y=-.045f+age*.033f;
-                var pos=At(x,y);
-                if(!Mob(key,MobKind.Fairy,pos,age,1,age==release) || age!=release) continue;
-                float angle=phase+.2f*Sin(row*2.1f+Seed);
-                Ring(pos,11,angle,.021f*height/scale,Shot.Star,4);
-                Ring(pos,11,angle+PI/11,.024f*height/scale,Shot.Star,6);
+                AttributeReturn(key,first);
+                continue;
+            }
+
+            // In the 03:05.3 left column the same flier passes y=86,
+            // 226, 366, 476 at +0.3, +0.8, +1.4 and +2.0 seconds.
+            float y=(31.5f*age-.38f*age*age)/560f;
+            if(y>1.055f)continue;
+            var pos=At(flight.Lane+flight.Drift*y,y);
+            if(!Mob(key,MobKind.Fairy,pos,age,1,age==flight.Release) || age!=flight.Release)continue;
+
+            // The first complete pair near 03:06.2 stays centred on the
+            // release point. Radii at +0.9 s ~78/98, +1.7 s ~138/222.
+            for(int j=0;j<11;j++)
+            {
+                float a=flight.Angle+j*Tau/11;
+                var gold=Polar(a,height/560f);
+                var green=Polar(a+PI/11,height/560f);
+                Fire(pos,a,0,Shot.Star,4,path:n=>pos+gold*(7.5f*n+10));
+                Fire(pos,a+PI/11,0,Shot.Star,6,path:n=>
+                {
+                    float rise=Math.Clamp(n-3,0,10);
+                    float extra=.46f*rise*rise+9.2f*Max(0,n-13);
+                    return pos+green*(7.5f*n+10+extra);
+                });
             }
         }
     }
