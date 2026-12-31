@@ -70,8 +70,9 @@ internal sealed partial class PlayField
         bool left=(sweep&1)!=0;
         float sign=left?-1:1;
         var anchor=SkyAnchor(sweep);
-        var prior=sweep==0?At(.50f,.235f):SkyAnchor(sweep-1);
+        var prior=sweep==0?At(-.15f,.47f):SkyAnchor(sweep-1);
         var p=Vector2.Lerp(prior,anchor,Min(1,a/8f))-At(0,a<8?.065f*Sin(PI*a/8):0);
+        if(t==8)Impact(anchor,0x8173ff,138);
         int pose=a switch { <8=>1, <14=>2, <17=>3, <19=>4, <22=>5, <25=>6, _=>0 };
         NightActor(0,MobKind.Nightlord,p,pose,left,a is >=8 and <=16,1.17f);
         if(a==9)SkyLock(sweep);
@@ -237,7 +238,8 @@ internal sealed partial class PlayField
             for(int j=0;j<48;j++)
             {
                 if(NarrowSky && j%2!=0 || (j+a/3)%12<3)continue;
-                var from=At((j+.5f)/48,.02f);
+                // The return stroke reuses the actual split in the sky.
+                var from=hub+axis*((j-23.5f)/27f)+At(0,.036f*((a-117)/6-1));
                 Fire(from,PI*.5f+.31f*Sin(j*.2f+a*.14f),17+(a-117)*.43f,
                     j%4==0?Star:Knife,5,bloom:4,lifetime:65);
             }

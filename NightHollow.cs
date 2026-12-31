@@ -19,7 +19,12 @@ internal sealed partial class PlayField
     void NightHollow(WaveKind kind,int t)
     {
         if(t==0) { hollowMarks=[]; hollowPivot=At(.5f,.63f); }
-        if(kind==WaveKind.Dregs)DregSlam(t);
+        if(kind==WaveKind.Dregs)
+        {
+            if(t<DregIntro)DregDescent(t);
+            else if(t<DregIntro+185)DregSlam(t-DregIntro);
+            else DregReap(t);
+        }
         else if(t<200)HarmoniaAscension(t);
         else HarmonyFlight(t-200);
     }
@@ -44,12 +49,12 @@ internal sealed partial class PlayField
         if(t==0)sisterCuts=new Vector2[5];
         var start=At(.5f,.39f);
         var rise=At(.5f,.23f);
-        var leader=t<48?HollowLeg(start,rise,t,8,45):
+        var leader=t<12?HollowLeg(At(.37f,-.18f),start,t,0,11):t<48?HollowLeg(start,rise,t,12,45):
             t<178?rise:HollowLeg(rise,At(.38f,.61f),t,182,199);
         int pose=t<12?0:t<26?1:t is >=134 and <155?6:t/4%2==0?2:8;
         NightActor(0,MobKind.Harmony,leader,pose,charging:t<20 || t is >=134 and <156,size:1.12f);
 
-        if(t<14)
+        if(t is >=6 and <14)
         {
             for(int j=0;j<5;j++)
             {
@@ -110,7 +115,7 @@ internal sealed partial class PlayField
         if(t<18+order*2)return;
         if(t<53)
         {
-            var at=HollowLeg(rank+At(.04f*(i-2),.11f),rank,t,18+order*2,34);
+            var at=HollowLeg(HollowLeg(At(.5f,.39f),At(.5f,.23f),t,12,45),rank,t,18+order*2,34);
             at=HollowLeg(at,sky,t,43,52);
             NightActor(id,MobKind.Harmony,at,t<35?0:9,left,t is >=37 and <43,.90f,target:false);
             if(t==40)
@@ -273,12 +278,15 @@ internal sealed partial class PlayField
         if(t is >=74 and <=107 && (t-74)%2==0)
         {
             int row=(t-74)/2;
-            int n=HollowCount(26);
+            int n=HollowCount(17);
             for(int j=0;j<n;j++)
             {
                 if((j+9-row%10)%9 is 0 or 1) continue;
-                var at=At(.045f+1.325f*j/n+.018f*(row%2),-.015f);
-                Fire(at,Down+.50f,36,j%3==1?Needle:Knife,(j+row)%3==0?4:5,bloom:3,lifetime:49);
+                // Each bundle peels off a wing as the leader crosses the field.
+                float k=(j+.5f)/n-.5f;
+                var at=p+new Vector2(k*202,-56+Abs(k)*76)*scale;
+                float tilt=.51f+k*1.45f-.52f*Sin(row*.22f);
+                Fire(at,Down+tilt,29+j%4*2,j%3==1?Needle:Knife,(j+row)%3==0?4:5,bloom:3,lifetime:39);
             }
         }
         if(t is >=100 and <=112 or >=212 and <=225)
@@ -342,18 +350,18 @@ internal sealed partial class PlayField
                     path:n=>n<=hold?Vector2.Lerp(p,end,Min(1,n/5f)):end+velocity*(n-hold));
             }
         }
-        if(t is >=156 and <=238 && (t-156)%3==0)
+        // Petals peel off the crossing slashes, then curve back from the
+        // actual ends of those passes. No invisible guns on the screen edges.
+        if(t is 176 or 195 or 207 or 224)
         {
-            int row=(t-156)/3;
-            // Echoes of the feather blades drift in from alternating sides.
-            int sign=(row&1)==0?1:-1;
-            int lanes=HollowCount(14);
-            for(int j=0;j<lanes;j++)
+            float a=t switch{176=>PI,195=>0,207=>Down,_=>-Down};
+            int n=HollowCount(16);
+            for(int j=-n;j<=n;j++)
             {
-                if((j+row)%7<2)continue;
-                var q=At(sign>0?.01f:.99f,.07f+j*.98f/lanes);
-                Fire(q,(sign>0?0:PI)+Sin(row*.36f)*.27f,16+4*(j%2),Petal,
-                    sign>0?7:5,spin:sign*.005f,bloom:3,lifetime:49);
+                if((j+2*n)%8<2)continue;
+                float angle=a+j*1.52f/n;
+                Fire(p,angle,10+Abs(j)%3*4,Petal,t==176||t==207?7:5,
+                    spin:j*.024f/n,bloom:3,lifetime:51);
             }
         }
         if(t is >=242 and <259)
@@ -420,8 +428,7 @@ internal sealed partial class PlayField
             <59=>HollowLeg(entry,planted,t,12,27),
             <104=>HollowLeg(planted,At(.42f,.53f),t,59,95),
             <135=>HollowLeg(At(.42f,.53f),At(.55f,.40f),t,104,116),
-            <179=>HollowLeg(At(.55f,.40f),retreat,t,135,148),
-            _=>HollowLeg(retreat,At(.54f,.53f),t,179,202)
+            _=>HollowLeg(At(.55f,.40f),retreat,t,135,148)
         };
         int pose=t switch
         {
@@ -454,19 +461,16 @@ internal sealed partial class PlayField
             DregBubble(t-43,1,27);
         }
 
-        // The two globules also seed a scarlet aftershock. Ash lofted
-        // out of the crater falls back through staggered moving openings.
-        if(t is >=31 and <112 && (t-31)%4==0)
+        // Splinters split off the freshly disturbed ground in three short
+        // arcs. Every projectile starts at the impact or a bursting globe.
+        if(t is 32 or 37 or 42)
         {
-            int row=(t-31)/4;
-            int n=HollowCount(23);
+            int n=HollowCount(29);
             for(int j=0;j<n;j++)
             {
-                if((j+row/2)%8<2)continue;
-                var ash=At(.02f+.99f*j/n,.025f);
-                float drift=Sin(row*.55f+j*.28f);
-                Fire(ash,Down+drift*.22f,9+j%4,j%4==1?Flame:Small,
-                    j%4==1?8:0,bloom:2,gravity:.37f,lifetime:54);
+                if((j+t)%9<2)continue;
+                Fire(hollowPivot,PI+.12f+2.9f*j/n,19+j%5*2,j%4==1?Flame:Small,
+                    j%4==1?8:0,bloom:2,gravity:1.32f,lifetime:48);
             }
         }
         if(t is 78 or 84 or 90)

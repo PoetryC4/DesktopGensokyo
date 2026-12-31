@@ -14,13 +14,138 @@ internal sealed partial class PlayField
     // integer radius controls the painted sprite and the actual hit disc.
     int CrownWeight=>Math.Max(0,(int)Round(3*(scale-1)));
 
+    // The approach and the attack share one actor and one pivot. Keep an
+    // attack-relative clock for delayed fractures and wall contact times.
+    internal int CrownBeat=>LocalBeat-(CurrentWave.Kind switch
+    {
+        WaveKind.Charger=>32, WaveKind.Scales=>28, WaveKind.Frost=>36, _=>0
+    });
+    internal Vector2 CrownHub=>At(.5f,.49f);
+
     void NightCrown(WaveKind kind,int t)
     {
+        int age=CrownBeat;
         switch(kind)
         {
-            case WaveKind.Charger: CrownHorse(t); break;
-            case WaveKind.Scales: CrownScales(t); break;
-            case WaveKind.Frost: CrownFrost(t); break;
+            case WaveKind.Charger:
+                if(age<0) CrownGallop(t);
+                else CrownHorse(age);
+                break;
+            case WaveKind.Scales:
+                if(age<0) CrownDescent(t);
+                else CrownScales(age);
+                break;
+            case WaveKind.Frost:
+                if(age<0) CrownSwoop(t);
+                else CrownFrost(age);
+                break;
+        }
+    }
+
+    // The rider enters from the right along the announced diagonal. Its
+    // body carries the contact hit. Sparks rise off the hooves, then the
+    // blade scythes back across the wake as the rider pivots on the spot.
+    void CrownGallop(int t)
+    {
+        if(t==0)
+        {
+            crownFrom=At(1,.72f)+Vector2.UnitX*(138*scale);
+            crownTo=At(.18f,.36f);
+            crownAt=crownFrom;
+        }
+        const int tell=7, travel=14, brake=tell+travel;
+        if(t<brake)
+        {
+            CrownRush(t,tell,travel,4);
+            int stride=t-tell;
+            if(stride>=0 && crownAt.X<width)
+            {
+                CrownFlanks(stride);
+                if(stride%3==0)
+                {
+                    var hoof=crownAt+new Vector2(48,39)*scale;
+                    Impact(hoof,0xffaa36,62);
+                    for(int i=0;i<8;i++)
+                        Fire(hoof,-.4f-.15f*i,10+i,Flame,i%2==0?8:4,
+                            gravity:.92f,bloom:3,lifetime:25);
+                }
+            }
+            NightActor(0,MobKind.Charger,crownAt,6+t%2,true,true,1.10f,t<tell?0:31);
+            return;
+        }
+
+        int age=t-brake;
+        float u=age/10f;
+        crownAt=Vector2.Lerp(crownTo,At(.28f,.32f),u)-At(0,.076f*Sin(PI*u));
+        NightActor(0,MobKind.Charger,crownAt,age<2?11:age<8?5-(age-2)/2:1,age<2,age<9);
+        if(age==0)Impact(crownTo,0xffbf42,146);
+        if(age==3)
+        {
+            // A broken crescent. A second rank lags behind the outer cut.
+            int count=compact?14:26;
+            for(int i=-count;i<=count;i++)
+            {
+                if(Abs(i)<2 || Abs(i-count/2)<2)continue;
+                float angle=.28f+1.42f*i/count;
+                var tip=crownAt+Polar(angle,87*scale);
+                Fire(tip,angle,24,Scale,4,-.009f,size:CrownWeight,bloom:3,lifetime:44);
+                Fire(tip,angle,16,Needle,8,-.016f,size:CrownWeight,bloom:4,lifetime:41);
+            }
+        }
+    }
+
+    // Libra sinks into a seal, then throws its six points back outwards.
+    // Adjacent fans bend in pairs, opening a lane as the next one closes.
+    void CrownDescent(int t)
+    {
+        float u=Min(1,t/18f);
+        crownAt=Vector2.Lerp(new(width*.5f,-124*scale),CrownHub,u);
+        int pose=t<15?5:t<=20?2:4;
+        NightActor(0,MobKind.Scales,crownAt,pose,charging:t>=8,size:.78f+.30f*u);
+        if(t==18)Impact(crownAt,0xffd053,175);
+        if(t is 18 or 22 or 26)
+        {
+            int rank=(t-18)/4;
+            for(int i=0;i<6;i++)
+            {
+                float ray=i*PI/3-PI/2;
+                var point=crownAt+Polar(ray,74*scale);
+                for(int j=compact?-2:-4;j<=(compact?2:4);j++)
+                {
+                    float a=ray+.064f*j;
+                    Fire(point,a,20-2*rank-.86f*Abs(j),j==0?Star:Petal,
+                        j==0?5:4,i%2==0?.012f:-.012f,size:CrownWeight,bloom:4,lifetime:35);
+                }
+            }
+        }
+    }
+
+    // A wide banking turn before the breath. The first pass is overhead:
+    // two strokes scatter ice, but only the later low dives have contact.
+    void CrownSwoop(int t)
+    {
+        const int bank=22;
+        float u=Min(1,t/(float)bank), v=Max(0,(t-bank)/13f);
+        var turn=At(.21f,.28f);
+        crownAt=t<bank
+            ? Vector2.Lerp(At(1,.07f)+Vector2.UnitX*(126*scale),turn,u)+At(0,.11f*Sin(PI*u))
+            : Vector2.Lerp(turn,At(.35f,.36f),v)-At(0,.10f*Sin(PI*v));
+        int pose=t switch
+        {
+            <bank=>(t%8) switch {<2=>2,<4=>3,<6=>4,_=>3},
+            <26=>7, <29=>2, <33=>8, _=>0
+        };
+        float size=.74f+.46f*u-.08f*v;
+        NightActor(0,MobKind.Frost,crownAt,pose,t<25,t is >=21 and <=30,size);
+        if(t is 5 or 13) CrownDownstroke(t==5?1:-1,size,true);
+        if(t==30)
+        {
+            var ground=crownAt+Vector2.UnitY*42*scale;
+            Impact(ground,0x92f1ff,164);
+            for(int side=-1;side<=1;side+=2)
+                for(int j=0;j<(compact?8:14);j++)
+                    Fire(ground,PI/2+side*(.38f+.086f*j),18+j*.34f,Crystal,2,
+                        side*.014f,waitAt:200,bloom:4,lifetime:38);
         }
     }
 
@@ -167,6 +292,7 @@ internal sealed partial class PlayField
             Mark(crownTo,112-t,4);
             if(t==112)
             {
+                Impact(crownTo,0xffce4f,190);
                 Ring(crownTo,28,0,11,Scale,4);
                 Ring(crownTo,14,PI/14,7,Large,8);
             }
@@ -390,20 +516,37 @@ internal sealed partial class PlayField
         }
     }
 
+    // One beat of the staff, one wall volley. Leave a pause for the
+    // two aimed bolt combinations before the next opposed pair fires.
+    static readonly int[] StaffBeats=[34,50,66,99,115,131,158,174,190];
+    internal int CrownPulse
+    {
+        get
+        {
+            for(int i=StaffBeats.Length-1;i>=0;i--)
+                if(CrownBeat>=StaffBeats[i])return i;
+            return -1;
+        }
+    }
+    internal int CrownPulseAge=>CrownPulse<0?-1:CrownBeat-StaffBeats[CrownPulse];
+
     // Libra: the staff drops at the crossing, then the radiant walls stay
     // put while new seals form beneath the runners. Each arm has one gate.
     void CrownScales(int t)
     {
         if(t==0) (crownImpacts??=[]).Clear();
-        var hub=At(.5f,.49f);
+        var hub=CrownHub;
         int pose=t switch
         {
             <12=>0, <32=>1, <41=>2,
-            >=77 and <99 or >=140 and <156=>3,
+            >=77 and <99 or >=140 and <=156=>3,
             >=49 and <65 or >=111 and <127 or >=163 and <179=>4,
+            >=187 and <198=>1, >=198 and <=204=>2,
             _=>0
         };
-        var goat=hub-At(0,t<32 ? .14f*Sin(PI*t/32) : .006f*Sin(t*.19f));
+        float lift=t<32?.14f*Sin(PI*t/32):t is >=187 and <198?.07f*Sin(PI*(t-187)/11):.006f*Sin(t*.19f);
+        var goat=hub-At(0,lift);
+        if(pose==0 && CrownPulseAge is >=0 and <5)pose=6;
         NightActor(0,MobKind.Scales,goat,pose,charging:pose!=0,size:1.08f);
         if(t is >=11 and <30 && t%2==0)
             Ring(goat,8,t*.17f,3,Petal,4,.05f);
@@ -430,11 +573,10 @@ internal sealed partial class PlayField
         // The upright and transverse arms take turns shedding moving
         // sheets. A doorway on the source arm projects a lane through
         // all three ranks, even where the two shutters overlap.
-        if(t is >=34 and <=193)
-        {
-            int pulse=(t-34)/16, beat=(t-34)%16;
-            if(beat is 0 or 3 || beat==6 && !compact) CrownShutter(pulse,beat/3);
-        }
+        int beatAge=CrownPulseAge;
+        if(beatAge is 0 or 3 || beatAge==6 && !compact)
+            CrownShutter(CrownPulse,beatAge/3);
+        if(t==198)CrownRecall();
         if(t==32)Impact(hub,0xffe672,156);
         if(t==32) Ring(hub,32,PI/32,13,Arrow,4);
         if(t is >=49 and <73) CrownSeals(0,t-49);
@@ -458,7 +600,7 @@ internal sealed partial class PlayField
             int age=t>=140 ? t-140 : t-79;
             var aim=CrownFocus(t>=140?2204:2203,t>=140?1:0);
             float a=aim.From(hub);
-            var staff=hub+new Vector2(37,-42)*scale;
+            var staff=goat+new Vector2(36,-33)*(2*1.08f*scale);
             if(age%4==0)
                 for(int i=-1;i<=1;i++)
                     Fire(staff+Polar(a+PI/2,i*29*scale),aim.From(staff),20,Arrow,4,
@@ -474,10 +616,37 @@ internal sealed partial class PlayField
         }
     }
 
+    // A final stroke tears down the actual segments, never the gates.
+    // Their fragments fold inward in four swirls and wink out at the seal.
+    void CrownRecall()
+    {
+        var hub=CrownHub;
+        Impact(hub,0xffd362,171);
+        for(int arm=0;arm<4;arm++)
+        {
+            var (end,mid,gap)=CrownGate(arm);
+            int count=Math.Clamp((int)(end/(24*scale)),9,42);
+            float axis=arm*PI/2;
+            for(int j=1;j<count;j++)
+            {
+                float r=j*end/count;
+                if(Abs(r-mid)<gap)continue;
+                int life=11+(int)(11*r/end);
+                Vector2 Fold(int n)
+                {
+                    float u=n/(float)life;
+                    return hub+Polar(axis+u*u*1.48f,r*(1-u));
+                }
+                Fire(Fold(0),axis,0,j%3==0?Star:Petal,j%3==0?5:4,size:CrownWeight,
+                    bloom:3,lifetime:life,path:Fold);
+            }
+        }
+    }
+
     void CrownShutter(int pulse,int rank)
     {
         bool vertical=pulse%2==1;
-        var hub=At(.5f,.49f);
+        var hub=CrownHub;
         int stride=Math.Clamp((int)(30*scale),31,38);
         for(int half=0;half<2;half++)
         {
@@ -499,7 +668,7 @@ internal sealed partial class PlayField
                     int life=vertical?39:31;
                     float v=Min(31,far/(life*scale)*(1.34f-.074f*rank)*taper);
                     Fire(start,heading,v,rank==1?Arrow:Needle,rank==1?4:5,size:CrownWeight,bloom:3,
-                        lifetime:Math.Min(life,221-LocalBeat));
+                        lifetime:Math.Min(life,221-CrownBeat));
                 }
             }
         }
@@ -563,7 +732,7 @@ internal sealed partial class PlayField
     // trajectory exactly on the wall so no shot continues through the split.
     void CrownShard(Vector2 p,float a,int target)
     {
-        var hub=At(.5f,.49f);
+        var hub=CrownHub;
         var u=Polar(a,1);
         float range=28*10*scale;
         int wall=-1;
@@ -578,14 +747,14 @@ internal sealed partial class PlayField
             int arm=along<0?j+2:j;
             var (end,mid,gap)=CrownGate(arm);
             if(Abs(along)>end || Abs(Abs(along)-mid)<gap) continue;
-            int beat=LocalBeat+(int)Ceiling(len/(10*scale));
+            int beat=CrownBeat+(int)Ceiling(len/(10*scale));
             if(beat>=198) continue;
             range=len;
             wall=arm;
         }
         int life=wall<0?28:(int)Ceiling(range/(10*scale));
         Fire(p,a,range/(scale*life),Scale,8,target:target,lifetime:life);
-        if(wall>=0) crownImpacts!.Add((p+u*range,LocalBeat+life,wall*PI/2));
+        if(wall>=0) crownImpacts!.Add((p+u*range,CrownBeat+life,wall*PI/2));
     }
 
     // Caligo: cast under one wing, climb, dive twice, then hover at a
@@ -607,7 +776,7 @@ internal sealed partial class PlayField
                 left=target.Position.X<crownAt.X;
                 if(t is >=10 and <=27 && t%3==1)
                 {
-                    var jaw=crownAt+new Vector2(left?-56:56,5)*scale;
+                    var jaw=crownAt+new Vector2(left?-39:39,9)*(2*size*scale);
                     // The edges of the exhaled fan stall and then fold
                     // inwards, crossing the first wave behind the target.
                     if(t%6==4)
@@ -704,7 +873,7 @@ internal sealed partial class PlayField
                 CrownIce(t,crownAt,n%2==0?1:-1);
                 for(int side=-1;side<=1;side+=2)
                 {
-                    var wing=crownAt+new Vector2(62*side,-22)*scale;
+                    var wing=crownAt+new Vector2(13*side,side==1?-23:-17)*(2*size*scale);
                     float bearing=a+side*(.58f+.048f*n);
                     for(int j=-7;j<=7;j+=height<600?2:1)
                         Fire(wing,bearing+j*.058f,20-Abs(j)*.91f,
@@ -719,7 +888,7 @@ internal sealed partial class PlayField
             float u=Min(1,(t-229)/26f);
             crownAt=Vector2.Lerp(At(.50f,.17f),At(.57f,.48f),u*u);
             left=true;
-            pose=u<1?2+t/4%3:0;
+            pose=u<1?2+t/4%3:t<=259?8:0;
             size=.93f+.19f*u;
             Mark(At(.57f,.48f),255-t,2);
             if(t==255)
@@ -729,10 +898,13 @@ internal sealed partial class PlayField
                 Ring(crownAt,20,0,7,Large,1);
             }
         }
-        // Sheets of downwash follow each change of direction, reversing
-        // their horizontal drift on the next pass.
-        if(t is 37 or 74 or 120 or 163 or 203 or 236)
-            CrownSnow(t is 37 or 120 or 203 ? 1 : -1);
+        // The lift, both charge wind-ups, the bank and the landing
+        // each get a distinct beat of the wings, never a screen-wide rain.
+        if(t is 42 or 80 or 126 or 168 or 204 or 236)
+        {
+            pose=4;
+            CrownDownstroke(t is 42 or 126 or 204 ? 1 : -1,size,left);
+        }
         NightActor(0,MobKind.Frost,crownAt,pose,left,light,size,hit);
         for(int i=crownImpacts!.Count-1;i>=0;i--)
         {
@@ -757,31 +929,42 @@ internal sealed partial class PlayField
         }
     }
 
-    void CrownSnow(int side)
+    // A gust starts at each wing joint on the downbeat. Slower inner
+    // ranks curl behind the outermost edge, leaving one notch per side.
+    // The whole formation travels with the wind from the first frame.
+    void CrownDownstroke(int side,float size,bool left)
     {
-        int n=Math.Clamp((int)(width/Max(26,31*scale)),12,85);
-        float spacing=width/(float)n;
-        int duration=Math.Min(59,284-LocalBeat);
-        for(int j=-4;j<n+4;j++)
+        float sign=left?-1:1;
+        var dir=At(.50f,.84f)-crownAt;
+        float heading=Atan2(dir.Y,dir.X);
+        int n=compact?11:Math.Clamp((int)(21*scale),18,35);
+        int ranks=height<600?2:3;
+        for(int flank=-1;flank<=1;flank+=2)
         {
-            // A four-column break travels with the snow sheet. The sine
-            // offset is shared by every flake so the openings never close.
-            int tooth=(j+110+(side==1?0:5))%11;
-            if(tooth<4)continue;
-            float x=(j+.5f)*spacing;
-            float bend=(tooth-7)*.010f;
-            for(int k=0;k<(height<600?1:compact?2:4);k++)
+            // Pose 4 has a low joint at (-13,-3) and a high one at
+            // (+13,-17). Face changes mirror both with the sprite.
+            bool near=flank==sign;
+            var wing=crownAt+new Vector2(near?-26*sign:26*sign,near?-6:-34)*size*scale;
+            Impact(wing,0x81dfff,74);
+            for(int j=1;j<=n;j++)
             {
-                int delay=4*k;
-                float factor=Min(height/47f,24*scale);
-                Vector2 Snow(int beat)
+                float f=j/(float)n;
+                if(Abs(f-(flank==side?.36f:.66f))<.084f)continue;
+                float bend=side*(.31f+.11f*f);
+                for(int k=0;k<ranks;k++)
                 {
-                    float u=Max(0,beat-delay);
-                    float drift=side*(u*.089f+1.8f*Sin(.107f*u))*spacing;
-                    return new(x+drift,-8+u*factor*(1+bend));
+                    int delay=k*2;
+                    float a=heading+flank*(.08f+1.14f*f);
+                    float speed=scale*(22+4*Sin(f*3*PI)-k*2);
+                    Vector2 Curl(int beat)
+                    {
+                        float age=beat-delay*Min(1,beat/9f);
+                        float angle=a+bend*Sin(age*.072f);
+                        return wing+Polar(angle,age*speed);
+                    }
+                    Fire(wing,a,0,k==0?Crystal:Needle,k==0?5:k==1?2:1,
+                        waitAt:200,size:CrownWeight,bloom:delay+3,lifetime:50,path:Curl);
                 }
-                Fire(Snow(0),PI/2,0,k==0?Crystal:Needle,k==0?5:k%2==1?2:1,
-                    waitAt:200,size:CrownWeight,bloom:delay+2,lifetime:duration,path:Snow,keepForPath:true);
             }
         }
     }

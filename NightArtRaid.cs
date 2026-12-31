@@ -149,6 +149,10 @@ internal static partial class WaveArt
 
     static void NightEffects(Graphics g,PlayField f)
     {
+        if(f.CurrentWave.Kind==WaveKind.Wolves)DrawHunt(g,f);
+        if(f.CurrentWave.Kind==WaveKind.Moth)DrawScarletFaults(g,f);
+        if(f.CurrentWave.Kind is WaveKind.Charger or WaveKind.Scales or WaveKind.Frost)DrawCrown(g,f);
+        if(f.CurrentWave.Kind==WaveKind.Dregs)DrawDregRift(g,f);
         if(f.CurrentWave.Kind==WaveKind.Maw)DrawStorm(g,f);
         if(f.CurrentWave.Kind==WaveKind.Nightlord)DrawSky(g,f);
         // The middle lane always belongs to the real projectile/attacker.

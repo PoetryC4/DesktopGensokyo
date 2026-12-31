@@ -8,6 +8,8 @@
   <ItemGroup>
     <Compile Include="../../SplitSky.cs" Link="SplitSky.cs" />
     <Compile Include="../../NightRaid.cs" Link="NightRaid.cs" />
+    <Compile Include="../../NightDregs.cs" Link="NightDregs.cs" />
+    <Compile Include="../../NightStorm.cs" Link="NightStorm.cs" />
     <Compile Include="../../NightBeasts.cs" Link="NightBeasts.cs" />
     <Compile Include="../../NightCrown.cs" Link="NightCrown.cs" />
     <Compile Include="../../NightHollow.cs" Link="NightHollow.cs" />

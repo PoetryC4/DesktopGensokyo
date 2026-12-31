@@ -381,15 +381,16 @@ internal static partial class WaveArt
     {
         const int deep=0x251c30, ash=0x453548, dust=0x695257, rust=0x985b51, bark=0x9c806a,
             bone=0xd8bb8a, gleam=0xffe6bb, blood=0x8e2541, flare=0xef3445, hot=0xff9671;
-        bool low=pose==4, raised=pose==1, orb=pose is 5 or 7;
-        int x=low?4:raised?-4:0, y=low?8:raised?-4:pose==8?2:0;
+        bool low=pose is 4 or 12 or 13 or 15, raised=pose is 1 or 9 or 14, orb=pose is 5 or 7;
+        bool dunk=pose is >=9 and <=13;
+        int x=pose is 12 or 13?-6:low?4:raised?-4:0, y=pose is 13 or 15?12:low?8:raised?-4:pose==8?2:0;
 
         // The far arm holds the hooked, chipped staff. The heavy end at
         // (40,24) in the downstroke is the pivot of the ground explosion.
         var (mx,my)=pose switch
         {
             1=>(19,-39),2=>(39,-10),3=>(38,1),4=>(40,21),
-            5 or 6 or 7=>(37,-6),_=>(34,-15)
+            9 or 10=>(39,4),11 or 12 or 13=>(33,-22),14=>(7,-43),15=>(40,21),5 or 6 or 7=>(37,-6),_=>(34,-15)
         };
         int handX=(mx+x+7)/2,handY=(my+y+11)/2;
         c.Line(x+7,y-7,handX,handY,deep,10);
@@ -423,7 +424,7 @@ internal static partial class WaveArt
             c.P(xx-2,yy-4,bone);
             c.P(xx+2,yy+1,deep);
         }
-        if(pose is 1 or 2 or 3 or 4)
+        if(pose is 1 or 2 or 3 or 4 or 14 or 15)
         {
             c.Line(mx-9,my+2,mx+1,my-5,flare,2);
             c.Line(mx,my-5,mx+8,my+1,flare);
@@ -498,6 +499,11 @@ internal static partial class WaveArt
         int fx=orb?-28:pose==6?-18:-24;
         int fy=orb?-21:pose==6?22:16+y;
         int ex=orb?-30:-22,ey=orb?-5:y+3;
+        if(dunk)
+        {
+            (fx,fy)=pose switch {9=>(-37,-33),10=>(-45,-14),11=>(-44,8),12=>(-37,23),_=>(-36,28)};
+            ex=-31;ey=pose==9?-11:pose==10?-5:y+1;
+        }
         c.Line(x-13,y-12,ex,ey,deep,13);
         c.Line(ex,ey,fx,fy,deep,9);
         c.Line(ex-1,ey,fx-1,fy,bark,5);
@@ -522,9 +528,18 @@ internal static partial class WaveArt
         c.Oval(fx,fy,6,4,ash);
         for(int k=-2;k<=2;k++)
         {
-            int finger=fy+(orb?-1:1)*(7-k*k/2);
+            int finger=fy+(orb||pose is 9 or 10?-1:1)*(7-k*k/2);
             c.Line(fx+2*k,fy,fx+3*k,finger,dust,3);
             c.Line(fx+3*k,finger,fx+3*k+1,finger+(orb?-3:3),bone);
+        }
+        if(dunk)
+        {
+            for(int k=-2;k<=2;k++)
+            {
+                int tip=fy+(pose<11?-1:1)*(8-k*k/2);
+                c.Line(fx+2*k,fy,fx+4*k,tip,flare,2);
+                c.P(fx+4*k,tip,gleam);
+            }
         }
         if(!orb)return;
         int r=pose==5?7:12;

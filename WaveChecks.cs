@@ -76,6 +76,10 @@ sealed partial class Colony
         check(sky.IsDisposed && spell?.Field.CurrentWave.Kind==WaveKind.Harmony,"transition by attack name");
         Execute("play boss 风暴");
         check(spell?.Field.CurrentWave.Kind==WaveKind.Maw,"storm by attack name");
+        Execute("play boss 灌篮");
+        check(spell?.Field.CurrentWave.Kind==WaveKind.Dregs,"orb descent by attack name");
+        Execute("play boss 红甲虫");
+        check(spell?.Field.CurrentWave.Kind==WaveKind.Moth,"scarlet beetle by phase name");
         Execute("play boss wolf");
         var night=spell!;
         Execute("play boss 未知");
@@ -158,15 +162,15 @@ sealed partial class Colony
             var field=new PlayField(1152,684,route.Card(),cast,121);
             int[] frames=field.CurrentWave.Kind switch
             {
-                WaveKind.Wolves=>[20,35,45,82,92,179],
-                WaveKind.Maw=>[23,69,135,165,205,241],
-                WaveKind.Moth=>[6,30,65,97,129,155],
-                WaveKind.Charger=>[32,61,140,160,193,207],
-                WaveKind.Scales=>[40,54,65,80,94,124],
-                WaveKind.Frost=>[25,55,94,110,136,213],
+                WaveKind.Wolves=>[10,35,45,82,92,179],
+                WaveKind.Maw=>[13,33,50,106,188,229],
+                WaveKind.Moth=>[35,54,102,143,193,280],
+                WaveKind.Charger=>[13,26,93,194,223,239],
+                WaveKind.Scales=>[17,60,82,93,108,152],
+                WaveKind.Frost=>[17,46,91,130,172,249],
                 WaveKind.Nightlord=>[16,94,163,194,218,246],
                 WaveKind.Harmony=>[39,64,91,156,164,404],
-                WaveKind.Dregs=>[27,45,78,98,132,179],
+                WaveKind.Dregs=>[18,36,53,329,342,357],
                 WaveKind.Fur=>[12,26,55,70,103,124],
                 WaveKind.Books=>[10,19,31,51,72,95],
                 WaveKind.Lasers=>[17,43,65,128,167,213],

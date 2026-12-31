@@ -408,6 +408,8 @@ internal sealed partial class PlayField
     {
         PlayRunner r = runners[index];
         if (r.Invincible > PlayRunner.EscapeBeats+1) { r.Move = Vector2.Zero; return; }
+        bool storm=IsWave && CurrentWave.Kind==WaveKind.Maw && LocalBeat is >=StormImpact and <StormEnd;
+        if(storm && LocalBeat<StormLock && RideGust(index))return;
         // 喘气结束的第一拍立即选路，不沿用中弹前的惯性。
         bool winter=Card.Figure==Figure.ShiveringStar;
         bool chains=IsWave && CurrentWave.Kind==WaveKind.Ota && LocalBeat<CurrentWave.Beats;
@@ -439,19 +441,30 @@ internal sealed partial class PlayField
             if (Vector2.DistanceSquared(b.Pos, r.Pos) < range * range ||
                 b.PositionAt!=null && Vector2.DistanceSquared(b.Pos,b.Path[1])>32*32*scale*scale) nearby.Add(b);
 
+        Vector2 goal=r.Home;
+        if(storm)
+        {
+            var aim=(goal-StormHub)/StormRadius;
+            goal=StormHub+aim*StormRadius*MathF.Min(1,.67f/MathF.Max(.01f,aim.Length()));
+        }
         Vector2 best = Vector2.Zero;
         float bestCost = float.MaxValue;
         for (int choice=sidestep ? -1 : 0; choice<optionCount; choice++)
         {
             Vector2 v=choice<0 ? weave : options[choice];
             Vector2 end = Bound(r.Pos + v * LookAhead);
-            float cost = (Vector2.DistanceSquared(end, r.Home) * .00055f
+            float cost = (Vector2.DistanceSquared(end, goal) * .00055f
                 + v.LengthSquared() * .026f + Vector2.DistanceSquared(v, r.Move) * .018f) / (scale * scale);
             if(sidestep) cost+=Vector2.DistanceSquared(v,weave)*1.4f;
             Vector2 old = r.Pos;
             for (int t = 1; t <= horizon && cost < bestCost; t++)
             {
                 Vector2 next = Bound(old + v);
+                if(storm && ((next-StormHub)/StormRadius).LengthSquared()>.94f*.94f)
+                {
+                    cost=float.MaxValue;
+                    break;
+                }
                 float weight = LookAhead + 1 - t;
                 float casterDistance = Vector2.DistanceSquared(next, source);
                 if (course!=null && Vector2.DistanceSquared(next,Upcoming(t)) < 105 * 105)

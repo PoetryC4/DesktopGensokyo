@@ -434,7 +434,11 @@ internal static partial class PlayArt
                     art.Boundaries(field);
                 if (field.ClockStop>=0) art.StopDial(field);
                 if(field.Card.Figure==Figure.KillingLily) art.Lily(field);
-                else foreach (var beam in field.Beams) art.Ray(beam, width, height, field.Tick);
+                else foreach(var beam in field.Beams)
+                {
+                    if(field.IsNight && WaveArt.GroundStrike(field,beam))continue;
+                    art.Ray(beam,width,height,field.Tick);
+                }
                 if (field.IsNight && field.CurrentWave.Kind==WaveKind.Nightlord)WaveArt.DrawSkyKnight(g,field);
                 if (!field.IsWave && field.Beams.Count != 0 && field.Beams[0].Ink<0) art.Charge(field);
                 else if (field.Card.Figure == Figure.RunawayFusion)

@@ -266,115 +266,296 @@ internal static partial class WaveArt
         }
     }
 
-    // A low-contrast cloud deck under the real strikes. The fractured
-    // filaments attach to an active beam, never to an unmarked target.
-    static void DrawStorm(Graphics g,PlayField field)
+    // Paint behind the real projectiles. The fire curves over its own
+    // stride; it cannot detach from a hound waiting for its turn.
+    static void DrawHunt(Graphics g,PlayField field)
     {
         int t=field.LocalBeat;
-        if(t<58 || t>241 || field.Mobs.Count!=1)return;
+        if(t<0 || t>=189)return;
         float s=field.PixelScale;
-        var hub=field.StormHub;
-        var beast=field.Mobs[0].Pos;
-        float swell=Math.Clamp((t-58)/10f,0,1)*Math.Clamp((241-t)/17f,0,1);
-        var eye=t<101?beast:t<164?new Vector2(hub.X,hub.Y*.27f):hub;
-        int count=t<100?6:13;
-        float pitch=t<101?.79f:t<164?.23f:.69f;
-        float span=t<101?225*s:t<164?Min(hub.X,680*s):Min(hub.X*1.2f,730*s);
-        float size=t<101?.6f:t<164?Math.Clamp((t-96)/18f,.3f,1):Math.Clamp((t-162)/24f,.45f,1);
-        // Broken pixel ribbons evoke the black spiral around the arena.
-        using var ribbon=new Pen(Rgb(0x392264,48),1);
-        using var haze=new SolidBrush(Rgb(0x6f40bc,29));
-        for(int i=0;i<count;i++)
+        using var fire=new Pen(Rgb(0xff4320,130),s*3);
+        using var mote=new SolidBrush(Rgb(0xffca64,153));
+        foreach(var wolf in field.Mobs)
         {
-            float r=span*size*(.45f+.53f*(i%4)/3);
-            float a=Tau*i/count+t*.046f;
-            PointF Swirl(int n)
+            if(wolf.Delta.LengthSquared()<4 || (wolf.Radius==0 && t>=13))continue;
+            var u=Vector2.Normalize(wolf.Delta);
+            var n=new Vector2(-u.Y,u.X);
+            bool drill=wolf.Key==3;
+            for(int k=0;k<(drill?4:3);k++)
             {
-                float b=a+.077f*n;
-                float d=r*(.62f+.037f*n);
-                return new(eye.X+Cos(b)*d,eye.Y+Sin(b)*d*pitch);
-            }
-            var prev=Swirl(0);
-            for(int j=1;j<=14;j++)
-            {
-                var next=Swirl(j);
-                int w=Math.Min(15-j,j+1);
-                int tint=i%3==0?0x5225a2:i%3==1?0x221846:0x337cb3;
-                ribbon.Color=Rgb(tint,(int)(swell*(i%3==1?108:63)));
-                ribbon.Width=Max(1,w*s*(i%3==2?1:4));
-                g.DrawLine(ribbon,prev,next);
-                if((j+i)%3==0)
+                Vector2 Curl(int j)
                 {
-                    float k=(13+j%4*6)*s;
-                    haze.Color=Rgb(i%2==0?0x7b36ac:0x341851,(int)(swell*48));
-                    g.FillRectangle(haze,next.X-k*2,next.Y-k*.16f,k*4,k*.42f);
-                    g.FillRectangle(haze,next.X-k,next.Y-k*.37f,k*2.5f,k*.48f);
-                    g.FillRectangle(haze,next.X-k*2.65f,next.Y+k*.16f,k*1.4f,k*.17f);
+                    float a=k*PI*.5f-j*.54f+t*1.52f;
+                    float r=(drill?60:22)*s;
+                    return wolf.Pos-u*(11*j*s)+n*(Sin(a)*r);
                 }
-                prev=next;
-            }
-        }
-        if(t is >=106 and <165)
-        {
-            // Fine veins inside the crown, beneath the live strikes.
-            for(int sign=-1;sign<=1;sign+=2)
-                for(int k=0;k<3;k++)
+                var prev=Curl(0);
+                for(int j=1;j<=19;j++)
                 {
-                    var last=new Vector2(beast.X,eye.Y);
-                    for(int j=1;j<=17;j++)
+                    var q=Curl(j);
+                    if(drill || j<11)
                     {
-                        float offset=Sin(j*1.9f+k*7f+t*.61f)*11+Sin(k*1.2f+j*.45f)*23;
-                        var q=eye+new Vector2(sign*span*j/18,offset*s);
-                        ribbon.Color=Rgb(0xcd56ff,56);
-                        ribbon.Width=Max(2,10*s);
-                        g.DrawLine(ribbon,last.X,last.Y,q.X,q.Y);
-                        ribbon.Color=Rgb(k==0?0xfdacff:0xb771ff,128);
-                        ribbon.Width=Max(1,s*2);
-                        g.DrawLine(ribbon,last.X,last.Y,q.X,q.Y);
-                        last=q;
+                        fire.Width=Max(1,(20-j)*s*(drill?1.1f:.7f));
+                        fire.Color=Rgb(0xf2310e,93);
+                        g.DrawLine(fire,prev.X,prev.Y,q.X,q.Y);
+                        fire.Width=Max(1,(20-j)*s*.30f);
+                        fire.Color=Rgb(k%2==0?0xff9339:0xffdda3,184);
+                        g.DrawLine(fire,prev.X,prev.Y,q.X,q.Y);
                     }
+                    if(j%4==0)g.FillRectangle(mote,q.X,q.Y,5*s,3*s);
+                    prev=q;
                 }
+            }
         }
+        if(t is >=96 and <111 && field.Mobs.Count==1)
+        {
+            var center=field.Mobs[0].Pos;
+            for(int i=0;i<3;i++)
+            {
+                float a=Tau*i/3+.39f*(t-96);
+                var prev=center;
+                for(int j=1;j<=13;j++)
+                {
+                    float b=a-.089f*(13-j),r=j*4.2f*s;
+                    var p=center+new Vector2(Cos(b),Sin(b))*r;
+                    fire.Color=Rgb(j%2==0?0xff8b22:0xf8db98,219);
+                    fire.Width=Max(1,s*(j%2==0?4:2));
+                    g.DrawLine(fire,prev.X,prev.Y,p.X,p.Y);
+                    prev=p;
+                }
+            }
+        }
+        if(t<113)return;
         foreach(var b in field.Beams)
         {
-            if(b.WidthAt(0)<=0 || !float.IsFinite(b.Length))continue;
-            var d=b.Axis*b.Length;
-            var n=new Vector2(-b.Axis.Y,b.Axis.X);
-            float mult=b.Radius>10*s?2:1;
-            ribbon.Width=Max(2,s*23*mult);
-            ribbon.Color=Rgb(0xd45bff,76);
-            g.DrawLine(ribbon,b.Origin.X,b.Origin.Y,b.Origin.X+d.X,b.Origin.Y+d.Y);
-            var last=b.Origin;
-            if(t>=175 && b.Lane%3==1)
+            if(b.WidthAt(0)<=0)continue;
+            var u=b.Axis;
+            var n=new Vector2(-u.Y,u.X);
+            for(int j=0;j<26;j++)
             {
-                // Short, jagged filaments hug the active arm; do not
-                // extend the filaments past a segment or across a gate.
-                float side=b.Lane%2==0?-1:1;
-                var tip=b.Origin;
-                for(int j=1;j<=6;j++)
-                {
-                    var fork=b.Origin+d*(j/6f)+n*(j==6?0:side*(10+8*Sin(t*.34f+b.Lane+j*2f))*s);
-                    ribbon.Width=Max(1,3*s);
-                    ribbon.Color=Rgb(0xbe4cff,154);
-                    g.DrawLine(ribbon,tip.X,tip.Y,fork.X,fork.Y);
-                    tip=fork;
-                }
-            }
-            for(int i=1;i<=5;i++)
-            {
-                var q=b.Origin+d*(i*.2f)+n*(i==5?0:Sin(b.Lane*2.15f+t*.9f+i*2.13f)*10*s*mult);
-                ribbon.Width=Max(1,s*1.6f);
-                ribbon.Color=Rgb(0xfe97ff,176);
-                g.DrawLine(ribbon,last.X,last.Y,q.X,q.Y);
-                last=q;
+                float angle=7*j+t*.57f;
+                var p=b.Origin+u*(b.Length*j/26);
+                var q=p+n*(s*(39+18*Sin(angle))*(j%2==0?1:-1))+u*(Cos(angle)*12*s);
+                fire.Color=Rgb(0xff5213,111);
+                fire.Width=12*s;
+                g.DrawLine(fire,p.X,p.Y,q.X,q.Y);
+                fire.Color=Rgb(0xffb032,194);
+                fire.Width=4*s;
+                g.DrawLine(fire,p.X,p.Y,q.X,q.Y);
+                g.FillRectangle(mote,q.X,q.Y-11*s,4*s,4*s);
             }
         }
     }
 
+    // 02:36–02:50. The rock blackens, the first red shock runs forward,
+    // then the scar re-opens. Only draw on the real segmented fault so
+    // breaks, direction and the two fronts agree with collision prediction.
+    static void DrawScarletFaults(Graphics g,PlayField field)
+    {
+        int t=field.LocalBeat;
+        if(t<0 || t>=195)return;
+        float s=field.PixelScale;
+        using var vein=new Pen(Rgb(0x5a091e,180),2*s);
+        using var mist=new SolidBrush(Rgb(0xa9172c,80));
+        foreach(var m in field.Mobs)
+        {
+            if(m.Kind!=MobKind.Scorpion || m.Night?.Pose==1)continue;
+            bool raised=m.Night?.Pose is 5 or 6;
+            var eye=m.Pos-new Vector2(0,(raised?42:14)*s);
+            if(raised)
+                for(int i=0;i<8;i++)
+                {
+                    float size=(126+i%3*14)*s;
+                    vein.Width=(i%2==0?3:6)*s;
+                    vein.Color=Rgb(0xd21530,76);
+                    g.DrawArc(vein,eye.X-size,eye.Y-size,size*2,size*2,i*45+4*t,28);
+                }
+            for(int j=0;j<28;j++)
+            {
+                float a=j*1.734f+t*.21f;
+                float drift=(t*7+j*17)%115;
+                float px=eye.X+Cos(a)*(drift*.24f+20)*s;
+                float py=eye.Y+(Sin(a)*13-drift-30)*s;
+                float size=s*(7-j%5);
+                mist.Color=Rgb(j%3==0?0xff8398:0xd50c36,(int)(204-1.6f*drift));
+                g.FillRectangle(mist,px,py,size,size);
+            }
+        }
+        foreach(var b in field.Beams)
+        {
+            if(b.Sustain==1)continue; // ordinary rush tell, drawn by PlayArt
+            int age=b.Age-b.Warmup;
+            bool echo=b.Sustain==6;
+            var normal=new Vector2(-b.Axis.Y,b.Axis.X);
+            var tip=b.Origin+b.Axis*b.Length;
+            if(age<0)
+            {
+                // Both hits get a readable seam before collision starts.
+                // The return flash follows the same broken ground.
+                vein.Width=Max(3,s*(echo?12:7));
+                vein.Color=Rgb(0x390f23,160);
+                g.DrawLine(vein,b.Origin.X,b.Origin.Y,tip.X,tip.Y);
+                vein.Width=Max(1,s*(age< -5?2:3));
+                vein.Color=Rgb(echo?0xff4992:0xff313e,age< -5?143:219);
+                g.DrawLine(vein,b.Origin.X,b.Origin.Y,tip.X,tip.Y);
+                var leading=b.Origin+b.Axis*(b.Length*((t%4)*.24f));
+                mist.Color=Rgb(0xffd59f,195);
+                g.FillRectangle(mist,leading.X-s,leading.Y-s,3*s,3*s);
+                if(age< -5)continue;
+            }
+            for(int side=-1;side<=1;side+=2)
+            {
+                var p=b.Origin+b.Axis*b.Length*(side<0?.18f:.64f);
+                float seed=p.X*.043f+p.Y*.013f;
+                // Hairline forks do not signal a wider live beam.
+                for(int j=1;j<=5;j++)
+                {
+                    var q=p+normal*(side*s*(echo?16:11))+b.Axis*(s*Sin(seed+2*j)*14);
+                    vein.Width=Max(1,(7-j)*s);
+                    vein.Color=Rgb(0x2a0e1b,152);
+                    g.DrawLine(vein,p.X,p.Y,q.X,q.Y);
+                    vein.Width=Max(1,(6-j)*s*.53f);
+                    vein.Color=Rgb(age<0?0xb41a2e:0xfd214e,183);
+                    g.DrawLine(vein,p.X,p.Y,q.X,q.Y);
+                    p=q;
+                }
+            }
+            if(age<0)continue;
+            float radius=b.WidthAt(0);
+            vein.Width=radius*2;
+            vein.Color=Rgb(0x8e0c2a,245);
+            g.DrawLine(vein,b.Origin.X,b.Origin.Y,tip.X,tip.Y);
+            for(int j=0;j<4;j++)
+            {
+                var p=b.Origin+b.Axis*b.Length*((j+.5f)*.25f);
+                float wobble=Sin(p.X*.29f+p.Y*.12f+age);
+                float rise=s*(echo?15:9)*(age+1)*(1+.34f*wobble);
+                float r=(echo?35:26)*s*(1+.40f*wobble);
+                mist.Color=Rgb(0x360920,88);
+                g.FillEllipse(mist,p.X-r*1.4f,p.Y-rise-r,2.8f*r,2*r);
+                mist.Color=Rgb(0xc7092a,110);
+                g.FillEllipse(mist,p.X-r,p.Y-rise*.82f-r,2*r,2*r);
+                mist.Color=Rgb(0xff2c34,154);
+                g.FillEllipse(mist,p.X-.7f*r,p.Y-rise*.66f-r*.76f,r*1.4f,r*1.6f);
+                // Ejected rubble and columns stay dimmer than the edge.
+                mist.Color=Rgb(0xff9e8c,144);
+                g.FillRectangle(mist,p.X+wobble*18*s,p.Y-rise-r*1.45f,4*s,6*s);
+                vein.Color=Rgb(j%2==0?0xf7213a:0x4a0d1f,161);
+                vein.Width=Max(1,(j+2)*s);
+                g.DrawLine(vein,p.X,p.Y,p.X+wobble*18*s,p.Y-rise*.85f);
+            }
+            // Draw the two bright lips at exactly the simulated half width.
+            // A thinner, jagged hot line runs between them.
+            for(int side=-1;side<=1;side+=2)
+            {
+                var offset=normal*(side*radius);
+                var left=b.Origin+offset;
+                var right=tip+offset;
+                vein.Width=Max(1,s*3);
+                vein.Color=Rgb(echo?0xff99b6:0xff6848,231);
+                g.DrawLine(vein,left.X,left.Y,right.X,right.Y);
+            }
+            var prev=b.Origin;
+            for(int j=1;j<=6;j++)
+            {
+                var q=b.Origin+b.Axis*(b.Length*j/6)
+                    +normal*(j==6?0:Sin(b.Origin.X+t*.3f+j*2)*radius*.37f);
+                vein.Width=Max(1,radius*.79f);
+                vein.Color=Rgb(0xff2644,235);
+                g.DrawLine(vein,prev.X,prev.Y,q.X,q.Y);
+                vein.Width=Max(1,s*3);
+                vein.Color=Rgb(0xffdec0,238);
+                g.DrawLine(vein,prev.X,prev.Y,q.X,q.Y);
+                prev=q;
+            }
+        }
+    }
+
+    // The front legs and the pincers leave the ground together. When
+    // the host fails, the spirit is the last bit of red in the carapace.
     static void PaintShell(NightCel c,int pose)
     {
-        const int coal=0x323249, slate=0x595a71, shell=0x86889e, rim=0xb4b7c9, light=0xe2def0;
-        int y=pose==0?0:5;
+        bool grey=pose<=1, running=pose is 2 or 3, fallen=pose is 1 or 8;
+        int coal=grey?0x323249:0x301829, slate=grey?0x595a71:0x631733,
+            shell=grey?0x86889e:0x9b2739, rim=grey?0xb4b7c9:0xe64c50,
+            light=grey?0xe2def0:0xffb48f, hot=grey?rim:0xff1739;
+        void Pincer(int x,int y,int side,int gap)
+        {
+            (int,int) V(int u,int v)=>(x+side*u,y+v);
+            c.Poly(coal,V(-7,-1),V(-6,-7),V(-2,-11),V(4,-12),V(11,-6),
+                V(13,1),V(5,9),V(-5,7),V(-9,3));
+            c.Poly(slate,V(-5,-1),V(3,-7),V(10,-6),V(12,0),V(6,6),V(-3,5));
+            c.Poly(shell,V(-4,3),V(-3,-5),V(0,-9),V(6,-8),V(11,-3),
+                V(5,-5),V(0,-2),V(-1,2));
+            c.Line(x-5*side,y-5,x+side,y-10,rim,2);
+            c.Line(x+side,y-10,x+8*side,y-7,light);
+            c.Poly(coal,V(1,1),V(4,-3),V(13,-6-gap),V(18,-5-gap),V(10,0),V(14,5+gap),V(5,6));
+            c.Poly(rim,V(2,1),V(6,-3),V(17,-5-gap),V(10,-2),V(6,1));
+            c.Poly(shell,V(3,3),V(10,1),V(15,5+gap),V(9,4+gap),V(4,5));
+            c.Line(x+5*side,y+3,x+10*side,y+1,light);
+            c.Line(x+6*side,y-3,x+15*side,y-5-gap,light);
+            c.P(x+side,y+5,hot);
+        }
+        void Spirit(int x,int y)
+        {
+            c.Poly(shell,(x-8,y+2),(x-3,y-4),(x-6,y-11),(x,y-7),
+                (x+3,y-16),(x+6,y-11),(x+4,y-5),(x+7,y-1),(x+6,y+3));
+            c.Poly(hot,(x-5,y+1),(x-1,y-3),(x-2,y-7),(x+2,y-5),(x+4,y-12),(x+5,y+1));
+            c.Line(x,y-2,x+1,y-5,light,2);
+            c.P(x-6,y-15,rim);
+            c.Line(x+8,y-18,x+9,y-21,hot);
+        }
+        if(pose is 5 or 6)
+        {
+            bool high=pose==6;
+            int neck=high?-19:-7;
+            c.Oval(0,3,15,16,coal);
+            c.Oval(0,neck+4,13,15,slate);
+            for(int j=0;j<4;j++)
+            {
+                int y0=neck+6+5*j;
+                c.Oval(0,y0,10-j,5,shell);
+                c.Line(-9+j,y0,0,y0+3,coal,2);
+                c.Line(0,y0+3,9-j,y0,coal,2);
+                c.Line(-4,y0-1,0,y0+1,hot,2);
+                c.Line(0,y0+1,5,y0-1,rim);
+            }
+            Spirit(0,neck-9);
+            for(int s=-1;s<=1;s+=2)
+            {
+                for(int j=0;j<3;j++)
+                {
+                    int highKnee=(high?-14:-6)+j*6, x=s*(28-j*4);
+                    int ankle=s*(33-j*5), heel=18-j*5+(high && j==0?-16:0);
+                    c.Line(s*7,7-j*4,x,highKnee,coal,8);
+                    c.Line(x,highKnee,ankle,heel,coal,5);
+                    c.Line(s*7,6-j*4,x,highKnee,shell,5);
+                    c.Line(x,highKnee,ankle,heel-1,slate,3);
+                    c.Line(x-s,highKnee-1,ankle-s,heel-3,rim);
+                    c.Line(x,highKnee-2,x-s*6,highKnee+1,rim,2);
+                    c.P(x,highKnee-3,light);
+                    c.P(ankle,heel,hot);
+                }
+                int elbow=s*(high?17:24), hand=s*(high?21:29), height=high?-33:-16;
+                c.Line(s*7,neck+5,elbow,neck,coal,9);
+                c.Line(elbow,neck,hand,height,coal,8);
+                c.Line(elbow,neck,hand,height,shell,5);
+                c.Line(s*8,neck+2,elbow,neck,rim,2);
+                c.Line(elbow,neck,hand,height,hot);
+                Pincer(hand,height,s,high?5:1);
+                c.Poly(slate,(s,neck-9),(s*11,neck-6),(s*14,neck+2),(s*6,neck+8),(s,neck+3));
+                c.Line(s*2,neck-8,s*9,neck-5,rim,3);
+                c.Line(s*3,neck-4,s*10,neck-3,shell);
+                c.Line(s*4,neck+2,s*10,neck-1,hot,3);
+                c.Line(s*5,neck+2,s*8,neck,light);
+                c.Poly(rim,(s*9,neck+4),(s*6,neck+11),(s*2,neck+14),(s*5,neck+5));
+                c.Line(s*8,neck+6,s*3,neck+13,light);
+            }
+            return;
+        }
+        int y=fallen || pose==7?5:running?1:-3;
+        if(!grey)Spirit(-5,y-11);
+        if(!fallen)Pincer(28,pose==7?7:-6,1,2);
         c.Oval(-3,y,25,12,coal);
         for(int j=0;j<6;j++)
         {
@@ -384,27 +565,36 @@ internal static partial class WaveArt
             c.Poly(shell,(x-4,y+1),(x,crest),(x+4,crest-4),(x+4,crest),(x+2,y+2));
             c.Line(x,crest,x+4,crest-4,rim,2);
             c.Line(x-1,y-2,x+5,y+2,coal);
+            c.Line(x+2,y-7,x+4,y-4,hot,2);
+            c.P(x+4,y-8,light);
         }
         c.Poly(shell,(11,y+1),(18,y-10),(23,y-8),(31,y+3),(26,y+8),(15,y+9));
         c.Poly(slate,(16,y+2),(26,y-3),(30,y+3),(23,y+8));
         c.Line(23,y,28,y+3,coal,2);
-        c.Line(26,y+1,28,y+3,pose==0?0xff5864:rim);
+        c.Line(26,y+1,28,y+3,fallen?rim:light);
         c.Poly(slate,(22,y+5),(29,y+6),(35,y+7),(39,y+5),(36,y+9),(28,y+9));
         c.Poly(rim,(22,y+6),(37,y+10),(32,y+12),(21,y+10));
         for(int i=0;i<4;i++)
         {
             int kneeX=-27+12*i,x=-17+10*i,foot=-31+15*i;
-            int high=y-(pose==0?16:8)+2*i;
+            bool stride=running && (pose+i)%2==0;
+            if(running)foot+=stride?7:-5;
+            int floor=stride?8:14;
+            int high=y-(fallen?8:16)+2*i;
             c.Line(x,y+7,kneeX,high,coal,6);
-            c.Line(kneeX,high,foot,14,coal,5);
-            c.Line(kneeX,high,foot-1,12,slate,4);
+            c.Line(kneeX,high,foot,floor,coal,5);
+            c.Line(kneeX,high,foot-1,floor-2,slate,4);
             c.Line(x,y+6,kneeX,high,shell,4);
-            c.Line(kneeX-1,high,foot-2,11,rim);
+            c.Line(kneeX-1,high,foot-2,floor-3,rim);
             c.Line(x+1,y+3,kneeX+1,high,rim);
             c.Disk(kneeX,high,3,shell);
             c.Line(kneeX-2,high-1,kneeX,high-2,light,2);
-            c.P(foot,13,light);
+            c.P(foot,floor-1,light);
         }
+        int claw=pose==7?14:fallen?13:running?4:8;
+        c.Line(7,y+7,26,claw,coal,8);
+        c.Line(7,y+5,26,claw-1,rim,3);
+        Pincer(27,claw,1,fallen?0:pose==7?2:4);
     }
 
     // Wing beats are separate silhouettes. The last cel is the red husk
