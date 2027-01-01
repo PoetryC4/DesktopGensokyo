@@ -114,9 +114,19 @@ internal static partial class PlayArt
         }
         bool soft=shape is Shot.WindSeal or Shot.Star or Shot.Rice or Shot.Scale or Shot.Petal
             or Shot.Flame or Shot.Needle or Shot.Crystal or Shot.Talisman or Shot.Knife or Shot.Butterfly
-            or Shot.RedBolt or Shot.WispFire or Shot.LoomPin or Shot.DewSpike or Shot.Cantabile;
+            or Shot.RedBolt or Shot.WispFire or Shot.LoomPin or Shot.DewSpike or Shot.Cantabile
+            or Shot.CinderRock or Shot.JadeArc or Shot.GravityStone;
         Color outline=soft ? Color.FromArgb(shape==Shot.WindSeal ? 108 : 160,edge) : Ink;
         Color[] pigments=[outline,dark,tone,Blend(tone,White,.52f),Color.White,Gold];
+
+        // Fractured stone has a dark body, so the incandescent fissures and
+        // orbit read against a bright desktop as well as a dark one.
+        if(shape is Shot.CinderRock or Shot.GravityStone)
+        {
+            pigments[0]=Color.FromArgb(206,Blend(tone,Ink,.80f));
+            pigments[1]=Blend(tone,Ink,.81f);
+            pigments[5]=shape==Shot.CinderRock?Rgb(0xffd564):Rgb(0xffebae);
+        }
 
         for(int y=-half;y<=half;y++)
         for(int x=-half;x<=half;x++)

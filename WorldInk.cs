@@ -7,6 +7,7 @@ internal static partial class WaveArt
     {
         MobKind.Bayle=>0xff6836,MobKind.Placidusax=>0xffeb9a,MobKind.Radahn=>0xefaf51,
         MobKind.RadahnEcho=>0xffefc8,MobKind.Moyuan=>0xff2c46,MobKind.Firewheel=>0xff9842,
+        MobKind.Metyr=>0xffc7ff,MobKind.Yuding=>0x52ffd1,
         MobKind.Snowblade=>0x93f2ff,MobKind.Clea or MobKind.Nevron=>0xffab48,
         MobKind.Lampmaster=>0xc178ff,MobKind.Simon=>0xc6eeff,MobKind.Paintress=>0xf68f86,
         MobKind.Carmelita or MobKind.Chorus=>0xff6d97,MobKind.Dia=>0x45efff,
@@ -17,6 +18,8 @@ internal static partial class WaveArt
     {
         switch(k)
         {
+            case MobKind.Metyr:PaintMetyr(c,pose);break;
+            case MobKind.Yuding:PaintYuding(c,pose);break;
             case MobKind.Bayle:PaintBayle(c,pose);break;
             case MobKind.Placidusax:PaintRuin(c,pose);break;
             case MobKind.Radahn: case MobKind.RadahnEcho:PaintConsort(c,pose,k==MobKind.RadahnEcho);break;
@@ -36,6 +39,8 @@ internal static partial class WaveArt
     static void DrawWorld(Graphics g,PlayField f)
     {
         if(f.LocalBeat<0 || f.LocalBeat>=f.CurrentWave.Beats)return;
+        if(f.CurrentWave.Kind==WaveKind.Metyr){DrawMetyr(g,f);return;}
+        if(f.CurrentWave.Kind==WaveKind.Yuding)DrawYuding(g,f);
         using var ink=new WorldInk(g,f);
         foreach(var m in f.StageMarks)if(m.Shape!=Emblem.Column)ink.DrawMark(m);
         for(int i=0;i<f.Beams.Count;i++)
@@ -102,6 +107,7 @@ internal static partial class WaveArt
         }
         internal void DrawRay(PlayBeam b,Stroke style)
         {
+            if(style==Stroke.Jade){JadeEdge(b);return;}
             int c=b.Ink,age=b.Age-b.Warmup;
             float r=b.WidthAt(0),len=b.Length;
             var a=b.Origin;var v=b.Axis;

@@ -64,7 +64,8 @@ sealed partial class Colony
         check(Execute("play boss list").Contains("王三狼") && CommandHints.Find("play boss ",10).Items.Length==NightRaid.Menu.Length+1 &&
             CommandHints.Find("玩闹 夜袭 ",6).Items.Length==NightRaid.Menu.Length+1,"night catalogue, menu and completion");
         foreach(var (command,kind) in new[]{("不得其名",WaveKind.Nightlord),("不得其明",WaveKind.Nightlord),("布德奇冥",WaveKind.Nightlord),
-            ("黑夜之爵",WaveKind.Maw),("艾德雷",WaveKind.Maw),("神兵",WaveKind.Harmony),("哈耳摩尼亚",WaveKind.Harmony)})
+            ("三连掀地板",WaveKind.Wolves),("温酒斩",WaveKind.Yuding),("玉鼎刀偶",WaveKind.Yuding),
+            ("指母",WaveKind.Metyr),("虚幻小宇宙",WaveKind.Metyr),("黑夜之爵",WaveKind.Maw),("艾德雷",WaveKind.Maw),("神兵",WaveKind.Harmony),("哈耳摩尼亚",WaveKind.Harmony)})
             check(NightRaid.Find(command)?.Parts[0].Kind==kind && CommandHints.Find("play boss "+command,10+command.Length).Items.Length>0,
                 "boss aliases and completion "+command);
         check(!Execute("play boss list 法环").Contains("格拉狄乌斯") && Execute("play boss list 法环").Contains("普拉顿桑克斯") &&
@@ -77,6 +78,19 @@ sealed partial class Colony
             check(spell is {Trial:true,Field.CasterId:-1} && spell.Field.CurrentWave==raid && !playEnabled &&
                 spell.Field.Runners.Count==1 && CommandHints.Find(command,command.Length).Items.Length>0,
                 "single world raid by alias "+raid.Name);
+        }
+        foreach(var (command,kind,beat) in new[]{
+            ("三连掀地",WaveKind.Wolves,245),("温酒斩",WaveKind.Yuding,117),
+            ("指母",WaveKind.Metyr,150),("黑洞",WaveKind.Metyr,272)})
+        {
+            Execute("play boss "+command);
+            var active=spell!;
+            AdvanceSpell((PlayField.Release+beat)*.1);
+            check(active.Field.CurrentWave.Kind==kind && active.Field.LocalBeat==beat &&
+                active.Field.Beams.Count>0 && !playEnabled && !visitor.Visible,"live encounter "+command);
+            Execute("play cancel");
+            check(active.IsDisposed && spell==null && visitor.Bounds==b && visitor.Visible &&
+                visitor.CanStartSpell && invited==invitation,"restore during attack "+command);
         }
         Execute("play boss 星西蒙");
         OpenVisitors(true);
@@ -98,7 +112,7 @@ sealed partial class Colony
             check(choice.Items.Count==tour.Parts.Length+1 && choice.Items.Cast<string>().Last().Contains("连战"),"campaign menu "+tour.Name);
         }
         shelf.SelectedItem="跨作品连战";
-        check(choice.Items.Count==2 && choice.Text.Contains("13") && !playEnabled && spell!.Field.CurrentWave.Kind==WaveKind.Simon,
+        check(choice.Items.Count==2 && choice.Text.Contains($"{NightRaid.Others.Parts.Length} 场") && !playEnabled && spell!.Field.CurrentWave.Kind==WaveKind.Simon,
             "choosing a different world does not interrupt trial");
         visitorPanel!.Hide();
         Execute("play boss 异界");
@@ -204,7 +218,7 @@ sealed partial class Colony
             var field=new PlayField(1152,684,route.Card(),cast,121);
             int[] frames=field.CurrentWave.Kind switch
             {
-                WaveKind.Wolves=>[10,35,45,82,92,179],
+                WaveKind.Wolves=>[45,92,223,244,276,309],
                 WaveKind.Maw=>[13,33,50,106,188,229],
                 WaveKind.Moth=>[35,54,102,143,193,280],
                 WaveKind.Charger=>[13,26,93,194,223,239],
@@ -216,9 +230,11 @@ sealed partial class Colony
                 WaveKind.Bayle=>[42,75,123,170,185,249],
                 WaveKind.Placidusax=>[39,61,122,152,183,211],
                 WaveKind.Radahn=>[45,102,126,164,187,204],
+                WaveKind.Metyr=>[55,120,149,163,278,322],
                 WaveKind.Firewheel=>[38,72,117,146,161,224],
                 WaveKind.Moyuan=>[38,115,153,174,223,246],
                 WaveKind.Snowblade=>[44,55,105,164,216,278],
+                WaveKind.Yuding=>[32,72,109,117,157,310],
                 WaveKind.Lampmaster=>[47,88,132,146,224,287],
                 WaveKind.Clea=>[50,85,113,171,221,283],
                 WaveKind.Simon=>[41,102,117,182,246,359],

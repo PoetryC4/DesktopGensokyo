@@ -449,6 +449,59 @@ internal static partial class PlayArt
             "...ooottttto.......",
             "......ooo.........."
         ],
+        [Shot.CinderRock] = [
+            ".......o.......",
+            "....o.otoooo...",
+            "...ooot##xxto..",
+            "..otxxo##xxxoo.",
+            ".otx##t**oxxxto",
+            ".oxx#o+oxto#xxo",
+            "ooxxtoox#xo##xo",
+            "otx#*t###xtooo.",
+            ".oxtxtoxxx*txo.",
+            ".otxxxooo*+oxo.",
+            "..ooxxx#txxo...",
+            "...otxxxto.....",
+            "....oooto......"
+        ],
+        [Shot.JadeArc] = [
+            "..o..........",
+            "..oto........",
+            "...o+to......",
+            "....o++to....",
+            "....xo+++o...",
+            ".....xo++to..",
+            ".....xtt++o..",
+            "....oxtt++o..",
+            "...oott+++to.",
+            ".oott+ot++to.",
+            ".....xtt++o..",
+            ".....xo++to..",
+            "....xo+++o...",
+            "....o++to....",
+            "...o+to......",
+            "..oto........",
+            "..o.........."
+        ],
+        [Shot.GravityStone] = [
+            "........ooooo..........",
+            "......ottttttoo........",
+            ".....ot+ttoxxxto...ot+o",
+            "....ot+tox##xxxto.ot.oo",
+            "...otttox##x##xxtoo.ot.",
+            "...otxx#xxooxx#xxtoot..",
+            "..otxo#x*oxx##xxt+to...",
+            "..otxxxoxxx#xoot+to....",
+            "..otxx#xxoot+++otxo....",
+            "..otxoott+++toxxxxt....",
+            ".oott+++tooxx#oxxto....",
+            "ot+++toxox##xx##xto....",
+            "ttootxx###ox##xxto.....",
+            "to.ootxxx#xxxxxot......",
+            "o...otoxxxxxotto.......",
+            "......oottttoo.........",
+            "........oooo..........."
+        ],
         [Shot.Dream] = [
             "......ooooooo......",
             "...ootttttttttoo...",
@@ -519,6 +572,7 @@ internal static partial class PlayArt
                     art.Ray(beam,width,height,field.Tick);
                 }
                 if(field.IsWorld && field.CurrentWave.Kind==WaveKind.Placidusax)WaveArt.RuinLight(g,field);
+                if(field.IsWorld && field.CurrentWave.Kind==WaveKind.Metyr)WaveArt.MetyrLight(g,field);
                 if (field.IsNight && field.CurrentWave.Kind==WaveKind.Nightlord)WaveArt.DrawSkyKnight(g,field);
                 if (!field.IsWave && field.Beams.Count != 0 && field.Beams[0].Ink<0) art.Charge(field);
                 else if (field.Card.Figure == Figure.RunawayFusion)
@@ -650,6 +704,8 @@ internal static partial class PlayArt
                 Shot.Moon or Shot.SunOrb or Shot.Square or Shot.Beast or Shot.Bird or Shot.PaperMan or Shot.Doll => 0,
                 Shot.WindSeal => (int)MathF.Round(b.StampAngle*Turns/MathF.Tau),
                 Shot.Cantabile => tick*2+b.ColorIndex,
+                Shot.CinderRock => (tick+b.ColorIndex*7)%Turns,
+                Shot.GravityStone => (b.ColorIndex%3-1)*2,
                 Shot.Star => tick/2+b.ColorIndex*3,
                 Shot.Rosette => (b.ColorIndex==2 ? 1 : -1)*tick/3+(int)MathF.Round(MathF.Atan2(v.Y,v.X)*Turns/MathF.Tau),
                 Shot.Blossom => tick/5+b.ColorIndex*3,

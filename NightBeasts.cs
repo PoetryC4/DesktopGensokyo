@@ -33,6 +33,7 @@ internal sealed partial class PlayField
     readonly Target[] beastQuarry=new Target[4];
     void FlameHunt(int t)
     {
+        if(t>=190){ SwordQuakes(t); return; }
         var den=At(.50f,.20f);
         if(t<24)
         {
@@ -167,7 +168,7 @@ internal sealed partial class PlayField
         var hound=t<150?Vector2.Lerp(den,hub,BeastStep(t,96,9)):
             t<170?Vector2.Lerp(hub,sky,BeastStep(t,150,11)):
             Vector2.Lerp(sky,hit.Position,BeastStep(t,170,5));
-        int frame=t<111?2+t%2:t<146?(t/7)%2==0?5:6:t<150?1:t<170?4:t<176?6:t<190?1:0;
+        int frame=t<111?2+t%2:t<146?(t/7)%2==0?5:6:t<150?1:t<170?4:t<176?6:1;
         NightActor(4,MobKind.WolfPack,hound,frame,t<146?(t/7)%2==0:hit.Position.X<hub.X,
             t<110 || t is >=150 and <183,1.15f,t is >=170 and <=175?26:0);
         if(t<110)
@@ -200,7 +201,7 @@ internal sealed partial class PlayField
                             a==8?Flame:Rice,a==8?4:8,spin:side*.005f,lifetime:45);
                 }
         }
-        if(t is >=161 and <190)
+        if(t>=161)
         {
             Mark(hit.Position,175-t,4);
             BeastRay(124,sky with { Y=0 },hit.Position,38,t-161,14,12,8,hit.Id);
@@ -213,6 +214,159 @@ internal sealed partial class PlayField
         {
             Ring(hit.Position,52,phase+t*.17f,t==175?25:17,t==179?Rice:Flame,t==175?4:8,t==179?.021f:0);
             if(!TightField)Ring(hit.Position,26,phase+t*.17f+.06f,11,Scale,0,-.014f);
+        }
+    }
+
+    // Seven Nightlords 00:55–01:09. Backstep, bite down on the hilt,
+    // dig in and lever the floor up three times, then bound through the ash.
+    // The edge of a slab (not its airborne debris) is the damaging surface.
+    static readonly int[] embedAt=[218,251,284], pryAt=[240,270,302];
+    const float WolfSize=1.28f;
+    internal string WolfStatus=>LocalBeat switch {
+        <218=>"后撤 · 扬剑", <240=>"插剑蓄力 · 一", <251=>"掀地 · 一",
+        <270=>"插剑蓄力 · 二", <284=>"掀地 · 二", <302=>"插剑蓄力 · 三",
+        <316=>"掀地 · 三", <329=>"穿烟追斩", _=>NightBroken?"破势 · 等待反击":"收剑"
+    };
+    int wolfFace;
+    readonly Target[] wolfLocks=new Target[4];
+    int WolfSide(int i)=>i==0?wolfFace:-wolfFace;
+    Vector2 SwordFoot(int i)=>At(.50f+wolfFace*(i==0?-.058f:i==1?.058f:.025f),i==2?.34f:.39f);
+    internal (Vector2 Tip,int Age,int Remaining) WolfGround
+    {
+        get
+        {
+            int i=LocalBeat<244?0:LocalBeat<276?1:2;
+            return (SwordFoot(i),LocalBeat-embedAt[i],pryAt[i]-LocalBeat);
+        }
+    }
+    // The cel uses the same 38,16 anchor for BOTH low jaw poses.
+    Vector2 WolfStance(int i)=>SwordFoot(i)-new Vector2(38*WolfSide(i),16)*(scale*2*WolfSize);
+
+    void SwordQuakes(int t)
+    {
+        if(t==190)wolfFace=beastQuarry[3].Position.X<width*.5f?1:-1;
+        int i=t<244?0:t<276?1:2;
+        int side=WolfSide(i), start=i==0?190:i==1?244:276;
+        int dig=t-embedAt[i], pull=t-pryAt[i];
+        var before=i==0?beastQuarry[3].Position:WolfStance(i-1);
+        float hop=BeastStep(t,start,i==0?13:i==1?5:6);
+        var pos=Vector2.Lerp(before,WolfStance(i),hop)-At(0,(i==0?.16f:.06f)*Sin(PI*hop));
+        int pose=hop<1?4:dig< -10?7:dig< -3?8:dig<0?9:pull< -4?10:pull<0?11:pull<2?12:pull<7?13:14;
+        bool left=side<0;
+        if(t>=316)
+        {
+            if(t==316)
+            {
+                var team=LockOn(2150);
+                var aim=team.IsEmpty?new Target(-1,At(.5f,.66f)):team[0];
+                wolfLocks[3]=new(aim.Id,Vector2.Clamp(aim.Position,At(.18f,.34f),At(.82f,.83f)));
+            }
+            var lockOn=wolfLocks[3];
+            var p=lockOn.Position;
+            left=p.X<pos.X;
+            var blade=new Vector2(left?-1:1,0.24f)*(Math.Min(width*.18f,235*scale));
+            float spring=BeastStep(t,317,12);
+            pos=Vector2.Lerp(pos,p-blade*.37f,spring)-At(0,.15f*Sin(PI*spring));
+            pose=t<321?13:t<327?8:t<329?9:t<332?6:t<338?1:0;
+            if(t is >=319 and <335)
+            {
+                if(t<329)Mark(p,329-t,8);
+                BeastRay(2399,p-blade,p+blade,23,t-319,10,6,4,lockOn.Id);
+            }
+            if(t==329)
+            {
+                Impact(p,0xffac46,182);
+                for(int j=-9;j<=9;j++)
+                {
+                    if(j%5==0)continue;
+                    var point=p+blade*(j/9f);
+                    for(int k=-1;k<=1;k+=2)
+                        Fire(point,k*Down+.21f,j%2==0?23:16,j%2==0?Flame:Rice,j%2==0?4:8,lifetime:26);
+                }
+            }
+        }
+        NightActor(4,MobKind.WolfPack,pos,pose,left,t<316 && dig>=-9 && pull<0,
+            WolfSize,t is >=325 and <=329?24:0);
+        for(int wave=0;wave<3;wave++)
+        {
+            int a=t-embedAt[wave], b=t-pryAt[wave];
+            if(a< -6 || b>24)continue;
+            var root=SwordFoot(wave);
+            if(a<4)
+                BeastRay(2160+wave,root-new Vector2(15*WolfSide(wave),26)*(scale*2*WolfSize),
+                    root,18,a+6,6,4,8);
+            if(a==0)
+            {
+                var team=LockOn(2120+wave);
+                wolfLocks[wave]=team.IsEmpty?new Target(-1,At(.50f,.76f)):team[wave%team.Length];
+                Impact(root,0xff9e32,96);
+            }
+            if(a is 0 or 2)
+            {
+                for(int j=-7;j<=7;j++)
+                {
+                    if((j%3==0)!=(a==0))continue;
+                    Fire(root,-Down+j*.18f,12+Abs(j),j%3==0?CinderRock:Flame,8,
+                        gravity:1.8f,lifetime:20);
+                }
+            }
+            if(a<0)continue;
+            if(b==0)
+            {
+                Impact(root,0xffb337,145+wave*24);
+                // The backswing cuts a second, smaller spray above the hound.
+                for(int j=-15;j<=15;j++)
+                {
+                    if(j%6==0)continue;
+                    Fire(root,-Down+j*.11f,20+wave*2,j%3==0?CinderRock:Flame,
+                        j%3==0?8:4,gravity:j%3==0?1.7f:0,lifetime:34);
+                }
+            }
+            HeaveFront(wave,root,b);
+        }
+    }
+
+    // A fan cracks out from the embedded tip, one row at a time. The
+    // second front forks around a broad centre lane. The third closes that
+    // lane, spreads the furthest and leaves four smaller diagonal exits.
+    void HeaveFront(int i,Vector2 root,int age)
+    {
+        var aim=wolfLocks[i];
+        var v=(aim.Position-root)/At(.71f,.72f);
+        float yaw=Math.Clamp(Atan2(v.X,Max(.32f,v.Y)),-.51f,.51f);
+        int count=5+i*2;
+        int rows=7+i;
+        int prep=i==0?14:11;
+        for(int row=0;row<rows;row++)
+        {
+            int k=age-2*row;
+            if(k< -prep || k>=8)continue;
+            float reach=(row+1.5f)/(rows+.3f);
+            float step=(1.08f+.29f*i)/(count+.5f);
+            Vector2 Edge(float tooth)
+            {
+                float a=yaw+tooth*step;
+                return root+At(.72f*Sin(a),.71f*Cos(a))*reach;
+            }
+            for(int j=-count;j<=count;j++)
+            {
+                int tooth=Math.Abs(j);
+                if(i==0?tooth==3:i==1?tooth<=1 || tooth==5:tooth is 2 or 6)continue;
+                var p=Edge(j-.48f);
+                var q=Edge(j+.48f);
+                BeastRay(2400+200*i+row*20+j+count,p,q,15+3*i,k+prep,prep,5,8,aim.Id);
+                if(k!=1 || TightField && (j+row)%2!=0)continue;
+                var center=(p+q)*.5f;
+                if((j+row)%2==0 || WideField)
+                {
+                    float offset=((j+row)%2==0?0:.29f)*(j>=0?1:-1);
+                    Fire(center,-Down+j*.105f+offset,22+(row*3+tooth)%10,CinderRock,8,
+                        gravity:offset==0?1.84f:1.36f,bloom:1,lifetime:40);
+                }
+                if(i==2 || (j+row)%2!=0)
+                    Fire(center,Atan2(center.Y-root.Y,center.X-root.X),16+row,j%2==0?Flame:Rice,
+                        j%2==0?4:8,lifetime:28);
+            }
         }
     }
 

@@ -4,8 +4,8 @@ using static Shot;
 
 // A line always has a finite start and end in the simulation. Material
 // selects how that hitbox is painted, without creating an extra hazard.
-internal enum Stroke { Flame, Solar, Thunder, Claw, Flash, Chain, Frost, Dragon, Brush, Silk, Song, Tide, Spear, Comet }
-internal enum Emblem { Wing, Orb, Brand, Eclipse, Ripples, Portal, Ember, Aura, Snow, Lamp, Dial, Column, Ribbon, Pool, Spark, Cleave, Crystal, Gem, Wave, Drop, Ring, Root, Veil }
+internal enum Stroke { Flame, Solar, Thunder, Claw, Flash, Chain, Frost, Dragon, Brush, Silk, Song, Tide, Spear, Comet, Jade, Gravity }
+internal enum Emblem { Wing, Orb, Brand, Eclipse, Ripples, Portal, Ember, Aura, Snow, Lamp, Dial, Column, Ribbon, Pool, Spark, Cleave, Crystal, Gem, Wave, Drop, Ring, Root, Veil, Pocket, Abyss }
 internal readonly record struct StageMark(Emblem Shape,Vector2 P,Vector2 Q,float Size,int Tint,int Step,float Angle);
 
 internal sealed partial class PlayField
@@ -19,6 +19,7 @@ internal sealed partial class PlayField
     static readonly int[] lacePaint=[0xff3c54,0x6c94ff,0x40f7ff,0xce9afb,0xffd469,0xfff6e5,0x63ffd2,0xff78a4,0xff9957,0xa570ff];
     static int[] WorldPalette(WaveKind k)=>k switch
     {
+        WaveKind.Yuding=>jadePaint,WaveKind.Metyr=>metyrPaint,
         >=WaveKind.Silk=>lacePaint,>=WaveKind.Lampmaster=>canvasPaint,>=WaveKind.Firewheel=>inkPaint,_=>dragonPaint
     };
     internal string Callout { get; private set; }="";
@@ -48,6 +49,8 @@ internal sealed partial class PlayField
             case WaveKind.Bayle: FlameCross(t);break;
             case WaveKind.Placidusax: DragonRuin(t);break;
             case WaveKind.Radahn: Consort(t);break;
+            case WaveKind.Metyr: Metyr(t);break;
+            case WaveKind.Yuding: Yuding(t);break;
             case WaveKind.Firewheel: Firewheels(t);break;
             case WaveKind.Moyuan: RedDragon(t);break;
             case WaveKind.Snowblade: SnowDuel(t);break;
@@ -80,12 +83,12 @@ internal sealed partial class PlayField
         recipients[slot]=target.Id;
         return pins[slot]=Framed(target.Position,pad);
     }
-    void Trace(Stroke style,int key,Vector2 a,Vector2 b,float thickness,int age,int wait,int length,int ink,int target=-1,float turn=0)
+    void Trace(Stroke style,int key,Vector2 a,Vector2 b,float thickness,int age,int wait,int length,int ink,int target=-1,float turn=0,bool instant=false)
     {
         if(age<0 || age>=wait+length)return;
         Vector2 d=b-a;
         if(d.LengthSquared()<.01f)return;
-        Beam(a,AngleOf(d),turn,thickness*scale,age,wait,length,target:target,length:d.Length(),ink:ink,emitter:key);
+        Beam(a,AngleOf(d),turn,thickness*scale,age,wait,length,target:target,length:d.Length(),ink:ink,emitter:key,instant:instant);
         Materials.Add(style);
     }
     void FieldMark(Emblem shape,Vector2 o,float size,int col,int step,float angle=0,Vector2 to=default)

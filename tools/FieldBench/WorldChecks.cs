@@ -7,7 +7,8 @@ static partial class EncounterChecks
     // bright the renderer makes it. All samples refer to local beats.
     static void CheckWorlds()
     {
-        Check(NightRaid.Others.Parts.Length==13 && NightRaid.Marathon.Parts.Length==22);
+        Check(NightRaid.Others.Parts.Length==15 && NightRaid.Marathon.Parts.Length==24);
+        Check(NightRaid.Tours.Select(t=>t.Parts.Length).SequenceEqual(new[]{9,4,4,4,3}));
         Check(NightRaid.Tours.SelectMany(g=>g.Parts).SequenceEqual(NightRaid.Acts));
         foreach(var tour in NightRaid.Tours)
         {
@@ -60,6 +61,41 @@ static partial class EncounterChecks
         Check(echoes.Count==4 && At(consort,184).Mobs.Single().Radius>0);
         Check(Live(At(consort,199),Stroke.Solar)==0 && Live(At(consort,202),Stroke.Solar)==15);
 
+        var mother=Solo(Metyr,Team);
+        Check(At(mother,7).Mobs.Single().Pos.Y<0);
+        Check(At(mother,41).Beams.Single().WidthAt(0)==0);
+        var fingerSweep=At(mother,42).Beams.Single();
+        Check(fingerSweep.WidthAt(0)>0 && Tip(fingerSweep).X>W);
+        Check(Tip(At(mother,79).Beams.Single()).X<0);
+        static StageMark FirstStar(PlayField f)=>f.StageMarks.Single(m=>m.Shape==Emblem.Pocket && m.Angle==0);
+        var pool=FirstStar(At(mother,108));
+        var rising=FirstStar(At(mother,122));
+        var lifted=FirstStar(At(mother,131));
+        Check(Near(pool.P,pool.Q) && rising.P.Y<pool.Q.Y && lifted.P.Y<rising.P.Y);
+        Check(At(mother,145).StageMarks.Count(m=>m.Shape==Emblem.Pocket)>=26);
+        Check(Near(FirstStar(mother).P,lifted.P) && Live(mother,Stroke.Gravity)==0);
+        var sight=mother.Beams.Single(b=>b.TargetId>=0);
+        Check(sight.WidthAt(0)==0 && Live(At(mother,150),Stroke.Gravity)==0);
+        Check(Live(At(mother,151),Stroke.Gravity)>0 && mother.Bullets.Any(b=>b.Style==Shot.GravityStone));
+        var firing=At(mother,153).Beams.Single(b=>b.TargetId>=0);
+        Check(firing.TargetId==sight.TargetId && firing.Origin==sight.Origin &&
+            firing.Axis==sight.Axis && firing.WidthAt(0)>0 && Live(mother,Stroke.Gravity)>0);
+        Check(At(mother,175).Beams.Count==0);
+        static PlayBeam[] Jets(PlayField f)=>f.Beams.Where(b=>b.Length>2).ToArray();
+        Check(Jets(At(mother,253)).Length==2 && Jets(mother).All(b=>b.WidthAt(0)==0));
+        var pole=Mark(mother,Emblem.Abyss).P;
+        var jetLaunch=Jets(At(mother,254))[0];
+        Check(jetLaunch.WidthAt(0)>0 && mother.Bullets.Any(b=>b.Style==Shot.GravityStone && b.PositionAt!=null));
+        foreach(int t in new[]{259,292,330,368,405})
+        {
+            var pair=Jets(At(mother,t));
+            Check(pair.Length==2 && pair.All(b=>b.WidthAt(0)>0 && Near(b.Origin,pole) && b.Velocity<0));
+            Check(Vector2.Dot(pair[0].Axis,pair[1].Axis)<-.9999f);
+            if(t==330)Check(Vector2.Dot(jetLaunch.Axis,pair[0].Axis)<-.9999f);
+            if(t==292 || t==368)Check(mother.StageMarks.Any(m=>m.Shape==Emblem.Ember));
+        }
+        Check(Jets(At(mother,406)).Length==0 && At(mother,433).Mobs.Single().Radius>0);
+
         var wheel=Solo(Firewheel,Team);
         Check(At(wheel,69).Mobs.Single().Night?.Pose==4 && At(wheel,73).Mobs.Single().Night?.Pose==5);
         Check(At(wheel,82).Bullets.Any(b=>b.Style==Shot.WispFire));
@@ -73,6 +109,35 @@ static partial class EncounterChecks
         Check(Live(At(wheel,161),Stroke.Chain)==0 && Live(wheel,Stroke.Tide)>0);
         Check(At(wheel,194).Bullets.Count(x=>x.PositionAt!=null)==36);
         Check(At(wheel,218).StageMarks.Count(m=>m.Shape==Emblem.Ember)>=6);
+
+        // Two green cuts, first below and then above the white seam.
+        var jade=Solo(Yuding,Team);
+        Check(At(jade,0).Mobs.Single().Pos.X>W);
+        Check(At(jade,27).Beams.Single().WidthAt(0)==0);
+        Check(At(jade,32).Beams.Single().WidthAt(0)>10);
+        Check(At(jade,72).Beams.Single().Velocity>0 &&
+            jade.Bullets.Any(b=>b.Style==Shot.JadeArc));
+        foreach(int turn in new[]{0,193})
+        {
+            var plane=At(jade,turn+115).Beams.Single();
+            Check(plane.Instant && plane.WidthAt(0)==0 && MathF.Abs(plane.WidthAt(1)-H*.24f)<.01f);
+            Vector2 safe=new(.5f*W,(turn==0?.24f:.76f)*H);
+            Vector2 danger=new(.5f*W,(turn==0?.91f:.09f)*H);
+            Check(float.IsPositiveInfinity(plane.Clearance(danger,danger,0)));
+            for(int i=116;i<=120;i++)
+            {
+                plane=At(jade,turn+i).Beams.Single();
+                Check(plane.WidthAt(121-i)==0 && plane.WidthAt(120-i)==plane.WidthAt(0));
+                Check(MathF.Abs(plane.Length-W)<.1f && plane.Clearance(danger,danger,0)<0 &&
+                    plane.Clearance(safe,safe,0)>100 && MathF.Abs(plane.WidthAt(0)-H*.24f)<.01f);
+            }
+            Check(At(jade,turn+121).Beams.Count==0 && jade.Bullets.Any(b=>b.Style==Shot.JadeArc));
+            var warning=At(jade,turn+127).Beams.Single();
+            var surge=At(jade,turn+138).Beams.Single();
+            Check(warning.TargetId>=0 && warning.WidthAt(0)==0 && surge.WidthAt(0)>0 &&
+                surge.TargetId==warning.TargetId && Near(Tip(warning),Tip(surge)));
+            Check(At(jade,turn+157).Beams.Single().Axis.Y>.99f);
+        }
 
         var fist=Solo(Moyuan,Team);
         Check(At(fist,119).Mobs.Single().Night?.Pose==4);

@@ -43,7 +43,7 @@ internal readonly record struct PlayMark(PointF Center, int ColorIndex, int Tick
 
 internal enum Shot { Small, Medium, Large, Rice, Scale, Talisman, Knife, Star, Butterfly, Crystal, Heart, Bubble, Pellet, Petal, Flame, Needle,
     Doll, Blossom, Rosette, SunOrb, Square, Moon, Beast, Bird, PaperMan, Arrow, Dream, Lily, WindSeal, IceChunk,
-    RedBolt, WispFire, BrushDrop, LoomPin, DewSpike, Cantabile }
+    RedBolt, WispFire, BrushDrop, LoomPin, DewSpike, Cantabile, CinderRock, JadeArc, GravityStone }
 
 // The painted pixel masters and collision discs share their nominal size.
 internal static class ShotSizes
@@ -52,10 +52,10 @@ internal static class ShotSizes
     {
         Shot.Pellet => 3,
         Shot.Rice or Shot.Needle or Shot.Arrow => 4,
-        Shot.RedBolt or Shot.WispFire or Shot.BrushDrop or Shot.Crystal or Shot.Flame or Shot.Square or Shot.Dream => 6,
-        Shot.Star or Shot.Butterfly or Shot.Heart or Shot.WindSeal => 7,
+        Shot.JadeArc or Shot.RedBolt or Shot.WispFire or Shot.BrushDrop or Shot.Crystal or Shot.Flame or Shot.Square or Shot.Dream => 6,
+        Shot.CinderRock or Shot.Star or Shot.Butterfly or Shot.Heart or Shot.WindSeal => 7,
         Shot.Blossom or Shot.Beast or Shot.Bird or Shot.PaperMan or Shot.IceChunk or Shot.Cantabile => 8,
-        Shot.Medium or Shot.Doll => 9,
+        Shot.GravityStone or Shot.Medium or Shot.Doll => 9,
         Shot.Rosette => 10, Shot.Bubble => 12, Shot.Large => 15,
         Shot.SunOrb => 25, Shot.Moon => 38,
         _ => 5
@@ -444,7 +444,14 @@ internal sealed partial class PlayField
                 b.PositionAt!=null && Vector2.DistanceSquared(b.Pos,b.Path[1])>32*32*scale*scale) nearby.Add(b);
 
         float pace=InBlizzard(r.Pos)?.54f:1f;
-        Vector2 goal=r.Home;
+        // Only the desired destination changes. Nearby shots, moving blades and
+        // other runners still take precedence in the ordinary path search.
+        Vector2 goal=IsWorld ? CurrentWave.Kind switch
+        {
+            WaveKind.Yuding=>JadeRetreat(r),
+            WaveKind.Metyr=>MetyrLane(index,r),
+            _=>r.Home
+        } : r.Home;
         if(storm)
         {
             var aim=(goal-StormHub)/StormRadius;

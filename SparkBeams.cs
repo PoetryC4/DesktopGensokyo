@@ -7,6 +7,9 @@ internal readonly record struct PlayBeam(Vector2 Origin, float Angle, float Velo
     float Radius, int Age, int Warmup, int Sustain, int Lane, bool Moon, int TargetId,
     Vector2 PreviousOrigin, float PreviousAngle, float Length, int Ink, Vector2 Axis, Vector2 PreviousAxis)
 {
+    // A blade can appear at full width on the first active tick. Keep its
+    // forecast identical to the collision area even before the tell ends.
+    internal bool Instant {get;init;}
     // Curve segments have round ends. Work in the moving segment's local
     // frame so crossing a petal between two beats still counts. Outside
     // the bounds, the continuation of its supporting line is harmless.
@@ -48,7 +51,8 @@ internal readonly record struct PlayBeam(Vector2 Origin, float Angle, float Velo
     internal float WidthAt(int ahead)
     {
         int t = Age + ahead - Warmup;
-        return t<0 || t>=Sustain ? 0 : Radius * Min(1,(t+1)/(Moon ? 2f : 4f));
+        if(t<0 || t>=Sustain)return 0;
+        return Instant ? Radius : Radius * Min(1,(t+1)/(Moon ? 2f : 4f));
     }
 
     internal float Clearance(Vector2 from, Vector2 to, int ahead)
@@ -81,7 +85,7 @@ internal sealed partial class PlayField
 
     void Beam(Vector2 origin, float angle, float angularSpeed, float radius, int age,
         int warmup, int sustain, bool moon=false, int target=-1,
-        float length=float.PositiveInfinity, int ink=-1, int emitter=-1)
+        float length=float.PositiveInfinity, int ink=-1, int emitter=-1, bool instant=false)
     {
         int lane=beams.Count;
         // MaxLocks bounds distinct targets, not the number of rays in a
@@ -106,7 +110,7 @@ internal sealed partial class PlayField
         var axis=Polar(angle,1);
         var beam=new PlayBeam(origin,angle,angularSpeed,radius,age,warmup,sustain,lane,moon,target,
             reset ? origin : prior.Origin,reset ? angle : prior.Angle,length,ink<0 ? -1 : Palette[ink%Palette.Length],
-            axis,reset ? axis : prior.Axis);
+            axis,reset ? axis : prior.Axis){Instant=instant};
         beams.Add(beam);
         previousRays[lane]=beam;
     }

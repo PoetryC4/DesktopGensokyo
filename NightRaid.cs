@@ -10,7 +10,7 @@ internal static class NightRaid
     static WaveSpec Act(WaveKind kind,int ticks,string name,string title,string skill,string hint,params string[] aliases)
         =>new(kind,name,skill,hint,aliases){NightBeats=ticks,Epithet=title};
     internal static readonly WaveSpec[] Acts=[
-        Act(Wolves,214,"格拉狄乌斯","黑夜野兽","分身火神冲刺","从第三道尾焰的七簇火苗间穿过","王三狼","三头野兽","三狼","狗","火神冲刺","gladius","wolf","wolves"),
+        Act(Wolves,350,"格拉狄乌斯","黑夜野兽","分身火神冲刺与三连掀地","穿过第三道尾焰，盯住大剑落点，连续避开三次翻起的岩层","王三狼","三头野兽","三狼","狗","火神冲刺","分身火神冲刺","永夜三狼","三连掀地","三连掀地板","掀地板","插剑","gladius","wolf","wolves"),
         Act(Maw,330,"艾德雷","黑夜之爵","紫雷风暴","迎着缺口进风眼，留在雷墙内躲开巨颚","王大嘴","大嘴","亚德尔","黑夜男爵","碎身巨颚","雷风暴","风暴","adel","maw"),
         Act(Moth,370,"格诺斯塔","黑夜之智","赤甲裂地与附身蛾雨","绕过三次钳击的侧爆，提防附身后的鳞雨","甲虫","红甲虫","附身蛾子狂暴","王虫","虫","蛾子","慧心虫","虫王","gnoster","moth"),
         Act(Charger,294,"弗格尔","黑夜光骑士","马车与核爆","留意疾驰留下的金矛，给核爆留路","王马","暗中飞驰的猎人","人马","马车","核爆","弗尔格尔","fulghor","horse"),
@@ -22,9 +22,11 @@ internal static class NightRaid
         Act(Bayle,294,"贝勒","狂龙","焰雷交叉吐息","横扫过后别急着回头，第二道火线要切穿旧痕","狂龙贝勒","十字喷火","焰雷","bayle"),
         Act(Placidusax,288,"普拉顿桑克斯","龙王","龙王的凋亡","离开红雷落点，观察两只龙头接下来的扫向","龙王","普拉顿","凋亡","双头龙","placidusax"),
         Act(Radahn,312,"拉塔恩","米凯拉的王","重力陨星与分身斩","让开陨石，四道残影后还有本体和圣光","米塔恩","约定之王","分身斩","拉塔恩二阶段","radahn"),
+        Act(Metyr,462,"梅蒂尔","指头之母","虚幻小宇宙与双极星流","金边小球升空后才爆开，提防黑洞两端扫来的星流","指母","梅蒂爾","指头之母","虚幻小宇宙","小宇宙","黑洞","双极星流","环绕扫射","metyr"),
         Act(Firewheel,310,"火流星","鬼差队长","内外双火轮","先穿外圈再切内圈，留意收链时的回旋","火流星","火轮","内外火圈","firewheel"),
         Act(Moyuan,336,"魔渊","暗魔天堡之主","赤龙起柱","红线锁定后让过拳锋，别折回即将腾起的龙柱","叶师傅","龙柱","魔淵","moyuan"),
         Act(Snowblade,310,"风雪刀客","雪中独行","封雪连斩","霜域内行动变慢，趁收刀时跳出风雪","刀客","风雪","范围减速","snowblade"),
+        Act(Yuding,384,"玉鼎","偃月刀偶","青龙偃月刀与温酒斩","看清刀光蓄势的半场，避过温酒斩后还要让开追刀","刀偶","玉鼎刀偶","青龙偃月刀","偃月刀","温酒","温酒斩","yuding"),
         Act(Lampmaster,319,"源色司灯","无尽楼灯影","光明爆炸","点灯后先穿白色光爆，再让开迟到的橙色火线","司灯","光爆","lampmaster"),
         Act(Clea,366,"觉醒的克莱雅","无尽楼画师","强大经怪连招","留意画环里即将走出的经怪和地上的金色笔迹","克莱雅","觉醒克莱雅","经怪","clea"),
         Act(Simon,397,"西蒙","异途的星","光柱连击","数一数亮起的光柱，每一柱对应一次出剑","星西蒙","异途的星西蒙","西蒙连击","simon"),
@@ -97,6 +99,7 @@ internal sealed partial class PlayField
     internal string NightLabel=>CurrentWave.Name+" · "+CurrentWave.Place;
     internal string NightStatus=>LocalBeat>=CurrentWave.Beats ? (NightBroken?"反击成功":"躲过攻势")
         : IsWorld && Callout.Length>0?Callout
+        : CurrentWave.Kind==Wolves && LocalBeat>=190 ? WolfStatus
         : CurrentWave.Kind==Maw && LocalBeat is >=18 and <StormLock ? (LocalBeat<40?"冲击扩散":$"穿过风墙 · {(StormLock-LocalBeat+9)/10}秒")
         : CurrentWave.Kind==Dregs && LocalBeat is >=DregFirst and <DregPull ? $"猩红镰刀 · {Math.Min(3,1+(LocalBeat-DregFirst)/DregStride)}/3"
         : CurrentWave.Kind==Nightlord && !SkyOpened ? $"星轨 {SkyCount}/{SkyNeed}"

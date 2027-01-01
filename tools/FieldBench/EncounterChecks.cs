@@ -432,6 +432,28 @@ static partial class EncounterChecks
         Check(At(wolves,174).Beams.Single().WidthAt(0)==0);
         Check(At(wolves,178).Beams.Single().WidthAt(0)>30);
 
+        Check(At(wolves,212).Mobs.Single().Night?.Pose==8);
+        foreach(var (dig,pry,teeth) in new[]{(218,240,9),(251,270,10),(284,302,15)})
+        {
+            Check(At(wolves,dig).Mobs.Single().Night?.Pose==10);
+            var foot=wolves.WolfGround.Tip;
+            Check(wolves.Beams.Any(b=>b.Sustain==4 && b.WidthAt(0)>0 &&
+                Vector2.DistanceSquared(b.Origin+b.Axis*b.Length,foot)<.01f));
+            Check(wolves.Bullets.Any(b=>b.Style==Shot.CinderRock && b.Path[0]==foot));
+            var tell=At(wolves,pry-1).Beams.Where(b=>b.Sustain==5).ToArray();
+            Check(wolves.Mobs.Single().Night?.Pose==11 && wolves.WolfGround.Tip==foot);
+            Check(tell.Length>teeth && tell.All(b=>b.WidthAt(0)==0 && b.TargetId>=0));
+            var front=At(wolves,pry).Beams.Where(b=>b.WidthAt(0)>0).ToArray();
+            Check(front.Length==teeth && front.Zip(tell).All(pair=>pair.First.Origin==pair.Second.Origin));
+            Check(wolves.Pulses.Any(p=>p.Tick==wolves.Tick && p.At==foot && p.Size>=145));
+            Check(At(wolves,pry+2).Beams.Count(b=>b.WidthAt(0)>0)==2*teeth);
+            Check(At(wolves,pry+5).Beams.All(b=>b.WidthAt(0)==0 || b.Origin!=front[0].Origin));
+        }
+        var cut=At(wolves,322).Beams.Single(b=>b.Sustain==6);
+        Check(cut.WidthAt(0)==0 && cut.TargetId>=0);
+        Check(At(wolves,329).Beams.Single(b=>b.Origin==cut.Origin).WidthAt(0)>0);
+        Check(At(wolves,335).Beams.Count==0);
+
         var moth=Solo(Moth,Team);
         Check(At(moth,0).Mobs.All(m=>m.Pos.X<0 || m.Pos.X>W));
         Check(At(moth,13).Mobs.Single(m=>m.Kind==MobKind.Scorpion).Hp>0);

@@ -21,9 +21,12 @@ internal static partial class WaveArt
     {
         const int black=0x26182d, ash=0x4c2635, coal=0x893139, red=0xe44428,
             hot=0xff8c37, gold=0xffda76, bone=0xffefd4, shade=0xe7996b;
-        bool run=pose is 2 or 3, low=pose==1, air=pose==4;
-        int neck=air?-8:low?5:run?1:pose==5?-6:0;
-        int tail=run?0:low?-17:air?8:-10;
+        bool run=pose is 2 or 3, low=pose is 1 or 10 or 11, air=pose is 4 or 12 or 13 or 14;
+        int neck=pose switch {7=>-4,8=>-13,9=>-3,10=>1,11=>5,12=>-11,13=>-17,14=>-13,
+            _=>air?-8:low?5:run?1:pose==5?-6:0};
+        int tail=pose switch {7 or 8=>-18,10=>-10,11=>-24,12 or 13=>5,14=>-2,
+            _=>run?0:low?-17:air?8:-10};
+        if(pose>=7)WolfMane(c,neck,tail,pose);
         c.Poly(ash,(-11,0),(-23,tail+3),(-34,tail+3),(-40,tail-3),(-32,tail-1),
             (-36,tail-5),(-26,tail-3),(-19,tail-2),(-10,-4));
         c.Poly(black,(-13,-1),(-24,tail),(-32,tail),(-36,tail-1),(-33,tail+3),(-24,tail+4));
@@ -55,7 +58,7 @@ internal static partial class WaveArt
             c.Line(knee+1,bend,foot,floor-2,red);
             c.P(foot+2,floor,hot);
         }
-        int ground=low?12:air?14:16;
+        int ground=pose>=7?16:low?12:air?14:16;
         Paw(-9,1,-9,7,run?-17:air?-15:-7,run?8:ground-2,true);
         Paw(8,neck+2,12,neck+7,run?18:air?10:13,run?7:air?4:ground-2,true);
         c.Poly(black,(-18,2),(-14,-5),(-6,-6),(1,neck-7),(10,neck-10),(15,neck-3),
@@ -76,6 +79,12 @@ internal static partial class WaveArt
         }
         void Mask(int x,int y,bool near)
         {
+            if(pose>=7)
+            {
+                c.Poly(black,(x-8,y-5),(x-7,y-15),(x-2,y-9),(x+2,y-11),(x+1,y-4));
+                c.Line(x-6,y-12,x-6,y-9,hot);
+                c.Line(x-3,y-8,x+1,y-10,red);
+            }
             c.Poly(black,(x-8,y-9),(x-4,y-8),(x+4,y-5),(x+8,y),(x+13,y+2),
                 (x+9,y+6),(x+3,y+5),(x-2,y+9),(x-1,y+5),(x-8,y+3),(x-4,y));
             c.Poly(coal,(x-10,y-6),(x+3,y-5),(x+7,y-1),(x+1,y+2),(x-7,y-1),(x-3,y-1));
@@ -95,6 +104,23 @@ internal static partial class WaveArt
             c.P(x+10,y+4,bone);
             c.Line(x-3,y+4,x+4,y+3,coal);
             c.Line(x-6,y-11,x-11,y-16,near?gold:red);
+            if(pose>=7)
+            {
+                c.Line(x+2,y-1,x+5,y+1,hot,2);
+                c.Line(x+4,y,x+5,y+1,bone);
+                c.P(x+9,y+5,edge);
+            }
+        }
+        if(pose>=7)
+        {
+            c.Poly(ash,(0,neck+4),(0,neck-19),(14,neck-20),(20,neck-3),(15,neck+4));
+            c.Curve(coal,4,1,(14,neck-20),(4,neck-29),(-12,neck-25));
+            c.Curve(hot,2,1,(11,neck-22),(-2,neck-30),(-13,neck-27));
+            Mask(pose is 8 or 13?10:15,neck-20,false);
+            Mask(10,neck-8,true);
+            Mask(low?8:4,neck+3,false);
+            PaintWolfBlade(c,pose,neck);
+            return;
         }
         if(pack)
         {
@@ -271,6 +297,7 @@ internal static partial class WaveArt
     static void DrawHunt(Graphics g,PlayField field)
     {
         int t=field.LocalBeat;
+        if(t>=190){DrawWolfGround(g,field);return;}
         if(t<0 || t>=189)return;
         float s=field.PixelScale;
         using var fire=new Pen(Rgb(0xff4320,130),s*3);

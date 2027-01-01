@@ -7,6 +7,7 @@ internal static partial class WaveArt
     // segments. Only actual rays use the standard glowing laser material.
     internal static bool GroundStrike(PlayField f,PlayBeam b)=>f.CurrentWave.Kind switch
     {
+        WaveKind.Wolves=>f.LocalBeat>=190,
         WaveKind.Moth=>b.Sustain!=1,
         WaveKind.Dregs=>f.LocalBeat<PlayField.DregIntro ||
             (f.LocalBeat>=PlayField.DregFirst-10 && b.WidthAt(0)>0),
