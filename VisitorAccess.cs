@@ -76,7 +76,7 @@ sealed partial class Colony
     }
     VisitorPanel.State VisitorState() => new(limit, lively, climate.ManualWeather, timer.Enabled,
         spell?.Field is {IsWave:false} active ? active.CasterId : null, pets.Where(p => p.Free && !p.F.HiddenCue).Select(p => p.Id).ToArray(),
-        trialReport ?? lastRound, playEnabled, spellCount+waveCount, spell?.Field is {IsWave:true} wave ? wave.SectionName : spell?.Field.CardName, ReadyCasters,
+        LatestReport, playEnabled, spellCount+waveCount, spell?.Field is {IsWave:true} wave ? wave.SectionName : spell?.Field.CardName, ReadyCasters,
         spell is {Trial:true,Field:var field} ? field.IsWave ? field.Runners.Select(r=>r.Id).ToArray() : [field.CasterId, .. field.Runners.Select(r=>r.Id)] : null, spell?.Field.Card.Route);
     void ToggleSpells()
     {

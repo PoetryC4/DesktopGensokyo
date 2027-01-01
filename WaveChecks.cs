@@ -165,7 +165,9 @@ sealed partial class Colony
                 spell.Field.Card.Figure==route.Finale && spell.Prelude?.Contains("完场")==true && !playEnabled,
                 "complete route reaches single finale "+route.Name);
             ToggleSpells();
-            check(spell==null && visitor.Visible && visitor.CanStartSpell && trialReport!.Contains(route.Name),"combined report "+route.Name);
+            check(spell==null && visitor.Visible && visitor.CanStartSpell && trialReport!.Contains(route.Name) &&
+                trialReport.Split("上次试放 · ").Length==2 && trialReport.Contains("提前收场") &&
+                VisitorState().LastRound==trialReport, "combined report has a single heading "+route.Name);
         }
         Execute("玩闹 连战 绀六");
         AdvanceSpell(3);
@@ -194,6 +196,8 @@ sealed partial class Colony
                     spell.Field.Card.Figure==wave.Field.Card.Route!.Finale && spell.Prelude!=null,"automatic chapter reaches boss");
             }
             Execute("play stop");
+            if(roll==95)check(lastRound!.Split("上局 · ").Length==2 && lastRound.Contains("完场") &&
+                lastRound.Contains("提前收场"),"automatic chapter has one heading for both parts");
             check(spell==null && !playEnabled && pets.All(p=>p.Visible && !p.HasCastThisVisit) &&
                 pets.Select(p=>p.Id).SequenceEqual(starts),"no visitor slot or cast spent by mobs");
         }

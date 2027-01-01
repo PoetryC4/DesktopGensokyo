@@ -2,7 +2,7 @@
 static class Props
 {
     static readonly Dictionary<(Accent, int, bool), Bitmap> frames = new();
-    static IEnumerable<Accent> All => Enum.GetValues<Accent>().Where(a => a != Accent.None);
+    internal static IEnumerable<Accent> All => Enum.GetValues<Accent>().Where(a => a != Accent.None);
     // Most trails loop in three beats. Hand-offs and expressions have their
     // own exposure lengths, shared by export, playback and offline preview.
     internal static int Count(Accent a) => a switch
@@ -17,7 +17,7 @@ static class Props
         Accent.Sigh => 7,
         _ => 3
     };
-    static string FileName(Accent a, int f) => Path.Combine("Sprites", "Ensemble", a.ToString(), $"{f:00}.png");
+    internal static string FileName(Accent a, int f) => Path.Combine("Sprites", "Ensemble", a.ToString(), $"{f:00}.png");
     internal static readonly Stage Canvas = new(176, 132, 104, 110, "000", "012");
     public static void Export()
     {
@@ -39,6 +39,7 @@ static class Props
         }
         catch (Exception e) when (Sprites.CanRecover(e))
         {
+            Sprites.Replaced(path);
             image = StageArt.Prop(a,f);
         }
         frames[(a,f,false)] = image;

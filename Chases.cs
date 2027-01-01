@@ -243,7 +243,7 @@ sealed record Chase(string Key, string Title, string Caption, Section Section, p
 sealed record LinkTape(Cue[][] Tracks, string[] Art)
 {
     internal static readonly JsonSerializerOptions Options = new() { Converters={new JsonStringEnumConverter<Pose>()} };
-    static string PathOf(string key) => Path.Combine("Sprites","Link",key + ".json");
+    internal static string PathOf(string key) => Path.Combine("Sprites","Link",key + ".json");
     // A cast of six including Nue is different from the six on the poster.
     // Rehearse only alternate casts and retain the last one per venue so a
     // blocked performance can be retried without re-encoding its PNGs.

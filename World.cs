@@ -6,6 +6,20 @@ record struct Edge(nint Id, int Left, int Right, int Y, bool Floor = false)
     public int? WindowLeft { get; init; }
     public int? WindowRight { get; init; }
     public bool Holds(double x) => x >= Left && x < Right;
+
+    // A resized window or a clipped fragment is not a sideways translation.
+    // Both an approaching guest and one already seated use the full bounds.
+    public int TranslationFrom(Edge previous, List<Edge> edges)
+    {
+        if (Floor) return 0;
+        int dx = (WindowLeft ?? Left) - (previous.WindowLeft ?? previous.Left);
+        int dr = (WindowRight ?? Right) - (previous.WindowRight ?? previous.Right);
+        if (dx != dr || dx == 0) return 0;
+        if (WindowLeft == null)
+            foreach (var part in edges)
+                if (part.Id == Id && part != this) return 0;
+        return dx;
+    }
 }
 
 static class Desktop
@@ -61,7 +75,7 @@ static class Desktop
             // Test fixtures can isolate the process-owned sample from unrelated topmost windows.
             if (onlyWindow != 0 && h != onlyWindow) return true;
             if (!IsWindowVisible(h) || IsIconic(h)) return true;
-            GetWindowThreadProcessId(h, out var pid);
+            if (GetWindowThreadProcessId(h, out var pid) == 0) return true;
             if (pid == Environment.ProcessId || (Style(h, -20) & 0xA0) != 0) return true;
             if (DwmGetWindowAttribute(h, 14, out int hidden, 4) == 0 && hidden != 0) return true;
             if (DwmGetWindowAttribute(h, 9, out Rect r, 16) != 0 && !GetWindowRect(h, out r)) return true;
@@ -93,11 +107,8 @@ class Body
         {
             if (e.Id != prev.Id || e.Floor != prev.Floor || e.Y - Y > 5) continue;
             if (e.Floor && (e.Left != prev.Left || e.Y != prev.Y)) continue;
-            int dx = (e.WindowLeft ?? e.Left) - (prev.WindowLeft ?? prev.Left);
-            int dr = (e.WindowRight ?? e.Right) - (prev.WindowRight ?? prev.Right);
-            if (dx != dr || Math.Abs(dx) > 180 || e.Floor) dx = 0;
-            // Without window bounds, several fragments cannot imply a translation.
-            if (dx != 0 && e.WindowLeft == null && edges.Any(p => p.Id == e.Id && p != e)) dx = 0;
+            int dx = e.TranslationFrom(prev, edges);
+            if (Math.Abs(dx) > 180) dx = 0;
             if (!e.Holds(X + dx)) continue;
             X += dx;
             Y = e.Y;

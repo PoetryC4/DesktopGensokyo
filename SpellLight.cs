@@ -78,6 +78,41 @@ internal static partial class PlayArt
             }
         }
 
+        readonly record struct Band(float Width,Color Color);
+        // Two palettes, four fade steps. These 23 layers would otherwise
+        // cover most of a 4K desktop repeatedly for every simultaneous ray.
+        static readonly Band[][] SparkBands=Enumerable.Range(0,8)
+            .Select(i=>ComposeSpark(i>=4,(1+i%4)*.25f)).ToArray();
+
+        static Band[] ComposeSpark(bool moon,float fade)
+        {
+            Color edge=Rgb(moon ? 0x4b59ff : 0xff7cae);
+            Color glow=Rgb(moon ? 0x91daff : 0xffc6dc);
+            var layers=new List<Band>();
+            void Add(float width,Color color,int alpha)=>layers.Add(new(width,Fade(color,(int)(alpha*fade))));
+            for(int i=9;i>=1;i--) Add(1+i*.029f,edge,6+(10-i)*4);
+            Add(1,edge,138);
+            for(int i=0;i<5;i++) Add(.98f-.025f*i,glow,52);
+            for(int i=0;i<7;i++) Add(.93f-.048f*i,White,91);
+            Add(.52f,White,177);
+
+            Color Composite(float width)
+            {
+                int a=0,r=0,g=0,b=0;
+                foreach(var layer in layers)
+                {
+                    if(layer.Width<width) continue;
+                    var c=layer.Color;
+                    int Over(int source,int dest)=>(source*c.A+127)/255+(dest*(255-c.A)+127)/255;
+                    a=Over(255,a); r=Over(c.R,r); g=Over(c.G,g); b=Over(c.B,b);
+                }
+                int Channel(int v)=>Math.Min(255,(v*255+a/2)/a);
+                return Color.FromArgb(a,Channel(r),Channel(g),Channel(b));
+            }
+            return layers.Select(l=>l.Width).Distinct().OrderDescending()
+                .Select(w=>new Band(w,Composite(w))).ToArray();
+        }
+
         public void Ray(PlayBeam b,int width,int height,int tick)
         {
             var dir=new Vector2(Cos(b.Angle),Sin(b.Angle));
@@ -117,7 +152,6 @@ internal static partial class PlayArt
                 return;
             }
             Color edge=Rgb(b.Moon ? 0x4b59ff : 0xff7cae);
-            Color glow=Rgb(b.Moon ? 0x91daff : 0xffc6dc);
             int age=b.Age-b.Warmup;
             if (age<0)
             {
@@ -135,20 +169,27 @@ internal static partial class PlayArt
             float fade=age<b.Sustain ? 1 : (b.Sustain+3-age)/4f;
             float r=age<b.Sustain ? b.WidthAt(0) : b.Radius*fade;
             if (r<=0) return;
-            void Band(float size,Color color,int alpha)
+            // Paint each strip only once. The white core overlaps two glow
+            // widths out of order, so colour is composed in the original
+            // layer order, while geometry runs strictly outside to inside.
+            float neck=Min(distance*.8f,Max(8,r*1.38f));
+            var contours=new Point[14];
+            var bands=SparkBands[(b.Moon?4:0)+(int)(fade*4)-1];
+            for(int i=0;i<bands.Length;i++)
             {
-                float w=r*size;
-                float neck=Min(distance*.8f,Max(8,r*1.38f));
-                brush.Color=Fade(color,(int)(alpha*fade));
-                Point[] poly=[P(0,0),P(neck*.45f,-w*.52f),P(neck,-w),P(distance,-w),
-                    P(distance,w),P(neck,w),P(neck*.45f,w*.52f)];
-                g.FillPolygon(brush,poly);
+                float w=r*bands[i].Width;
+                contours[7]=P(0,0);
+                contours[8]=P(neck*.45f,-w*.52f);
+                contours[9]=P(neck,-w);
+                contours[10]=P(distance,-w);
+                contours[11]=P(distance,w);
+                contours[12]=P(neck,w);
+                contours[13]=P(neck*.45f,w*.52f);
+                if(i>0) g.FillPolygon(brush,contours,System.Drawing.Drawing2D.FillMode.Alternate);
+                Array.Copy(contours,7,contours,0,7);
+                brush.Color=bands[i].Color;
             }
-            for(int i=9;i>=1;i--) Band(1+i*.029f,edge,6+(10-i)*4);
-            Band(1,edge,138);
-            for(int i=0;i<5;i++) Band(.98f-.025f*i,glow,52);
-            for(int i=0;i<7;i++) Band(.93f-.048f*i,White,91);
-            Band(.52f,White,177);
+            g.FillPolygon(brush,contours.AsSpan(7));
             for(int side=-1;side<=1;side+=2)
             {
                 for(int i=0;i<18;i++)

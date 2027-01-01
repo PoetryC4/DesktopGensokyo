@@ -305,6 +305,7 @@ sealed class Flight(int kind, int? seed = null)
         if (sites.Count == 0) return false;
         var site = sites[0];
         destination = site.edge; toX = site.x; toY = site.edge.Y;
+        reservedX = toX; reservedY = toY;
         if (local && site.d > LandingRange)
         {
             if (friends.Length != 0) { Cruise(area); return true; }
@@ -319,6 +320,32 @@ sealed class Flight(int kind, int? seed = null)
         walked = false; walkOnArrival = walk;
         Enter(Pose.Approach, TravelTime(site.d, local ? 120 : 420));
         return true;
+    }
+
+    double reservedX, reservedY;
+
+    // Keep the reserved seat when an unrelated corner is obscured. Never
+    // chase a departing window, jump to another display or change the beat
+    // of the approach. Once landed, Body.Follow owns the surprise and fall.
+    bool TrackLanding(List<Edge> lines, Rectangle area)
+    {
+        if (destination is not Edge previous) return false;
+        if (lines.Contains(previous)) return true;
+        if (previous.Floor) return false;
+        foreach (var edge in lines)
+        {
+            if (edge.Floor || edge.Id != previous.Id || edge.Left < area.Left || edge.Right > area.Right ||
+                edge.Y < area.Top + 88 || edge.Y > area.Bottom) continue;
+            int dx = edge.TranslationFrom(previous, lines);
+            double x = toX + dx;
+            if (Math.Abs(dx) > 24 || Math.Abs(edge.Y - toY) > 12 ||
+                Math.Abs(x - reservedX) > 64 || Math.Abs(edge.Y - reservedY) > 40 ||
+                x < edge.Left + 40 || x > edge.Right - 40) continue;
+            destination = edge;
+            toX = x; toY = edge.Y;
+            return true;
+        }
+        return false;
     }
 
     bool StartWalk()
@@ -453,7 +480,7 @@ sealed class Flight(int kind, int? seed = null)
             case Pose.Cruise:
             case Pose.Approach:
                 bool landing = State == Pose.Approach;
-                if (landing && !lines.Contains(destination!.Value)) { Idle(); break; }
+                if (landing && !TrackLanding(lines, area)) { Idle(); break; }
                 B.X = fromX + (toX - fromX) * t;
                 B.Y = fromY + (toY - fromY) * t;
                 if (t >= 1)

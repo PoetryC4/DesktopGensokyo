@@ -69,32 +69,34 @@ sealed record Landmark(int Host,string Title,int Chance,int Seconds,string Welco
         }
         return null;
     }
+    internal Bitmap PaintFrame(int index)
+    {
+        if(index<Loop*2)return StageArt.Scenery(Host,index);
+        using var image=StageArt.Scenery(Host,0);
+        // A broken, glowing edge unveils the place from the ground up.
+        int k=index-Loop*2;
+        var cut=new Bitmap(Width,Height);
+        for(int y=0;y<Height;y+=2)for(int x=0;x<Width;x+=2)
+        {
+            int edge=(Wipe-k)*Height/(Wipe+1)+((x/2*17+7)%13-6)*2;
+            if(y<edge)continue;
+            var pixel=image.GetPixel(x,y);
+            if(pixel.A==0)continue;
+            if(y-edge<=2)pixel=Color.FromArgb(0xff,0xe9,0xa6);
+            cut.SetPixel(x,y,pixel); cut.SetPixel(x+1,y,pixel);
+            cut.SetPixel(x,y+1,pixel); cut.SetPixel(x+1,y+1,pixel);
+        }
+        return cut;
+    }
     public static void Export()
     {
         foreach(var spot in All)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(spot.FileName(0))!);
-            for(int i=0;i<Loop*2;i++)
+            for(int i=0;i<Frames;i++)
             {
-                using var image=StageArt.Scenery(spot.Host,i);
+                using var image=spot.PaintFrame(i);
                 image.Save(spot.FileName(i),ImageFormat.Png);
-                if(i!=0)continue;
-                // A broken, glowing edge unveils the place from the ground up.
-                for(int k=0;k<Wipe;k++)
-                {
-                    using var cut=new Bitmap(Width,Height);
-                    for(int y=0;y<Height;y+=2)for(int x=0;x<Width;x+=2)
-                    {
-                        int edge=(Wipe-k)*Height/(Wipe+1)+((x/2*17+7)%13-6)*2;
-                        if(y<edge)continue;
-                        var pixel=image.GetPixel(x,y);
-                        if(pixel.A==0)continue;
-                        if(y-edge<=2)pixel=Color.FromArgb(0xff,0xe9,0xa6);
-                        cut.SetPixel(x,y,pixel); cut.SetPixel(x+1,y,pixel);
-                        cut.SetPixel(x,y+1,pixel); cut.SetPixel(x+1,y+1,pixel);
-                    }
-                    cut.Save(spot.FileName(Loop*2+k),ImageFormat.Png);
-                }
             }
         }
     }

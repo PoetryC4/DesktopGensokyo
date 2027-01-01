@@ -145,6 +145,8 @@ sealed class DebugConsole : Form
         input.SelectAll();
     }
 
+    internal void ShowReport(string report) => Print(report, Paper);
+
     void Print(string text, Color color)
     {
         if (log.TextLength > 32000)
@@ -321,6 +323,18 @@ sealed class DebugConsole : Form
     internal void CheckCompletions(Action<bool,string> check,bool samples=false)
     {
         static CommandHints.Item[] Choices(string line) => CommandHints.Find(line,line.Length).Items;
+        check(Roster.Pinyin.Length==Roster.Count && Roster.Ids.All(id=>Roster.Find(Roster.Pinyin[id])==id &&
+            Roster.Find(Roster.Keys[id].ToLowerInvariant())==id && Roster.Find(Roster.Names[id])==id) &&
+            Roster.Find("lingmeng")==0 && Roster.Find("molisha")==1 && Roster.Find("ling")==-1,
+            "visitor panel, direct commands and completion agree on names and unique pinyin");
+        check(Choices("play wave 红书").Any(x=>x.Word=="魔法书激光阵") &&
+            Choices("play wave 太行").Any(x=>x.Word=="太田飞行阵") &&
+            Choices("play stage 绀六").Any(x=>x.Word=="静谧之海"), "alternate wave and chapter names complete");
+        const string emoji="play cast 觉 🍄";
+        check(CommandHints.Find(emoji,emoji.Length-1).Items.Length==0 &&
+            SpellBook.Matches(50,"\udfff").Length==0, "split surrogate never interrupts typing");
+        check(Choices("doct").Single().Word=="doctor" && Choices("自检 素").Single().Word=="素材" &&
+            Choices("doctor ").Single().Word=="assets", "installation check completes in both languages");
         check(Chase.Groups.All(c=>Choices("").Any(i=>i.Word==c.Command)), "group names from live catalog");
         check(Choices("summon ").Length==Roster.Count && Choices("召唤 lingmeng").First().Word=="Reimu"
             && Choices("play list 紫").First().Word=="八云紫" && Choices("summon 花妈").First().Word=="风见幽香",

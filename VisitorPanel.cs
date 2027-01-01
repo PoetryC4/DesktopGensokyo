@@ -307,24 +307,6 @@ internal sealed class VisitorPanel : Form
         Sync();
     }
 
-    // Optional search aliases, in Roster order. Exact nicknames use the same
-    // resolver as the console, and Chinese names and English keys always work.
-    internal static readonly string[] pinyin = """
-        bolilingmeng wuyumolisha lumiya dayaojing qilunuo hongmeiling xiaoemo paqiuli shiliuyexiaoye leimiliya fulanduolu
-        leidi cheng ailisi lilibai lunasa meilulan lilika hunpoyaomeng xixingsiyouyouzi bayunlan bayunzi
-        yichuicuixiang ligelu misidiya shangbaizehuiyin yinfandi lingxian bayiyonglin penglaishanhuiye tengyuanmeihong
-        meidixinmeilankeli fengjianyouxiang shemingwanwen xiaoyezhongxiaoting sijiyingjiyamasanadu
-        qiujingye qiurangzi jianshanchu hechenghequ quanzouhua dongfengguzaomiao babanshennaizi xieshizoufangzi
-        yongjiangyijiu binamingjutianzi qisimei heigushannv shuiqiaopaluxi xingxiongyongyi
-        gumingdijue huoyanmaolin lingwulukong gumingdilian
-        naziling duoduoliangxiaosan yunjuyilun cunshashuimi yinwanxing shengbailian fengshouye
-        jihaitangguo sangnimierke lunaqieerde sitasafeiya
-        youguxiangzi gonggufangxiang huoqinge suwotuzigu wububudu fengcongershenzi eryantuanzang
-        qinxin
-        ruoluji chimanqi jinquanyinglang jiushijiubianbian jiushijiubaqiao guirenzhengxie shaomingzhenmiaowan kuchuanleigu
-        yuzuojianjinzi cimuhuashan
-        qinglan linghu duolaimisuyite xishentannv kelaoenpisi chunhu hekatiyalabisilazuli
-        """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
     readonly TextBox search = new() { PlaceholderText = "中文名、拼音或英文名", BorderStyle = BorderStyle.None,
         BackColor = Card, ForeColor = Plum, MaxLength = 60, AccessibleName = "查找来客" };
     readonly Tile[] guests = new Tile[18];
@@ -386,7 +368,7 @@ internal sealed class VisitorPanel : Form
         int alias=Roster.Find(term);
         return Roster.Ids.Where(k=>k==alias || Roster.Names[k].Contains(term) ||
             Roster.Keys[k].Contains(term,StringComparison.OrdinalIgnoreCase) ||
-            (k<pinyin.Length && pinyin[k].Contains(term))).OrderBy(k=>k!=alias).ToArray();
+            Roster.Pinyin[k].Contains(term,StringComparison.OrdinalIgnoreCase)).OrderBy(k=>k!=alias).ToArray();
     }
 
     void SelectMode(bool two)
@@ -702,6 +684,7 @@ internal sealed class VisitorPanel : Form
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes)
                 run("exit");
         });
-        Note(p, "更多功能可在指令台查看。", 171, 359, 280, 43, 14, Muted);
+        ButtonAt(p, "桌面自检", 170, 359, 132, 43, () =>
+            MessageBox.Show(this, run("doctor"), "桌面自检", MessageBoxButtons.OK, MessageBoxIcon.Information));
     }
 }

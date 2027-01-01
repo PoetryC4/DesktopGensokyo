@@ -21,6 +21,11 @@ static class TaleCels
             table.Add(page.Key,(8,page.Size,page.Paint));
         return table;
     }
+    internal static IEnumerable<(string Path,Size Size)> Files()
+    {
+        foreach(var (key,spec) in sources)
+            for(int i=0;i<spec.Count;i++)yield return (Relative(key,i),spec.Size);
+    }
     public static bool Valid(string key)=>sources.ContainsKey(key) || LostCatalog.All.Any(i=>i.Key==key);
     public static Bitmap ForNews(string key)=>sources.ContainsKey(key)?Read(key,3):ObjectCels.Frame(key,3);
     public static string Relative(string key,int index)=>Path.Combine("Sprites",key,$"{index:00}.png");
@@ -29,16 +34,7 @@ static class TaleCels
         var definition=sources[key];
         string path=Relative(key,index);
         if(!preview)path=Path.Combine(AppContext.BaseDirectory,path);
-        try
-        {
-            if(File.Exists(path))
-            {
-                using var png=new Bitmap(path);
-                if(png.Size==definition.Size)return new Bitmap(png);
-            }
-        }
-        catch(Exception e) when(e is IOException or UnauthorizedAccessException or ArgumentException){}
-        return definition.Paint(index);
+        return Sprites.ReadOrDraw(path,definition.Size,()=>definition.Paint(index));
     }
     public static void Export(bool villageOnly=false)
     {

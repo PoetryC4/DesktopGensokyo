@@ -296,6 +296,7 @@ sealed partial class Colony : ApplicationContext
     }
     protected override void ExitThreadCore()
     {
+        checkingAssets?.Cancel();
         CloseVisitors();
         StopDay(); StopLedges(); StopErrand();
         if(!DirectingIncident && incident!=null)SaveIncident();

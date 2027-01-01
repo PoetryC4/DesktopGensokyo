@@ -14,9 +14,8 @@ sealed class PlaceWindow(Landmark place) : Glass
         {
             if(cache[frame]==null)
             {
-                using var png=new Bitmap(Path.Combine(AppContext.BaseDirectory,place.FileName(frame)));
-                if(png.Size!=new Size(Landmark.Width,Landmark.Height))throw new InvalidDataException(place.Title);
-                cache[frame]=new Bitmap(png);
+                cache[frame]=Sprites.ReadOrDraw(Path.Combine(AppContext.BaseDirectory,place.FileName(frame)),
+                    new Size(Landmark.Width,Landmark.Height),()=>place.PaintFrame(frame));
             }
             index=frame;
             Invalidate();

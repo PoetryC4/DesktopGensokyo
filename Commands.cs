@@ -73,6 +73,7 @@ sealed partial class Colony
         string arg = tokens.ElementAtOrDefault(1) ?? "";
         var command = tokens.FirstOrDefault();
         if (command is "panel" or "来客簿") { OpenVisitors(); return "来客簿 · Ctrl + Alt + H"; }
+        if (command is "doctor" or "自检") return Diagnose(arg);
         if (command is "play" or "玩闹") return SpellCommand(tokens);
         if (spell != null)
         {
@@ -84,6 +85,7 @@ sealed partial class Colony
         switch (tokens.FirstOrDefault())
         {
             case "help": case "帮助": return """
+                doctor  桌面自检    doctor assets  后台检查安装素材
                 panel  来客簿    play start  开启持续玩闹    play stop  关闭玩闹    play status  状态    play list  符卡簿
                 play boss list  首领名单    play boss 贝勒 / 33 / 异界  试放    play boss all  全连战
                 play wave 流星雨  道中试放    play stage 红魔馆  连续道中    play wave list  阵法表

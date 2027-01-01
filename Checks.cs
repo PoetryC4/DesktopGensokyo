@@ -1243,6 +1243,29 @@ static class Checks
         check(rider.Follow(moved) && rider.X == 270, "follow the window, not the changing mask");
         check(!rider.Follow([moved[0]]) && rider.X == 270 && rider.Ground == null, "occlusion breaks support");
 
+        var landing = new Edge(72,120,680,456) { WindowLeft=120, WindowRight=680 };
+        Flight ApproachRail(Func<int,Edge> sample)
+        {
+            var flyer=new Flight(1,99){LandingSlot=.5};
+            flyer.Spawn(area); flyer.B.X=300; flyer.B.Y=192;
+            flyer.RestOn([landing],area);
+            for(int t=0;t<100 && flyer.State==Pose.Approach;t++)
+                flyer.Tick([t==0 ? landing : sample(t)],area,.1,false);
+            return flyer;
+        }
+        var clipped=ApproachRail(_=>landing with { Left=264 });
+        check(clipped.State==Pose.Land && clipped.B.X==400 && clipped.B.Ground?.Left==264,
+            "approach survives unrelated clipping");
+        var resized=ApproachRail(_=>landing with { Right=628, WindowRight=628 });
+        check(resized.State==Pose.Land && resized.B.X==400, "resize keeps the reserved seat");
+        var carried=ApproachRail(t=>landing with { Left=120+t, Right=680+t, WindowLeft=120+t, WindowRight=680+t, Y=456+t });
+        check(carried.State==Pose.Land && carried.B.X>400 && carried.B.X-400==carried.B.Y-456,
+            "approach tracks a small translation until touchdown");
+        check(ApproachRail(_=>landing with { Left=432 }).State==Pose.Idle &&
+              ApproachRail(_=>landing with { Id=77 }).State==Pose.Idle &&
+              ApproachRail(_=>landing with { Y=584 }).State==Pose.Idle,
+            "blocked, closed or distant landing never steals another edge");
+
         var below = floor with { Y = 1800 };
         var falling = new Body { X = 280, Y = 1200, Vy = 100 };
         falling.Step([floor, below], .008, 0);
@@ -1440,6 +1463,16 @@ static class Checks
     static void StageChecks(Action<bool, string> check)
     {
         int[] pixels = [], mirror = [];
+        var standard=StageArt.Tracks[(1,Pose.Arrive)];
+        bool Reject(Stage candidate)
+        {
+            try { candidate.Validate(1,Pose.Arrive,"fx.json"); return false; }
+            catch (InvalidDataException) { return true; }
+        }
+        check(Reject(standard with { X=[int.MinValue, ..standard.X!.Skip(1)] }) &&
+            Reject(standard with { Y=[int.MaxValue, ..standard.Y!.Skip(1)] }) &&
+            Reject(standard with { Width=int.MaxValue }) && !Reject(standard),
+            "bad effect offsets and oversized canvases fail before rendering");
         static void ReadPixels(Bitmap cel, ref int[] dest)
         {
             var data = cel.LockBits(new Rectangle(Point.Empty,cel.Size), System.Drawing.Imaging.ImageLockMode.ReadOnly,

@@ -11,7 +11,9 @@ sealed partial class Colony
     readonly Random spellRandom = new();
     SpellStage? spell;
     Glass[] pausedWindows = [];
-    string? lastRound;
+    string? lastRound, displayWarning;
+    string? LatestReport => displayWarning == null ? trialReport ?? lastRound :
+        displayWarning + ((trialReport ?? lastRound) is null ? "" : "\n" + (trialReport ?? lastRound));
     const string SpellUsage = "play start 开启持续玩闹 · play stop 关闭 · play status 状态 · play list 符卡簿\nplay cast 角色 [符卡名] 单次试放 · play boss list 首领战 · play wave list 道中 · play stage list 连战 · play cancel 收招";
 
     string SpellStatus()
@@ -22,6 +24,7 @@ sealed partial class Colony
             if (playEnabled && timer.Enabled)
                 state += $" · 本次来访尚可出招 {ReadyCasters} 人";
             var report = trialReport == null ? lastRound : trialReport + (lastRound == null ? "" : "\n" + lastRound);
+            if (displayWarning != null) state += "\n" + displayWarning;
             return $"{state}\n{report ?? "还没有发动过符卡"}\n{SpellUsage}";
         }
         if (TryingCard) state = playEnabled ? "试放中 · 自动玩闹暂停" : "试放中";
@@ -76,6 +79,7 @@ sealed partial class Colony
                 if (!timer.Enabled) return "桌面已隐藏，请先点击「恢复显示」或输入 show";
                 if (!Screen.AllScreens.Any(s => s.WorkingArea is { Width: >=640, Height: >=420 }))
                     return "请至少留出 640 × 420 像素的工作区";
+                displayWarning = null;
                 playEnabled = true;
                 previousCaster = -1;
                 spellCount = waveCount = 0;
@@ -119,14 +123,14 @@ sealed partial class Colony
         var caster = choices[spellRandom.Next(choices.Count)];
         var group = groups.Single(g=>g.Contains(caster));
         var card = SpellBook.Draw(caster.Id, lastCard.GetValueOrDefault(caster.Id), spellRandom);
-        BeginSpell(group.Key, card, group.ToArray());
+        if (!BeginSpell(group.Key, card, group.ToArray())) return;
         caster.HasCastThisVisit = true;
         lastCard[caster.Id] = card;
         previousCaster = caster.Id;
         spellCount++;
     }
 
-    void BeginSpell(Rectangle area, SpellCard card, Pet[] group, bool trial = false, bool guestBoss = false)
+    bool BeginSpell(Rectangle area, SpellCard card, Pet[] group, bool trial = false, bool guestBoss = false)
     {
         // Use the visible body centres, including authored offsets. Never
         // transfer a guest from another monitor or rearrange the daily cast.
@@ -148,25 +152,45 @@ sealed partial class Colony
             card.Route==null ? homes[card.Owner] : null, runners.Select(id=>homes[id]).ToArray());
         // Keep the scenery and other screens in place. Capture each light
         // before hiding its owner because the owner hides its light as well.
-        pausedWindows = group.Cast<Glass>().Concat(group.Select(p=>p.Light).OfType<LightWindow>()
+        var windows = group.Cast<Glass>().Concat(group.Select(p=>p.Light).OfType<LightWindow>()
             .Where(w=>w.Visible)).ToArray();
-        spell = new SpellStage(area, field, homes, trial, pausedWindows);
         try
         {
+            spell = new SpellStage(area, field, homes, trial, windows);
             // Present a matching frame before withdrawing the small windows.
             spell.Show();
+            spell.Present();
+            pausedWindows = windows;
             foreach (var f in pausedWindows) f.Hide();
             if (visitorPanel is {Visible:true}) visitorPanel.RaiseWithoutActivation();
             if (console.Visible) console.RaiseWithoutActivation();
             beatRemainder = 0;
             spellLast = last = watch.Elapsed.TotalSeconds;
+            displayWarning = null;
+            return true;
+        }
+        catch (System.Runtime.InteropServices.ExternalException e)
+        {
+            // The first frame never opened. Keep the last real score and
+            // do not consume the visitor's cast, the encounter or a trial.
+            DisplayFailure(e, opening:true);
+            return false;
         }
         catch
         {
-            if (trial) EndSpell();
-            else DisablePlay();
+            RestoreDaily();
             throw;
         }
+    }
+
+    void DisplayFailure(System.Runtime.InteropServices.ExternalException error, bool opening)
+    {
+        // DIB creation or UpdateLayeredWindow can fail on desktop changes.
+        // Do not retry on every tick with all the ordinary windows hidden.
+        if (opening) RestoreDaily();
+        DisablePlay();
+        int code = error is System.ComponentModel.Win32Exception win ? win.NativeErrorCode : error.ErrorCode;
+        displayWarning = $"弹幕层显示失败（{code}），已恢复桌面。显示器就绪后可重新试放或输入 play start。";
     }
 
     void AdvanceSpell(double dt)
@@ -181,18 +205,29 @@ sealed partial class Colony
             spell.Field.Step();
             if (spell.Field.Done) { FinishPerformance(); return; }
         } while (beatRemainder >= .1 - 1e-9);
-        spell.Present();
+        try { spell.Present(); }
+        catch (System.Runtime.InteropServices.ExternalException e) { DisplayFailure(e, opening:false); }
     }
 
-    void EndSpell()
+    // A chapter passes its unlabelled text to the finale. Prefix only the
+    // stored entry so both parts share a single trial / automatic heading.
+    string? EndSpell()
     {
-        if (spell == null) return;
+        if (spell == null) return null;
         var field = spell.Field;
         bool trial = TryingCard;
         string report = $"{PlayTitle(field)} · {(field.Scored ? "完场" : "提前收场")}\n" + Score(field);
         if(spell.Prelude is string earlier) report=earlier+"\n\n"+report;
         if (trial) trialReport = "上次试放 · " + report;
         else { lastRound = "上局 · " + report; trialReport = null; }
+        RestoreDaily();
+        if (playEnabled && !trial) nextSpell = now + 10 + 36 * spellRandom.NextDouble();
+        return report;
+    }
+
+    void RestoreDaily()
+    {
+        if (spell == null) return;
         // Paint restored windows synchronously while the last matching
         // stage frame still covers them. This also handles early cancellation.
         var old = spell;
@@ -211,9 +246,6 @@ sealed partial class Colony
             pausedWindows = [];
             old.Dispose();
         }
-        // A natural finish ends the card, not the mode. Roll a fresh
-        // interval each time and let the daily world run between casts.
-        if (playEnabled && !trial) nextSpell = now + 10 + 36 * spellRandom.NextDouble();
         // A supporting window may have moved during play. Re-scan before
         // the first normal simulation tick, without advancing the daily clock.
         scanTime = 0;
@@ -246,11 +278,6 @@ internal sealed class SpellStage : PassiveWindow
     protected override CreateParams CreateParams
     {
         get { var p = base.CreateParams; p.ExStyle |= 0x00080020; return p; } // layered, pass through
-    }
-    protected override void OnVisibleChanged(EventArgs e)
-    {
-        base.OnVisibleChanged(e);
-        if (Visible) Present();
     }
     internal void Present()
     {

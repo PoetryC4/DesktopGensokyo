@@ -29,7 +29,7 @@ sealed partial class Colony
         if(party==null)return "等一位来客在至少 640 × 420 的工作区落脚后再试。";
         var group=party.ToArray();
         if(TryingCard)EndSpell();
-        BeginSpell(party.Key,route.Card(),group,trial:true);
+        if (!BeginSpell(party.Key,route.Card(),group,trial:true)) return displayWarning!;
         if(night)return $"首领战 · {route.Name}　{(route.Parts.Length>1?route.Hint:route.Place)}\nplay cancel 或 Ctrl + Alt + P 结束试放。";
         return $"道中试放 · {route.Place} · {route.Hint}\nplay cancel 或 Ctrl + Alt + P 结束整场。";
     }
@@ -50,7 +50,7 @@ sealed partial class Colony
                 (!p.CanStartSpell || !party.Contains(p))))).ToArray();
         if(pool.Length==0)pool=WaveRoute.Singles;
         var route=pool[spellRandom.Next(pool.Length)];
-        BeginSpell(party.Key,route.Card(),party.ToArray());
+        if (!BeginSpell(party.Key,route.Card(),party.ToArray())) return true;
         priorWave=route.Name;
         waveCount++;
         return true;
@@ -65,10 +65,9 @@ sealed partial class Colony
         var card=SpellBook.All.Single(c=>c.Figure==finale);
         var group=pausedWindows.OfType<Pet>().ToArray();
         var owner=group.FirstOrDefault(p=>p.Id==card.Owner);
-        EndSpell();
+        string? report=EndSpell();
         if(!stage.Trial && (owner is {CanStartSpell:false} || !playEnabled))return;
-        string? report=stage.Trial?trialReport:lastRound;
-        BeginSpell(stage.Area,card,group,stage.Trial,guestBoss:true);
+        if(!BeginSpell(stage.Area,card,group,stage.Trial,guestBoss:true))return;
         spell!.Prelude=report;
         if(!stage.Trial)
         {

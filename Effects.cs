@@ -44,6 +44,23 @@ static class Roster
         "翻看怪谈", "闭目养气",
         "倚杵站岗", "数串团子", "抱枕吐泡", "低头笔谈", "盯着火苗", "掌心望月", "指尖托星"];
     public static IEnumerable<int> Ids => Enumerable.Range(0, Count);
+    // Shared by the visitor panel, command completion and direct commands.
+    internal static readonly string[] Pinyin = """
+        bolilingmeng wuyumolisha lumiya dayaojing qilunuo hongmeiling xiaoemo paqiuli shiliuyexiaoye leimiliya fulanduolu
+        leidi cheng ailisi lilibai lunasa meilulan lilika hunpoyaomeng xixingsiyouyouzi bayunlan bayunzi
+        yichuicuixiang ligelu misidiya shangbaizehuiyin yinfandi lingxian bayiyonglin penglaishanhuiye tengyuanmeihong
+        meidixinmeilankeli fengjianyouxiang shemingwanwen xiaoyezhongxiaoting sijiyingjiyamasanadu
+        qiujingye qiurangzi jianshanchu hechenghequ quanzouhua dongfengguzaomiao babanshennaizi xieshizoufangzi
+        yongjiangyijiu binamingjutianzi qisimei heigushannv shuiqiaopaluxi xingxiongyongyi
+        gumingdijue huoyanmaolin lingwulukong gumingdilian
+        naziling duoduoliangxiaosan yunjuyilun cunshashuimi yinwanxing shengbailian fengshouye
+        jihaitangguo sangnimierke lunaqieerde sitasafeiya
+        youguxiangzi gonggufangxiang huoqinge suwotuzigu wububudu fengcongershenzi eryantuanzang
+        qinxin
+        ruoluji chimanqi jinquanyinglang jiushijiubianbian jiushijiubaqiao guirenzhengxie shaomingzhenmiaowan kuchuanleigu
+        yuzuojianjinzi cimuhuashan
+        qinglan linghu duolaimisuyite xishentannv kelaoenpisi chunhu hekatiyalabisilazuli
+        """.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
     public static int Find(string arg)
     {
         int exact = Array.IndexOf(Names, arg);
@@ -102,7 +119,19 @@ static class Roster
         if (arg == "紫") return 21;
         if (arg == "lily") return 14;
         if (arg.Length < 2) return -1;
-        return Ids.FirstOrDefault(k => Keys[k].Equals(arg, StringComparison.OrdinalIgnoreCase) || Names[k].Contains(arg), -1);
+        int known = Ids.FirstOrDefault(k => Keys[k].Equals(arg, StringComparison.OrdinalIgnoreCase) || Names[k].Contains(arg), -1);
+        if (known >= 0 || !arg.All(char.IsAsciiLetter)) return known;
+
+        // Cheng is an exact name even though it also occurs in Hecheng Hequ.
+        // For fragments, leave ambiguous names to the candidate list.
+        int found = -1;
+        for (int i=0; i<Pinyin.Length; i++)
+        {
+            if (Pinyin[i].Equals(arg,StringComparison.OrdinalIgnoreCase)) return i;
+            if (!Pinyin[i].Contains(arg,StringComparison.OrdinalIgnoreCase)) continue;
+            found = found == -1 ? i : -2;
+        }
+        return Math.Max(-1,found);
     }
     public static string Title(int id, Pose pose)
     {

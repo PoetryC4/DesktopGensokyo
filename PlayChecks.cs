@@ -603,6 +603,24 @@ internal static partial class PlayArt
                 && shot.Radius==radius,"projectile light and transparent fringe "+shape);
         }
 
+        foreach(bool moon in new[]{false,true})
+        {
+            PlayBeam ray=new(new(100,340),0,0,100,5,0,16,0,moon,-1,new(100,340),0,
+                float.PositiveInfinity,-1,new(1,0),new(1,0));
+            g.Clear(Color.Transparent);
+            art.Ray(ray,1152,684,5);g.Flush();
+            // At 90% width the first white layer crosses back over the
+            // pink/blue glow. Treating the two as nested makes it opaque.
+            var shoulder=Enumerable.Range(500,200).Select(x=>image.GetPixel(x,430)).MinBy(c=>c.A);
+            check(image.GetPixel(530,340).A>=254 && shoulder.A is >=240 and <=245 &&
+                (moon ? shoulder.B>shoulder.R : shoulder.R>shoulder.B) && image.GetPixel(510,478).A==0,
+                "composited ray keeps a translucent shoulder and clear edge "+moon);
+            g.Clear(Color.Transparent);
+            art.Ray(ray with { Age=18 },1152,684,18);g.Flush();
+            check(image.GetPixel(530,340).A is >0 and <250 && image.GetPixel(510,406).A==0,
+                "last fade contracts the ray on both palettes "+moon);
+        }
+
         var f=new PlayField(1152,684,SpellBook.All.Single(c=>c.Figure==Figure.KillingLily),[],104);
         for(int tick=1;tick<=122;tick++)
         {

@@ -105,9 +105,30 @@ static class Sprites
     // Live sessions can repaint a damaged individual cel from the original
     // pixel artwork. Tests always check the actual PNGs without this fallback.
     internal static bool AllowRecovery { get; set; }
-    internal static bool CanRecover(Exception error) => AllowRecovery &&
+    internal static bool CanRecover(Exception error) => AllowRecovery && IsAssetError(error);
+    internal static bool IsAssetError(Exception error) =>
         error is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException
             or JsonException or System.Runtime.InteropServices.ExternalException;
+
+    // Keep only distinct installation-relative names. No file contents,
+    // desktop information or absolute paths are written to the archive.
+    static readonly HashSet<string> replacements = new(StringComparer.OrdinalIgnoreCase);
+    internal static IReadOnlyCollection<string> Replacements => replacements;
+    internal static void Replaced(string path)
+    {
+        if (AllowRecovery) replacements.Add(Path.IsPathRooted(path)
+            ? Path.GetRelativePath(AppContext.BaseDirectory,path) : path);
+    }
+
+    internal static Bitmap ReadOrDraw(string path, Size size, Func<Bitmap> paint)
+    {
+        try { return Decode(File.ReadAllBytes(path),size,path); }
+        catch(Exception e) when(IsAssetError(e))
+        {
+            Replaced(path);
+            return paint();
+        }
+    }
 
     internal static Bitmap Decode(byte[] bytes, Size size, string path)
     {
@@ -119,7 +140,7 @@ static class Sprites
     static readonly Dictionary<Key, (Bitmap Image, LinkedListNode<Key> Node)> frames = new();
     static readonly LinkedList<Key> recent = new();
     internal static int Decoded => frames.Count;
-    static string PathOf(int kind, Pose pose, int frame) =>
+    internal static string PathOf(int kind, Pose pose, int frame) =>
         Path.Combine("Sprites", Roster.Keys[kind], pose.ToString(), $"{frame:00}.png");
     public static Bitmap Frame(int k, Pose state, int f, bool flip)
     {
@@ -141,6 +162,7 @@ static class Sprites
         }
         catch (Exception e) when (CanRecover(e))
         {
+            Replaced(path);
             image = Effects.Paint(k, state, f);
         }
         if (flip) image.RotateFlip(RotateFlipType.RotateNoneFlipX);

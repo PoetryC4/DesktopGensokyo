@@ -2,7 +2,7 @@
 // Keep the original input and replacement range while cycling through matches.
 internal static class CommandHints
 {
-    internal readonly record struct Item(string Word, string Note, string Alias = "", int Person = -1);
+    internal readonly record struct Item(string Word, string Note, string Alias = "", int Person = -1, string[]? Alternatives = null);
     internal sealed record Batch(string Text, int Start, int End, int Caret, Item[] Items)
     {
         public (string Line, int Cursor) Apply(int index)
@@ -18,7 +18,7 @@ internal static class CommandHints
     [
         new("summon","邀请来客","召唤"), new("play","持续玩闹、符卡试放与符卡簿","玩闹"), new("panel","常用操作","来客簿"),
         new("help","所有指令","帮助"), new("status","桌面状态","状态"), new("cast","查看角色名","名单"),
-        new("version","版本号","版本"), new("next","随机换一位"), new("auto","恢复随机来访"),
+        new("doctor","桌面自检","自检"), new("version","版本号","版本"), new("next","随机换一位"), new("auto","恢复随机来访"),
         new("mode","来访模式"), new("limit","人数上限"), new("weather","切换天气","天气"),
         new("link","邀 2～6 位角色搭戏"), new("chat","并肩闲聊","闲聊"), new("draw","联动抽签","抽签"),
         new("cross","跨作品抽签","串场"), new("fair","节庆活动","岁时"), new("fauna","动物与草木","物候"),
@@ -74,7 +74,7 @@ internal static class CommandHints
             {
                 int id=item.Person;
                 string key=Roster.Keys[id];
-                var aliases=VisitorPanel.pinyin;
+                var aliases=Roster.Pinyin;
                 if (latin)
                     match = new(key,item.Note==key ? item.Word : item.Word+" · "+item.Note);
                 if (id == known && term.Length > 0) rank=0;
@@ -88,14 +88,21 @@ internal static class CommandHints
                 rank=item.Alias==term ? 0 : 1;
             }
             else if (Prefix(item.Word)) rank=item.Word.Equals(term,StringComparison.OrdinalIgnoreCase)?0:1;
-            else if (args.Length is 2 or 3 && Canonical(args[0])=="play" && args[1] is "boss" or "夜袭" or "遭遇" &&
-                NightRaid.Find(item.Word) is {} raid && raid.Aliases.Any(Prefix)) rank=2;
+            else if (item.Alternatives?.Any(Prefix)==true) rank=2;
             else if (!latin && item.Note.Contains(term)) rank=3;
             else continue;
             matches.Add((match,rank));
         }
         var items = matches.OrderBy(x=>x.Rank).Select(x=>x.Item).DistinctBy(i=>i.Word).ToArray();
         return new(text,start,end,caret,items);
+    }
+
+    static Item RouteChoice(WaveRoute route,string note,string? title=null)
+    {
+        string[] aliases = route.IsNight && route.Parts.Length==1
+            ? [..route.Aliases, route.Place, route.Parts[0].Epithet, route.Parts[0].Epithet+route.Name]
+            : route.Aliases;
+        return new(title??route.Name,note,route.Aliases[^1],Alternatives:aliases);
     }
 
     static bool Casting(string[] args) => Canonical(args[0])=="play" && args[1] is "cast" or "试放";
@@ -114,6 +121,7 @@ internal static class CommandHints
         string command=Canonical(args[0]);
         if (args.Length==1) return command switch
         {
+            "doctor" => [new("assets","后台检查安装素材","素材")],
             "play" => [new("start","开启持续玩闹","开启"), new("stop","关闭玩闹","关闭"),
                 new("boss","首领战 · 单场或连战","夜袭"), new("wave","道中遭遇 · 单次试放","道中"), new("stage","连续道中与关底符卡","连战"),
                 new("cast","试放一次 · 角色名后可追加符卡名","试放"), new("cancel","只结束当前试放","收招"),
@@ -147,15 +155,15 @@ internal static class CommandHints
         if (command=="link") return Partners(args);
         if (command=="trace" && sub=="demo") return Trace(args);
         if (args.Length==3 && command=="play" && sub is "boss" or "夜袭" or "遭遇" && args[2] is "list" or "名单")
-            return NightRaid.Tours.Select(w=>new Item(NightRaid.World(w.Parts[0].Kind),w.Parts.Length+" 位首领",w.Aliases[^1]));
+            return NightRaid.Tours.Select(w=>RouteChoice(w,w.Parts.Length+" 位首领",NightRaid.World(w.Parts[0].Kind)));
         if (args.Length!=2) return [];
         if (Casting(args)) return Roster.Ids.Where(SpellBook.CanCast)
             .Select(id=>Person(id,$"{Roster.Keys[id]} · {SpellBook.For(id).Length} 张符卡"));
         return (command,sub) switch
         {
-            ("play","boss" or "夜袭" or "遭遇") => [new("list","首领战 · 按作品查询","名单"),..NightRaid.Menu.Select(w=>new Item(w.Name,w.Parts.Length>1?$"连战 · {w.Parts.Length} 场":w.Parts[0].Epithet+" · "+w.Place,w.Aliases[^1]))],
-            ("play","wave" or "道中") => [new("list","道中阵法一览","名单"),..WaveRoute.Singles.Select(w=>new Item(w.Name,w.Parts[0].Hint,w.Aliases[^1]))],
-            ("play","stage" or "连战") => [new("list","连续道中一览","名单"),..WaveRoute.Stages.Select(w=>new Item(w.Name,w.Hint,w.Aliases[^1]))],
+            ("play","boss" or "夜袭" or "遭遇") => [new("list","首领战 · 按作品查询","名单"),..NightRaid.Menu.Select(w=>RouteChoice(w,w.Parts.Length>1?$"连战 · {w.Parts.Length} 场":w.Parts[0].Epithet+" · "+w.Place))],
+            ("play","wave" or "道中") => [new("list","道中阵法一览","名单"),..WaveRoute.Singles.Select(w=>RouteChoice(w,w.Parts[0].Hint))],
+            ("play","stage" or "连战") => [new("list","连续道中一览","名单"),..WaveRoute.Stages.Select(w=>RouteChoice(w,w.Hint))],
             ("play","list" or "名单") or ("shop","guest") => guests,
             ("fair" or "shop" or "fauna","demo" or "start") => Village(command),
             ("memory","demo" or "list" or "step") =>

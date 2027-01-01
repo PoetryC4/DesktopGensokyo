@@ -20,6 +20,12 @@ static class Program
         if (args.Contains("--links")) { LinkTape.Export(); return 0; }
         if (args.Contains("--places")) { Landmark.Export(); return 0; }
         if (args.Contains("--fixture")) { Checks.Fixture(); return 0; }
+        if (args.Contains("--test-assets"))
+        {
+            var audit = AssetAudit.Scan(AppContext.BaseDirectory);
+            Console.WriteLine(audit);
+            return audit.Errors == 0 ? 0 : 1;
+        }
         if (args.Contains("--test-play")) return Colony.TestPlay(args.Contains("--samples"));
         if (args.Contains("--test-village")) return Colony.TestVillage();
         if (args.Contains("--test-journeys")) return Colony.TestJourneys();

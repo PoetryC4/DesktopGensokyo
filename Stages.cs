@@ -15,7 +15,11 @@ sealed record Stage(int Width, int Height, int AnchorX, int AnchorY, string Body
     public void Validate(int id, Pose pose, string file)
     {
         int count = Sprites.CelCount(id, pose);
-        if (Width <= 0 || Height <= 0 || AnchorX < 0 || AnchorX > Width || AnchorY < 0 || AnchorY > Height ||
+        // Bound a custom overlay before either GDI allocation or offset
+        // arithmetic. In particular Abs(int.MinValue) overflows during entry.
+        static bool InvalidShift(int[]? offsets) => offsets?.Any(v => v is < -32767 or > 32767) == true;
+        if (Width is <= 0 or > 4096 || Height is <= 0 or > 4096 || (long)Width * Height > 4194304 ||
+            InvalidShift(X) || InvalidShift(Y) || AnchorX < 0 || AnchorX > Width || AnchorY < 0 || AnchorY > Height ||
             Body == null || Light == null || Body.Length != Animations.Info(pose).Beats.Length || Light.Length != Body.Length ||
             (X != null && X.Length != Body.Length) || (Y != null && Y.Length != Body.Length) ||
             Body.Any(c => c != '-' && (c < '0' || c >= '0' + count)) ||
@@ -67,6 +71,7 @@ static class Stages
             }
             catch (Exception e) when (Sprites.CanRecover(e))
             {
+                Sprites.Replaced(FxFile(folder,index));
                 decoded = StageArt.Paint(Track,id,pose,index);
             }
             if (flip) decoded.RotateFlip(RotateFlipType.RotateNoneFlipX);
@@ -89,12 +94,12 @@ static class Stages
         }
     }
     static readonly Dictionary<(int, Pose), Animation?> library = new();
-    static string Folder(int id, Pose p) => Path.Combine("Sprites", Roster.Keys[id], p.ToString());
-    static string FxFile(string folder, int index) => Path.Combine(folder, "fx", $"{index:00}.png");
-    static Stage? Read(int id, string folder, Pose pose)
+    internal static string Folder(int id, Pose p) => Path.Combine("Sprites", Roster.Keys[id], p.ToString());
+    internal static string FxFile(string folder, int index) => Path.Combine(folder, "fx", $"{index:00}.png");
+    internal static Stage? Read(int id, string folder, Pose pose)
     {
         string file = Path.Combine(folder, "fx.json");
-        if (!File.Exists(file)) return null;
+        if (!File.Exists(file) && !StageArt.Tracks.ContainsKey((id,pose))) return null;
         var track = JsonSerializer.Deserialize<Stage>(File.ReadAllText(file)) ?? throw new InvalidDataException(file);
         track.Validate(id, pose, file);
         return track;
@@ -113,7 +118,9 @@ static class Stages
         }
         catch (Exception e) when (Sprites.CanRecover(e))
         {
-            return library[key] = null;
+            Sprites.Replaced(Path.Combine(folder,"fx.json"));
+            return library[key] = StageArt.Tracks.TryGetValue(key, out var original)
+                ? new Animation(original,folder,id,pose) : null;
         }
     }
 

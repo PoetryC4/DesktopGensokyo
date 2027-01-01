@@ -82,6 +82,7 @@ sealed class Performance(Pet[] actors,LinkTape tape,Performance.Layout layout,Re
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
         {
             // A locally customised pack may lack an expanded scene.
+            Sprites.Replaced(LinkTape.PathOf(score.Key));
             return null;
         }
     }

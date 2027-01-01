@@ -1,15 +1,7 @@
 // The console and Tab completion share the exact same deck and matching rules.
 internal static partial class SpellBook
 {
-    internal static int FindCaster(string name)
-    {
-        name = name.Trim().ToLowerInvariant();
-        int id = Roster.Find(name);
-        if (id >= 0 || name.Length < 2 || !name.All(char.IsAsciiLetter)) return id;
-        var aliases = VisitorPanel.pinyin;
-        var hits = Roster.Ids.Where(i => i < aliases.Length && aliases[i].Contains(name)).Take(2).ToArray();
-        return hits.Length == 1 ? hits[0] : -1;
-    }
+    internal static int FindCaster(string name) => Roster.Find(name.Trim().ToLowerInvariant());
 
     // Retain the deck's card object (not an original with the same figure):
     // Satori's memory credit and each Prismriver sister's identity live on it.
@@ -17,7 +9,14 @@ internal static partial class SpellBook
     {
         var deck = For(owner);
         if (string.IsNullOrWhiteSpace(query)) return deck;
-        static string Key(string s) => new string(s.Normalize(System.Text.NormalizationForm.FormKC).Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+        static string Key(string s)
+        {
+            // A completion prefix can end halfway through a UTF-16 pair
+            // even when the full command in the edit control is valid.
+            try { s = s.Normalize(System.Text.NormalizationForm.FormKC); }
+            catch (ArgumentException) { return ""; }
+            return new string(s.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+        }
         string key = Key(query);
         if (key.Length == 0) return [];
         var exact = new List<SpellCard>();
@@ -78,7 +77,7 @@ sealed partial class Colony
         var card = query.Length > 0 ? matches[0] : SpellBook.Draw(id, lastTrialCard.GetValueOrDefault(id), trialRandom);
 
         if (TryingCard) EndSpell();
-        BeginSpell(area, card, group, trial:true);
+        if (!BeginSpell(area, card, group, trial:true)) return displayWarning!;
         lastTrialCard[id] = card;
         string source = card.RecalledFrom is int from ? $"（来自{Roster.Names[from]}）" : "";
         return $"试放 · {name} {card.Name}{source} · {card.Tier}\n再次输入 play cast 可换卡，Ctrl + Alt + P 收招。";
