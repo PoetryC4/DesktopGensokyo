@@ -521,6 +521,7 @@ internal static partial class WaveArt
             }
             Print(g,sprite,shot.Pos);
         }
+        if(f.IsWorld && f.CurrentWave.Kind==WaveKind.Clea)DrawCleaThreads(g,f);
         foreach(var mob in f.Mobs)
         {
             if(mob.Night is {} pose)

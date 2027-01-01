@@ -448,6 +448,7 @@ internal sealed partial class PlayField
         // other runners still take precedence in the ordinary path search.
         Vector2 goal=IsWorld ? CurrentWave.Kind switch
         {
+            WaveKind.Firewheel=>WheelRetreat(index,r),
             WaveKind.Yuding=>JadeRetreat(r),
             WaveKind.Metyr=>MetyrLane(index,r),
             _=>r.Home

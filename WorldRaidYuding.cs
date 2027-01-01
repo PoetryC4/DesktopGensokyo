@@ -70,6 +70,7 @@ internal sealed partial class PlayField
 
     void Yuding(int t)
     {
+        const float puppetSize=1.23f;
         bool back=t>=JadeReturn;
         int u=back?t-JadeReturn:t;
         int dir=back?-1:1;
@@ -177,7 +178,13 @@ internal sealed partial class PlayField
                 pose=u switch { <133=>11,<138=>12,<142=>4,_=>5 };
                 p=LerpBeat(center,mark,u,138,6);
                 Trace(Stroke.Flash,2704,center,mark,21,u-127,11,7,0,recipients[0]);
-                if(u<138)FieldMark(Emblem.Spark,p+new Vector2(left?-20:20,-46)*scale,46,0,t);
+                if(u<138)
+                {
+                    // Her forward eye moves twelve cells as she leans in.
+                    float unit=NightUnit(MobKind.Yuding,new(pose,left,false,puppetSize,0));
+                    int eyeX=pose==11?2:14;
+                    FieldMark(Emblem.Spark,p+new Vector2(left?-eyeX:eyeX,-26)*unit,46,0,t);
+                }
                 else
                 {
                     hit=23;
@@ -230,6 +237,6 @@ internal sealed partial class PlayField
                 }
             }
         }
-        NightActor(0,MobKind.Yuding,p,pose,left,size:1.23f,hit:hit);
+        NightActor(0,MobKind.Yuding,p,pose,left,size:puppetSize,hit:hit);
     }
 }

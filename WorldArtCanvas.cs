@@ -125,12 +125,15 @@ internal static partial class WaveArt
         c.Jewel(tilt+1,-7,3,onyx,bone,ivory);
     }
 
+    static int BrushAngle(int pose)=>pose switch{0=>0,1=>-8,2=>17,3=>-21,4=>10,5=>-17,6=>4,_=>-6};
+    static (int X,int Y) CleaHand(int pose,int side)=>(27*side,-10+BrushAngle(pose));
+
     static void PaintPainter(NightCel c,int pose,bool mother)
     {
         const int ink=0x191421,mid=0x373042,gold=0xcb853e,leaf=0xf9c669,light=0xfff2c2,
             cool=0xa4b8ce,white=0xfffaf5,pitch=0x120f19;
         int sweep=pose is 2 or 3?12:pose==5?-7:0;
-        int angle=pose switch{0=>0,1=>-8,2=>17,3=>-21,4=>10,5=>-17,6=>4,_=>-6};
+        int angle=BrushAngle(pose);
         // The hem breaks into individual drops of ink. Clea's white hair
         // hangs down. The Paintress has a high, windblown plume and palette.
         for(int i=-4;i<=4;i++)
@@ -155,8 +158,8 @@ internal static partial class WaveArt
         c.Jewel(0,-8,3,leaf,mother?ink:0xe95225,light);
         for(int i=-1;i<=1;i+=2)
         {
-            int elbowX=18*i,elbowY=-5+angle*i/3;
-            int x=27*i,y=-10+(mother?angle*i:angle);
+            int elbowX=18*i,elbowY=-5+angle*(mother?i:1)/3;
+            var (x,y)=mother?(27*i,-10+angle*i):CleaHand(pose,i);
             c.Stroke(pitch,5,(7*i,-14),(elbowX,elbowY),(x,y));
             c.Stroke(mid,3,(7*i,-13),(elbowX,elbowY),(x,y));
             c.Stroke(gold,1,(8*i,-15),(elbowX,elbowY-2),(x,y-2));
@@ -246,27 +249,42 @@ internal static partial class WaveArt
         c.Stroke(white,1,(lean-6,y0-3),(lean,y0-9),(lean+6,y0-8));
         c.Line(lean+2,y0+3,lean+3,y0+6,white);
         c.Curve(black,6,1,(lean-7,y0-5),(-24,y0-17),(-20,y0+6));
-        (int x,int y,int tx,int ty)=pose switch
+        (int x,int y,int tilt)=pose switch
         {
-            1=>(4,-16,35,-49),2=>(14,-1,53,1),3=>(12,-10,24,-52),4=>(8,-5,44,34),
-            5=>(13,-6,49,-28),6=>(6,-16,4,-54),7=>(17,6,25,49),_=>(7,-14,52,-9)
+            1=>(15,-17,-31),2=>(17,-2,-2),3=>(16,-10,-75),4=>(16,-5,44),
+            5=>(14,-6,-43),6=>(12,-20,-15),7=>(17,6,83),_=>(14,-14,17)
         };
         c.Stroke(black,8,(lean+6,-11+drop),(lean+12,-7+drop),(x,y));
         c.Line(lean+12,-8+drop,x,y,pale,5);
         c.Line(lean+11,-10+drop,x,y-2,white);
-        // Angular, luminous greatsword with a fractured centre line.
-        int vx=(tx-x)/8,vy=(ty-y)/8;
-        c.Line(x-vx*2,y-vy*2,x+vx,y+vy,iron,4);
-        c.Disk(x,y,4,ink);
-        c.Line(x+vx-2*vy,y+vy+2*vx,x+vx+2*vy,y+vy-2*vx,steel,4);
-        c.Poly(white,(x+vx-vy,y+vy+vx),(tx-vx-vy,ty-vy+vx),(tx,ty),(tx-vx+vy,ty-vy-vx),(x+vx+vy,y+vy-vx));
-        c.Poly(pale,(x+vx,y+vy),(tx,ty),(tx-vx+vy,ty-vy-vx),(x+vx+vy,y+vy-vx));
-        for(int j=2;j<7;j++)
+        // Fixed pixel poses. The glassy blade is nearly two body lengths,
+        // with cracks and flecks of ink dissolving into the luminous tip.
+        float a=tilt*PI/180,dx=Cos(a),dy=Sin(a);
+        (int X,int Y) Q(int u,int v=0)=>(x+(int)Round(dx*u-dy*v),y+(int)Round(dy*u+dx*v));
+        c.Stroke(ink,5,Q(-20),Q(11));
+        c.Stroke(steel,2,Q(-19,-1),Q(10,-1));
+        c.Poly(pale,Q(-24),Q(-18,-3),Q(-15),Q(-18,3));
+        c.Poly(white,Q(8,-10),Q(106,-9),Q(126),Q(106,10),Q(8,11));
+        c.Poly(glint,Q(10,-9),Q(101,-8),Q(117,-3),Q(79,-5),Q(11,2));
+        c.Poly(0xdce4fd,Q(9,9),Q(106,8),Q(125),Q(60,1),Q(14,-5));
+        c.Poly(white,Q(11,0),Q(61,-3),Q(122),Q(64,2));
+        c.Poly(pale,Q(8,-9),Q(50,-8),Q(32,-6),Q(19,-1));
+        c.Poly(steel,Q(9,9),Q(11,-4),Q(40,2),Q(20,4));
+        c.Stroke(iron,1,Q(10,-7),Q(23,1),Q(39,-4),Q(35,-8));
+        c.Stroke(pale,1,Q(25,8),Q(47,1),Q(59,4),Q(83,-5),Q(92,-3),Q(104,-7));
+        c.Stroke(pale,1,Q(85,9),Q(76,1),Q(80,-4),Q(67,-8));
+        for(int j=0;j<13;j++)
         {
-            int u=x+(tx-x)*j/8,v=y+(ty-y)*j/8;
-            c.Line(u,v,u+vy/2,v-vx/2,j%2==1?steel:glint);
+            int u=15+j*5,v=(j*11%15)-7;
+            c.Poly(j<3?iron:j<7?steel:white,Q(u,v),Q(u+2,v-2),Q(u+4,v+1));
         }
-        c.Jewel(x+vx,y+vy,4,iron,teal,white);
+        c.Stroke(white,2,Q(11,10),Q(106,9),Q(126));
+        c.Stroke(black,5,Q(4,-14),Q(9,-10),Q(9,10),Q(4,14));
+        c.Stroke(pale,2,Q(4,-15),Q(10,-10),Q(10,10),Q(4,15));
+        c.Poly(iron,Q(7,-6),Q(24),Q(7,6));
+        c.Jewel(x,y,5,ink,iron,pale);
+        var guard=Q(10);
+        c.Jewel(guard.X,guard.Y,5,steel,teal,white);
     }
 
     static void PaintNevron(NightCel c,int pose)

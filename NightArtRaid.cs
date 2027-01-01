@@ -9,8 +9,15 @@ internal static partial class WaveArt
     // including the continuous outer contour, then cache both directions.
     sealed partial class NightCel
     {
-        const int R=57,N=R*2+1;
-        readonly int[,] pixels=new int[N,N];
+        readonly int R,N;
+        readonly int[,] pixels;
+
+        public NightCel(int radius)
+        {
+            R=radius;
+            N=2*R+1;
+            pixels=new int[N,N];
+        }
 
         public void P(int x,int y,int rgb)
         {
@@ -106,7 +113,12 @@ internal static partial class WaveArt
         var key=(kind,pose.Pose,pose.Left,flash);
         if(!giants.TryGetValue(key,out var image))
         {
-            var c=new NightCel();
+            var c=new NightCel(kind switch
+            {
+                MobKind.Simon=>148,
+                MobKind.Radahn or MobKind.RadahnEcho=>66,
+                _=>57
+            });
             switch(kind)
             {
                 case MobKind.Wolf:case MobKind.WolfPack:case MobKind.Maw:case MobKind.Moth:case MobKind.Scorpion:
@@ -119,7 +131,7 @@ internal static partial class WaveArt
             }
             giants[key]=image=c.Bake(pose.Left,flash);
         }
-        float s=Math.Clamp(2*f.PixelScale*pose.Size,1,6);
+        float s=f.NightUnit(kind,pose);
         int x=(int)Round(at.X),y=(int)Round(at.Y),w=(int)Round(image.Width*s);
         if(pose.Charging)
         {
@@ -218,7 +230,7 @@ internal static partial class WaveArt
             for(int j=4;j>0;j--)
             {
                 pen.Width=Max(1,j*j*s*(7-age));
-                pen.Color=Rgb(j==1?0xfffee6:p.Tint,36*(7-age)/j);
+                pen.Color=Rgb(j==1?(f.CurrentWave.Kind==WaveKind.Firewheel?0xd8ffdb:0xfffee6):p.Tint,36*(7-age)/j);
                 g.DrawLine(pen,x,y-high,x,y+high/4);
                 g.DrawLine(pen,x-high,y,x+high,y);
             }

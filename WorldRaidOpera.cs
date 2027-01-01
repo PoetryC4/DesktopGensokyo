@@ -297,8 +297,12 @@ internal sealed partial class PlayField
         bool globed=t is >=164 and <188 or >=290 and <305;
         bool run=t is >=113 and <=137 or >=262 and <=282;
         bool spin=t is >=53 and <=81 or >=212 and <=233;
-        int pose=globed?5+t/2%3:run?3+t/3%2:spin?8+t/2%2:
-            t is >=85 and <109 or >=142 and <162 or >=237 and <260?2:t/6%2;
+        // Keep the paired blades raised through all five throws, including
+        // the opening note and the first chord after the rolling dive.
+        ReadOnlySpan<int> chords=[32,79,136,191,228];
+        bool throwing=false;
+        foreach(int start in chords)throwing|=t-start is >=0 and <27;
+        int pose=globed?5+t/2%3:run?3+t/3%2:spin?8+t/2%2:throwing?2:t/6%2;
         bool facesLeft=t<87 || t is >=141 and <235 or >=289;
         float size=t<37?.83f+.4f*Part(t,25,12):1.23f;
         NightActor(0,MobKind.Carmelita,p,pose,facesLeft,size:size,hit:globed || spin || run?24:0);
@@ -327,13 +331,14 @@ internal sealed partial class PlayField
         }
         // Rolling high notes rebound once. A side-step beats the middle
         // note while the rest of the chord curves away.
-        foreach(int start in new[]{32,79,136,191,228})
+        foreach(int start in chords)
         {
             int k=t-start;
             if(k is <0 or >27)continue;
             if(k==0)AimAt(1,3680+start,At(.45f,.49f));
             var aim=pins[1];
-            var hand=p+new Vector2(facesLeft?-33:33,-36)*scale;
+            float unit=NightUnit(MobKind.Carmelita,new(pose,facesLeft,false,size,0));
+            var hand=p+new Vector2(facesLeft?-18:18,-20)*unit;
             if(k<9)FieldMark(Emblem.Ripples,hand,21,4,t);
             if(k is 9 or 16 or 23)
             {

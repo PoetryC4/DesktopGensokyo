@@ -116,18 +116,13 @@ internal sealed partial class PlayField
     // summon. The latter actually bounces before hitting a second time.
     void Atelier(int t)
     {
-        var gate=At(.52f,.32f);
-        var p=t switch
-        {
-            <26=>LerpBeat(At(.52f,-.16f),gate,t,0,26),
-            <183=>LerpBeat(gate,At(.73f,.30f),t,133,25),
-            <240=>LerpBeat(At(.73f,.30f),At(.26f,.36f),t,195,32),
-            _=>LerpBeat(At(.26f,.36f),gate,t,246,32)
-        };
+        // Finish the descent before the first summon. Only the puppets
+        // travel across the stage, while Clea conducts from this point.
+        var p=LerpBeat(At(.50f,-.16f),At(.50f,.295f),t,0,18);
         if(t is >=18 and <339)
             FieldMark(Emblem.Dial,p,117*(.23f+.77f*Part(t,18,11)),4,t);
         NightActor(0,MobKind.Clea,p,t switch{<22=>0, <71=>1, <132=>2, <160=>0, <246=>3, <325=>4,_=>1},
-            t is >=72 and <230,size:1.15f);
+            size:1.15f);
         if(t is >=17 and <108)Callout="强大经怪 · "+(t<70?"突枪":"双震");
         if(t==23)AimAt(0,3010,At(.32f,.68f));
         if(t is >=23 and <=69)
@@ -185,14 +180,14 @@ internal sealed partial class PlayField
                 }
             }
         }
-        // Three spellcasters stack vertically and cast in alternating colours.
+        // Fan out around the conductor, leaving space for the middle caster.
         for(int i=0;i<3;i++)
         {
             int a=t-(162+26*i);
             if(a is < -18 or >31)continue;
             if(a==-18)AimAt(3+i,3040+i,At(.17f+i*.31f,.69f));
             var spot=pins[3+i];
-            var spawn=At(i==0?.32f:i==1?.53f:.67f,i==0?.26f:i==1?.38f:.245f);
+            var spawn=At(.24f+.26f*i,i==1?.615f:.34f);
             var actor=LerpBeat(p,spawn,a,-18,12)-At(0,.02f*Sin(t*.26f));
             int hue=i==0?5:i==1?0:3;
             if(a<14)
@@ -320,7 +315,11 @@ internal sealed partial class PlayField
             if(k>=-6)
             {
                 left=blade.X<0;
-                pose=k<0?1:k<5?group switch{1=>2,2=>3,3=>4,5=>7,_=>5}:0;
+                // Match the cel to the actual locked cut, including aimed
+                // diagonals and the two descending blows before the finale.
+                float slope=blade.Y/Max(1,Abs(blade.X));
+                pose=k<0?(group>=4?6:1):k>=5?(last && k<=7?4:0):
+                    slope switch{< -1.5f=>3,< -.35f=>5,< .35f=>2,< 1.65f=>4,_=>7};
             }
             Trace(Stroke.Flash,1400+slot,start,edge,last?32:group==4?19:14,k+10,10,last?12:7,ink,recipients[slot]);
             if(k<0)
@@ -376,7 +375,7 @@ internal sealed partial class PlayField
         if(!last && age>=tail)
         {
             FieldMark(Emblem.Ribbon,start,10,5,t,to:p);
-            pose=1;
+            pose=group>=4?6:1;
         }
         NightActor(0,MobKind.Simon,p,pose,left,size:1.26f,hit:last && age-setup is >=0 and <=6?25:0);
     }
@@ -386,6 +385,7 @@ internal sealed partial class PlayField
     // the end. There is no new aim assist on the reprise.
     void Canvas(int t)
     {
+        const float painterSize=1.25f;
         var home=At(.66f,.33f);
         var p=LerpBeat(At(.36f,-.19f),home,t,0,24);
         bool left=true;
@@ -413,8 +413,14 @@ internal sealed partial class PlayField
             p=LerpBeat(from,to,k,0,7);
             if(k>=14)continue;
             pose=k<0?1:k<8?2+j%2:4;
-            var tip=p+Polar(AngleOf(v)-.64f*flip,scale*63);
-            if(k<0)FieldMark(Emblem.Spark,tip,32,hues[j],t);
+            if(k<0)
+            {
+                // PaintPainter's raised brush points upwards, even when
+                // the remembered stroke goes down towards a guest.
+                float unit=NightUnit(MobKind.Paintress,new(pose,left,false,painterSize,0));
+                var tip=p+new Vector2(left?-53:53,-28)*unit;
+                FieldMark(Emblem.Spark,tip,32,hues[j],t);
+            }
             Trace(Stroke.Brush,1600+j,pins[4+j],pins[8+j],15,k+13,13,10,hues[j],recipients[j]);
             if(k is >=0 and <8)
             {
@@ -506,6 +512,6 @@ internal sealed partial class PlayField
             }
             if(t==317)BrokenCrown(p,7,13,.43f,18,Needle,5,.014f,34,.28f);
         }
-        NightActor(0,MobKind.Paintress,p,pose,left,size:1.25f,hit:pose is 2 or 3 && t>26?18:0);
+        NightActor(0,MobKind.Paintress,p,pose,left,size:painterSize,hit:pose is 2 or 3 && t>26?18:0);
     }
 }

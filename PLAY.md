@@ -1,4 +1,4 @@
-# 桌上幻想乡 1.7.1 · 来客簿与符卡玩闹
+# 桌上幻想乡 1.7.2 · 来客簿与符卡玩闹
 
 按 **Ctrl + Alt + P**，点一次 **开启玩闹**。接下来谁出招、什么时候出招都由桌上的来客自己决定。收起来客簿，等她们玩起来就好。再按 **Ctrl + Alt + P** 可随时关闭。
 
@@ -22,14 +22,14 @@
 | `play boss list 丝之歌` | 只看该作品的首领，支持 Tab 补全 |
 | `play boss 星西蒙`、`play boss 风雪`、`play boss 蚁后` | 用别名点播首领 |
 | `play boss 黑夜`、`play boss 法环`、`play boss 影之刃`、`play boss 33`、`play boss 丝之歌` | 按作品连战 |
-| `play boss 异界` | 黑夜君临之外的 15 场，共约 9 分 02 秒 |
+| `play boss 异界` | 黑夜君临之外的 15 场，共约 9 分 05 秒 |
 | `play boss 王三狼` 或 `play boss wolves` | 三狼分身冲锋、插剑三连掀地与跳斩 |
 | `play boss 玉鼎` 或 `play boss 温酒斩` | 第一轮扫下方，回马后扫上方。红光亮起时锁定追刀的位置 |
 | `play boss 指母` 或 `play boss 虚幻小宇宙` | 水面升出的暗星依次爆开，随后两束星流绕黑洞旋转 |
 | `play boss 开天`、`play boss 风暴`、`play boss 神兵` | 分别点播布德奇冥、艾德雷和哈尔莫妮亚 |
 | `play boss 灌篮`、`play boss 拔杖` | 废王先砸两次巨球，后用手杖留下三道裂痕。两个别名都从入场开始 |
 | `play boss 红甲虫`、`play boss 王虫` | 从红甲虫阶段开始，随后转为红蛾 |
-| `play boss all` | 依次挑战 24 位首领，共约 14 分 22 秒 |
+| `play boss all` | 依次挑战 24 位首领，共约 14 分 25 秒 |
 | `play status` | 查看当前招式、迎击次数和反击成功场数 |
 | `play cancel` | 结束试放，来客归位 |
 

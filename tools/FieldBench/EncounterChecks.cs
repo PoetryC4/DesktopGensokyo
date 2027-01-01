@@ -535,6 +535,12 @@ static partial class EncounterChecks
                 At(storm,t);
                 Check(storm.Beams.Count(b=>b.WidthAt(0)>0)>=60);
                 Check(storm.Runners.All(r=>Distance(r.Pos)<1));
+                if(t is 96 or 146 or 228 or 309)
+                {
+                    var rain=storm.Bullets.Where(b=>b.Style==Shot.Rice && b.KeepForPath).ToArray();
+                    Check(rain.Length>100 && rain.All(b=>b.Live(0) && Distance(b.Pos)>1));
+                    Check(rain.Any(b=>Distance(b.Pos)>1.35f));
+                }
                 Check(Distance(storm.Mobs.Single().Pos)<1);
             }
             Check(At(storm,310).Beams.Count==0 && storm.Bullets.Count==0);

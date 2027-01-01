@@ -71,6 +71,7 @@ internal sealed partial class PlayField
         var right=hub+StormRadius*new Vector2(.61f,-.43f);
         var high=hub-StormRadius*new Vector2(0,.58f);
         if(t is >=StormWall and <StormEnd)ThunderWall(t);
+        if(t==StormLock)OutsideSquall(hub,StormRadius,StormEnd-StormLock,true);
         if(t==265)
         {
             var group=LockOn(2260);

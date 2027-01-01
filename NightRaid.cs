@@ -23,16 +23,16 @@ internal static class NightRaid
         Act(Placidusax,288,"普拉顿桑克斯","龙王","龙王的凋亡","离开红雷落点，观察两只龙头接下来的扫向","龙王","普拉顿","凋亡","双头龙","placidusax"),
         Act(Radahn,312,"拉塔恩","米凯拉的王","重力陨星与分身斩","让开陨石，四道残影后还有本体和圣光","米塔恩","约定之王","分身斩","拉塔恩二阶段","radahn"),
         Act(Metyr,462,"梅蒂尔","指头之母","虚幻小宇宙与双极星流","金边小球升空后才爆开，提防黑洞两端扫来的星流","指母","梅蒂爾","指头之母","虚幻小宇宙","小宇宙","黑洞","双极星流","环绕扫射","metyr"),
-        Act(Firewheel,310,"火流星","鬼差队长","内外双火轮","先穿外圈再切内圈，留意收链时的回旋","火流星","火轮","内外火圈","firewheel"),
+        Act(Firewheel,340,"火流星","鬼差队长","内外双火轮","看火轮升起，大圈压下往里收，小圈压下往外退","火流星","火轮","内外火圈","firewheel"),
         Act(Moyuan,336,"魔渊","暗魔天堡之主","赤龙起柱","红线锁定后让过拳锋，别折回即将腾起的龙柱","叶师傅","龙柱","魔淵","moyuan"),
         Act(Snowblade,310,"风雪刀客","雪中独行","封雪连斩","霜域内行动变慢，趁收刀时跳出风雪","刀客","风雪","范围减速","snowblade"),
         Act(Yuding,384,"玉鼎","偃月刀偶","青龙偃月刀与温酒斩","看清刀光蓄势的半场，避过温酒斩后还要让开追刀","刀偶","玉鼎刀偶","青龙偃月刀","偃月刀","温酒","温酒斩","yuding"),
         Act(Lampmaster,319,"源色司灯","无尽楼灯影","光明爆炸","点灯后先穿白色光爆，再让开迟到的橙色火线","司灯","光爆","lampmaster"),
-        Act(Clea,366,"觉醒的克莱雅","无尽楼画师","强大经怪连招","留意画环里即将走出的经怪和地上的金色笔迹","克莱雅","觉醒克莱雅","经怪","clea"),
+        Act(Clea,366,"觉醒的克莱雅","无尽楼画师","强大经怪连招","顺着金线辨认她操控的经怪，避开地面的笔迹","克莱雅","觉醒克莱雅","经怪","clea"),
         Act(Simon,397,"西蒙","异途的星","光柱连击","数一数亮起的光柱，每一柱对应一次出剑","星西蒙","异途的星西蒙","西蒙连击","simon"),
         Act(Paintress,352,"绘母","巨石碑下","画笔与墨潮","避开近身挥击，记住空中最后一笔的方向","绘母","画母","paintress"),
         Act(Silk,326,"圣母灵丝","苍白之母","织针与丝网","避开突进，趁织针归位时从线间穿过","灵丝圣母","丝母","崇高圣母灵丝","灵丝","silk"),
-        Act(Dia,324,"生质迪娅","深海之光","共鸣潮汐","追踪光泡的位置，避开相交的波纹和垂落的光束","迪娅","生质迪亚","迪亚","dia"),
+        Act(Dia,324,"生质迪娅","深海之光","共鸣潮汐","追踪光泡的位置，避开相交的波纹和垂落的光束","迪娅","生质迪亚","生质蒂娅","迪亚","dia"),
         Act(Carmelita,341,"卡梅莉塔","斯卡尔歌后","蚁群舞曲","避开伴舞的长矛，等歌后落地再穿裙摆","蚁后","歌后","歌后卡梅莉塔","卡梅丽塔","carmelita")
     ];
     internal static readonly WaveRoute[] Singles=Acts.Select(a=>new WaveRoute(a.Name,[a],null,a.Aliases)).ToArray();
@@ -107,6 +107,27 @@ internal sealed partial class PlayField
 
     // Visual size and vulnerable area need not match. A hovering boss can
     // receive friendly fire without hurting visitors standing underneath.
+    // A hovering Reimu is 86 opaque pixels high, independent of desktop
+    // resolution. Cap the *body* around two Reimus; allow blades, ribbons
+    // and crests to overhang. Use the very same unit for hand-tied effects.
+    internal float NightUnit(MobKind kind,NightPose pose)
+    {
+        float original=Math.Clamp(2*scale*pose.Size,1,6);
+        float limit=kind switch
+        {
+            MobKind.Nightlord=>2.10f, MobKind.Scales=>2.45f,
+            MobKind.Dregs=>2.12f, MobKind.Lampmaster=>2.15f,
+            MobKind.Harmony when pose.Pose<14=>2.55f*pose.Size/1.12f,
+            MobKind.Radahn=>1.90f, MobKind.RadahnEcho=>1.67f,
+            MobKind.Firewheel=>WheelUnit, MobKind.Moyuan=>2f, MobKind.Snowblade=>2f,
+            MobKind.Yuding=>2f, MobKind.Clea or MobKind.Simon=>2.18f,
+            MobKind.Paintress=>1.85f, MobKind.Silk=>1.64f,
+            MobKind.Dia or MobKind.Carmelita=>1.80f, MobKind.Chorus=>1.55f,
+            _=>original
+        };
+        return Math.Min(original,limit);
+    }
+
     void NightActor(int id,MobKind kind,Vector2 at,int pose=0,bool left=false,bool charging=false,
         float size=1f,float hit=0,bool target=true)
     {

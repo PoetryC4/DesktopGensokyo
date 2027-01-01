@@ -118,6 +118,7 @@ internal static partial class PlayArt
             or Shot.CinderRock or Shot.JadeArc or Shot.GravityStone;
         Color outline=soft ? Color.FromArgb(shape==Shot.WindSeal ? 108 : 160,edge) : Ink;
         Color[] pigments=[outline,dark,tone,Blend(tone,White,.52f),Color.White,Gold];
+        if(shape==Shot.WispFire)pigments[5]=Rgb(0xcaffbb);
 
         // Fractured stone has a dark body, so the incandescent fissures and
         // orbit read against a bright desktop as well as a dark one.

@@ -20,6 +20,7 @@ internal sealed partial class PlayField
     static int[] WorldPalette(WaveKind k)=>k switch
     {
         WaveKind.Yuding=>jadePaint,WaveKind.Metyr=>metyrPaint,
+        WaveKind.Firewheel=>ghostPaint,
         >=WaveKind.Silk=>lacePaint,>=WaveKind.Lampmaster=>canvasPaint,>=WaveKind.Firewheel=>inkPaint,_=>dragonPaint
     };
     internal string Callout { get; private set; }="";

@@ -118,10 +118,15 @@ internal static partial class WaveArt
         }
         if(a is >=0 and <100 && f.Mobs.Count>0)return;
         if(f.Mobs.Count!=1 || f.Mobs[0].Night is not {} pose || pose.Pose is <3 or >6)return;
-        // A trailing moon arc on the same side as the blade.
+        // Start the trail at the tip of PaintSky's held sword cel.
         var at=f.Mobs[0].Pos;
         float sign=pose.Left?-1:1;
-        float blade=(pose.Left?PI:0)+sign*((pose.Pose-3)*.66f-.68f);
+        Vector2 tip=pose.Pose switch
+        {
+            3=>new(49,-37),4=>new(54,-5),5=>new(46,27),_=>new(19,43)
+        };
+        float blade=Atan2(tip.Y,sign*tip.X);
+        float swordRadius=tip.Length()*f.NightUnit(MobKind.Nightlord,pose);
         for(int pass=0;pass<4;pass++)
         {
             pen.Color=Rgb(pass==0?0xdcffff:0x4dcaff,213-pass*55);
@@ -130,7 +135,7 @@ internal static partial class WaveArt
             for(int j=0;j<24;j++)
             {
                 float angle=blade-sign*j*.071f;
-                var p=at+new Vector2(Cos(angle),Sin(angle))*((121-j*1.8f-pass*6)*scale);
+                var p=at+new Vector2(Cos(angle),Sin(angle))*(swordRadius*(1-(j*1.8f+pass*6)/121f));
                 if(j!=0)g.DrawLine(pen,Pt(prev),Pt(p));
                 prev=p;
             }

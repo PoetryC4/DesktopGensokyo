@@ -20,6 +20,27 @@ static partial class EncounterChecks
         static int Live(PlayField f,Stroke s)=>f.Beams.Where((b,i)=>f.Materials[i]==s && b.WidthAt(0)>0).Count();
         static Vector2 Tip(PlayBeam b)=>b.Origin+b.Axis*b.Length;
 
+        // Body pixels stay readable beside a fixed-size visitor at high DPI.
+        // Preserve the full arena scaling of beasts and the falling weapons.
+        var sample=NightRaid.Find("米塔恩")!.Card();
+        foreach(var (w,h) in new[]{(1280,720),(1920,1080),(3840,2160)})
+        {
+            var scene=new PlayField(w,h,sample,Team,Seed);
+            var pose=new NightPose(0,false,false,1.18f,0);
+            float original=Math.Clamp(2*scene.PixelScale*pose.Size,1,6);
+            foreach(var beast in new[]{MobKind.Bayle,MobKind.Placidusax,MobKind.Frost,MobKind.Maw,MobKind.Wolf})
+                Check(scene.NightUnit(beast,pose)==original);
+            Check(scene.NightUnit(MobKind.Harmony,pose with {Pose=17})==original);
+            foreach(var (kind,body) in new[]{(MobKind.Clea,76),(MobKind.Simon,75),(MobKind.Silk,105),
+                (MobKind.Dia,95),(MobKind.Carmelita,92),(MobKind.Moyuan,85),(MobKind.Radahn,92),
+                (MobKind.Firewheel,86),(MobKind.Yuding,81),(MobKind.Snowblade,90)})
+            {
+                float u=scene.NightUnit(kind,pose);
+                Check(u<=original && u*body is >=150 and <=190);
+                Check(u==scene.NightUnit(kind,pose with { Left=true, Charging=true }));
+            }
+        }
+
         var dragon=Solo(Bayle,Team);
         Check(At(dragon,0).Mobs.Single().Pos.X<0);
         Check(At(dragon,123).StageMarks.Count(m=>m.Shape==Emblem.Brand)==1);
@@ -97,18 +118,36 @@ static partial class EncounterChecks
         Check(Jets(At(mother,406)).Length==0 && At(mother,433).Mobs.Single().Radius>0);
 
         var wheel=Solo(Firewheel,Team);
+        Check(wheel.Palette.All(c=>(c>>8&255)>(c>>16&255) && (c>>8&255)>(c&255)));
         Check(At(wheel,69).Mobs.Single().Night?.Pose==4 && At(wheel,73).Mobs.Single().Night?.Pose==5);
         Check(At(wheel,82).Bullets.Any(b=>b.Style==Shot.WispFire));
-        Check(Live(At(wheel,107),Stroke.Chain)==36 && Live(At(wheel,111),Stroke.Chain)==72);
-        var weights=wheel.StageMarks.Where(m=>m.Shape==Emblem.Gem).Select(m=>m.P).ToArray();
-        var hub=wheel.Mobs.Single().Pos;
-        var next=At(wheel,113).StageMarks.Where(m=>m.Shape==Emblem.Gem).Select(m=>m.P).ToArray();
-        static float Turn(Vector2 a,Vector2 b)=>a.X*b.Y-a.Y*b.X;
-        Check(weights.Length==2 && next.Length==2);
-        Check(Turn(weights[0]-hub,next[0]-hub)*Turn(weights[1]-hub,next[1]-hub)<0);
-        Check(Live(At(wheel,161),Stroke.Chain)==0 && Live(wheel,Stroke.Tide)>0);
-        Check(At(wheel,194).Bullets.Count(x=>x.PositionAt!=null)==36);
-        Check(At(wheel,218).StageMarks.Count(m=>m.Shape==Emblem.Ember)>=6);
+        var large=wheel.WheelAxes(true);
+        var small=wheel.WheelAxes(false);
+        Check(large.X>1.7f*small.X && large.Y>1.6f*small.Y);
+        foreach(int start in new[]{86,135,238,287})
+        {
+            if(start==238)
+            {
+                Check(At(wheel,185).Bullets.Count(x=>x.PositionAt!=null)==36);
+                Check(At(wheel,206).StageMarks.Count(m=>m.Shape==Emblem.Ember)>=6);
+            }
+            bool outer=start is 86 or 238;
+            var axes=outer?large:small;
+            float Distance(Vector2 point)=>((point-wheel.WheelHub)/axes).Length();
+            var high=Mark(At(wheel,start+10),Emblem.Ring);
+            var hold=Mark(At(wheel,start+26),Emblem.Ring);
+            var falling=Mark(At(wheel,start+30),Emblem.Ring);
+            Check(Near(high.P,hold.P) && high.P.Y<falling.P.Y && falling.P.Y<wheel.WheelHub.Y);
+            Check(MathF.Abs(high.Q.X-axes.X)<.1f && Live(wheel,Stroke.Flame)==0);
+            for(int j=31;j<47;j++)
+            {
+                At(wheel,start+j);
+                Check(Live(wheel,Stroke.Flame)==48 && wheel.StageMarks.All(m=>m.Shape!=Emblem.Ring));
+                Check(wheel.Bullets.Count>100 && wheel.Bullets.All(b=>b.Live(0) && (Distance(b.Pos)>1)==outer));
+                Check(outer?wheel.Bullets.Any(b=>Distance(b.Pos)>1.5f):wheel.Bullets.Any(b=>Distance(b.Pos)<.1f));
+            }
+            Check(At(wheel,start+47).Beams.Count==0 && wheel.Bullets.Count==0);
+        }
 
         // Two green cuts, first below and then above the white seam.
         var jade=Solo(Yuding,Team);
@@ -184,6 +223,10 @@ static partial class EncounterChecks
         }
         Check(At(lamp,285).StageMarks.All(m=>m.Shape!=Emblem.Eclipse));
 
+        var anchor=Solo(Clea,Team);
+        var still=At(anchor,18).Mobs.Single(x=>x.Kind==MobKind.Clea).Pos;
+        for(int tick=19;tick<anchor.CurrentWave.Beats;tick++)
+            Check(At(anchor,tick).Mobs.Single(x=>x.Kind==MobKind.Clea).Pos==still);
         var atelier=Solo(Clea,Team);
         var lancer=At(atelier,46).Mobs.Single(x=>x.Kind==MobKind.Nevron);
         Check(lancer.Hp==0 && lancer.Radius>0 && lancer.Night?.Pose==1);

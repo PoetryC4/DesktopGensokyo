@@ -21,25 +21,34 @@ internal sealed partial class PlayField
         }
     }
 
-    // Two bronze chain weights pull back before the mask comes off.
-    // The second phase uses green ghost fire, not the first phase's brass.
+    // Two chains bite in sequence. Removing the mask reveals the same
+    // green flame as the weights. The collar fountains separate two pairs.
     void Firewheels(int t)
     {
         var core=At(.5f,.47f);
+        int turn=WheelTime(t,out bool outer);
+        bool casting=turn is >=0 and <WheelEnd;
         var p=t switch
         {
             <20=>LerpBeat(At(1.14f,.43f),At(.68f,.32f),t,0,20),
             <71=>LerpBeat(At(.68f,.32f),core,t,38,30),
-            <173=>core,
-            <218=>LerpBeat(core,At(.26f,.32f),t,176,20)-At(0,.14f*Sin(PI*Part(t,176,20))),
-            _=>LerpBeat(At(.26f,.32f),At(.73f,.42f),t,218,58)
+            _=>core
         };
+        if(casting)p-=At(0,.16f*(Part(turn,3,7)-Part(turn,WheelDrop,WheelHit-WheelDrop)));
+        // The smaller wheel buries the centre. Spring to its far shoulder
+        // before contact, then return only after the fire has subsided.
+        float leap=outer?0:Part(turn,WheelLift,11)-Part(turn,WheelEnd,7);
+        p+=At(t<WheelSecond?.31f:-.31f,-.105f)*leap;
         int pose=t switch
         {
-            <20=>1,<45=>2,<59=>3,<69=>0,<73=>4,<85=>5,<163=>6+(t/3)%2,<183=>8,
-            <216=>5, <276=>7+(t/5)%2,_=>5
+            <20=>1,<45=>2,<59=>3,<69=>0,<73=>4,_=>5
         };
-        NightActor(0,MobKind.Firewheel,p,pose,t<52,size:1.18f);
+        if(casting)pose=turn switch
+        {
+            <WheelLift=>6+(turn/2)%2,<WheelDrop=>5,<WheelHit+5=>8,_=>6
+        };
+        NightActor(0,MobKind.Firewheel,p,pose,t<52 || leap>.2f && t<WheelSecond,size:1.18f);
+        float unit=WheelUnit;
         if(t is >=14 and <=65)
         {
             if(t==14)
@@ -51,7 +60,9 @@ internal sealed partial class PlayField
             {
                 float side=j==0?-1:1;
                 int a=t-17-12*j;
-                var palm=p+new Vector2(side*59,-8)*scale;
+                float hand=pose is 2 or 3?31:24;
+                float dy=pose switch {1=>6,2=>5*side,3=>t<52?-5*side:5*side,_=>8};
+                var palm=p+new Vector2(side*hand,-8+dy)*unit;
                 var foot=pins[j];
                 float outwards=Part(a,8,9)-Part(a,21,12);
                 var ball=Vector2.Lerp(palm,foot,outwards)+At(side*.065f,-.17f)*Sin(PI*outwards);
@@ -62,7 +73,7 @@ internal sealed partial class PlayField
                 Trace(Stroke.Chain,410+j,palm,ball,8,a-10,7,15,4,recipients[j]);
                 if(a==17)
                 {
-                    Impact(foot,0xffb639,139);
+                    Impact(foot,0x79ff59,139);
                     BrokenCrown(foot,5,9,.09f,14,Square,4,side*.022f,42);
                 }
                 if(a is >=21 and <=31 && a%2==1)StrokeTrail(ball,foot-palm,t,4,Small,2,10);
@@ -71,77 +82,30 @@ internal sealed partial class PlayField
         if(t is >=60 and <89)
         {
             Callout="鬼火 · 解面";
-            FieldMark(Emblem.Aura,p-new Vector2(0,55*scale),54,6,t);
-            if(t==72)Impact(p,0xbdff47,173);
+            FieldMark(Emblem.Aura,p-new Vector2(0,29*unit),54,6,t);
+            if(t==72)Impact(p,0x9bff57,173);
             if(t is 74 or 79 or 84)
             {
                 for(int i=0;i<7;i++)
                 {
                     float a=Tau*i/7+(t-74)*.026f;
                     for(int j=0;j<6;j++)
-                        Fire(p,a+.04f*j,10+j*1.9f,j%2==0?WispFire:Small,6,spin:.014f,lifetime:40);
+                        Fire(p,a+.04f*j,10+j*1.9f,j%2==0?WispFire:Small,6,spin:.014f,lifetime:26);
                 }
             }
         }
+        if(casting)WheelStrike(turn,outer,p);
+        if(t is >=184 and <WheelSecond)Callout="鬼火 · 磷雨涌泉";
 
-        // Inner and outer arms revolve in opposite directions. The weights
-        // lay down a trail, the pair hangs overhead, then the rims rain down.
-        for(int ring=0;ring<2;ring++)
-        {
-            int a=t-84-ring*12;
-            if(a is <0 or >=104)continue;
-            int sign=ring==0?1:-1;
-            var span=At(ring==0?.397f:.213f,ring==0?.336f:.184f);
-            float growth=.17f+.83f*Part(a,0,15);
-            float roll=Part(t,149,20);
-            float angle=1.1f*ring+sign*(Min(64,a)*.066f+Max(0,a-64)*.017f);
-            var center=core+At(0,-.10f*Part(t,129,19)+roll*.20f);
-            var radius=span*(growth+roll*.065f);
-            var end=center+radius*Polar(angle,1);
-            if(t<=160)
-            {
-                FieldMark(Emblem.Gem,end,17,6,t);
-                if(a<38)FieldMark(Emblem.Ribbon,p,4,6,t,to:end);
-                FieldMark(Emblem.Ember,end,17,6,t);
-                int alive=161-(84+ring*12)-14;
-                BrokenLoop(Stroke.Chain,440+ring*64,center,radius,3,16,TightField?5:4,
-                    angle,9,a,14,alive,6);
-                for(int j=0;j<48;j++)
-                {
-                    if(j%16<(TightField?5:4))continue;
-                    float theta=angle+Tau*j/48;
-                    var tip=center+radius*Polar(theta,1);
-                    if(a>=14 && (j+a)%3==0)FieldMark(Emblem.Ember,tip,15,6,t);
-                    if(a is >=18 and <52 && a%5==0 && j%4==0)
-                        Fire(tip,theta+sign*Down,13,WispFire,6,spin:sign*.035f,lifetime:27);
-                }
-                if(t is >=114 and <149)Callout="双轮 · 内外逆转";
-            }
-            // A snapshot at the hang. Each curtain occupies a piece of the
-            // former circumference. The holes are staggered on the two rims.
-            for(int j=0;j<15;j++)
-            {
-                if(j%5==ring || j%5==2 && TightField)continue;
-                int b=t-146-ring*9-j%3;
-                float theta=Tau*j/15+.34f*ring;
-                var foot=core+span*Polar(theta,1)+At(0,.07f);
-                Trace(Stroke.Tide,580+ring*20+j,foot-At(0,.245f),foot,11,b,12,8,6);
-                if(b==12)
-                {
-                    Impact(foot,0xb5f53d,59);
-                    Fire(foot,theta,12,WispFire,6,spin:sign*.042f,lifetime:32);
-                }
-            }
-        }
         // The open collar launches jets that curve down into toxic fountains.
         for(int salvo=0;salvo<3;salvo++)
         {
-            int a=t-193-salvo*25;
-            if(a<0 || a>42)continue;
+            int a=t-184-salvo*13;
+            if(a<0 || a>33)continue;
             if(a==0)
             {
-                var mouth=p-Vector2.UnitY*56*scale;
-                Impact(mouth,0xb5ed23,79);
+                var mouth=p-Vector2.UnitY*28*unit;
+                Impact(mouth,0x73f64a,79);
                 for(int j=0;j<9;j++)
                 {
                     float x=.07f+.105f*j+.03f*(salvo%2);
@@ -167,12 +131,12 @@ internal sealed partial class PlayField
                     FieldMark(Emblem.Ember,foot,31*erupt,6,t+j);
                     if(b==4)
                         for(int n=-2;n<=2;n++)
-                            Fire(foot,-Down+n*.116f,19+n%2,WispFire,6,gravity:.71f,lifetime:39);
+                            Fire(foot,-Down+n*.116f,19+n%2,WispFire,6,gravity:.71f,lifetime:28);
                 }
                 if(b==0)
                 {
-                    Impact(foot,0xbcff3a,73);
-                    if((j+salvo)%4!=0)Crest(foot,-Down,.83f,4,13+j%3,WispFire,6,(j%2==0?1:-1)*.013f,35,1);
+                    Impact(foot,0x76ff6a,73);
+                    if((j+salvo)%4!=0)Crest(foot,-Down,.83f,4,13+j%3,WispFire,6,(j%2==0?1:-1)*.013f,25,1);
                 }
             }
         }
@@ -323,6 +287,7 @@ internal sealed partial class PlayField
     // the option to step out of the combo.
     void SnowDuel(int t)
     {
+        const float duelistSize=1.22f;
         var ledge=At(.70f,.32f);
         var p=LerpBeat(At(1.16f,.78f),ledge,t,0,17);
         bool left=true;
@@ -373,8 +338,11 @@ internal sealed partial class PlayField
                 if(k>17)continue;
                 if(k<0)
                 {
-                    FieldMark(Emblem.Spark,p+new Vector2(sign*37,-18)*scale,25+(k+10)*5,hue,t);
                     pose=i==2?4:1;
+                    // The jewel on the guard moves inwards on the red tell.
+                    float unit=NightUnit(MobKind.Snowblade,new(pose,left,false,duelistSize,0));
+                    var guard=pose==4?new Vector2(sign*5,-14):new Vector2(sign*12,-19);
+                    FieldMark(Emblem.Spark,p+guard*unit,25+(k+10)*5,hue,t);
                 }
                 Trace(Stroke.Frost,940+i,from,to,i==2?17:11,k+10,10,7,hue);
                 if(k is >=0 and <=6)
@@ -433,6 +401,6 @@ internal sealed partial class PlayField
                 }
             }
         }
-        NightActor(0,MobKind.Snowblade,p,pose,left,size:1.22f,hit:contact);
+        NightActor(0,MobKind.Snowblade,p,pose,left,size:duelistSize,hit:contact);
     }
 }

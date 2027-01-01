@@ -22,7 +22,8 @@ internal sealed partial class PlayField
     {
         if(t==0)DregCuts.Clear();
         var floor=DregCrater;
-        var brace=floor+new Vector2(92,-72)*scale;
+        float grip=NightUnit(MobKind.Dregs,new(0,false,false,1.23f,0))/2.46f;
+        var brace=floor+new Vector2(92,-72)*grip;
         var apex=At(.59f,.415f);
         int pose=t switch
         {
@@ -41,7 +42,7 @@ internal sealed partial class PlayField
             _=>HollowLeg(brace+At(0,.018f),At(.2f,.30f),t,55,DregIntro)-At(0,.132f*Sin(PI*BeastStep(t,55,19)))
         };
         NightActor(0,MobKind.Dregs,p,pose,size:1.23f);
-        var lifted=p+new Vector2(-94,-116)*scale;
+        var lifted=p+new Vector2(-94,-116)*grip;
         float press=t switch
         {
             <28=>BeastStep(t,22,6),
@@ -99,7 +100,7 @@ internal sealed partial class PlayField
         int delta=t-DregFirst;
         int pass=Math.Clamp((delta+12)/DregStride,0,2);
         int a=delta-pass*DregStride;
-        var plant=DregRoot-new Vector2(88,64)*scale;
+        var plant=DregRoot-new Vector2(40,29)*NightUnit(MobKind.Dregs,new(0,false,false,1.1f,0));
         int release=t-DregPull;
         int pose=release switch
         {

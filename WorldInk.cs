@@ -6,7 +6,7 @@ internal static partial class WaveArt
     static int WorldTint(MobKind k)=>k switch
     {
         MobKind.Bayle=>0xff6836,MobKind.Placidusax=>0xffeb9a,MobKind.Radahn=>0xefaf51,
-        MobKind.RadahnEcho=>0xffefc8,MobKind.Moyuan=>0xff2c46,MobKind.Firewheel=>0xff9842,
+        MobKind.RadahnEcho=>0xffefc8,MobKind.Moyuan=>0xff2c46,MobKind.Firewheel=>0x97ff34,
         MobKind.Metyr=>0xffc7ff,MobKind.Yuding=>0x52ffd1,
         MobKind.Snowblade=>0x93f2ff,MobKind.Clea or MobKind.Nevron=>0xffab48,
         MobKind.Lampmaster=>0xc178ff,MobKind.Simon=>0xc6eeff,MobKind.Paintress=>0xf68f86,
@@ -39,6 +39,7 @@ internal static partial class WaveArt
     static void DrawWorld(Graphics g,PlayField f)
     {
         if(f.LocalBeat<0 || f.LocalBeat>=f.CurrentWave.Beats)return;
+        if(f.CurrentWave.Kind==WaveKind.Firewheel){DrawGhostFire(g,f);return;}
         if(f.CurrentWave.Kind==WaveKind.Metyr){DrawMetyr(g,f);return;}
         if(f.CurrentWave.Kind==WaveKind.Yuding)DrawYuding(g,f);
         using var ink=new WorldInk(g,f);
@@ -386,7 +387,7 @@ internal static partial class WaveArt
                         var basePt=p+Unit(phi)*new Vector2(1,.46f)*(r*.63f);
                         var tip=basePt+new Vector2(Cos(i*3+u)*.31f,-1)*(r*pulse*(.59f+i%4*.23f));
                         StrokeLine(basePt,tip,col,134,r*.34f);
-                        StrokeLine(basePt,Vector2.Lerp(basePt,tip,.72f),f.CurrentWave.Kind==WaveKind.Firewheel?0xe9ff79:0xffcd58,195,r*.18f);
+                        StrokeLine(basePt,Vector2.Lerp(basePt,tip,.72f),0xffcd58,195,r*.18f);
                     }
                     Spot(p,r*.66f,r*.27f,Milk,166);
                     break;

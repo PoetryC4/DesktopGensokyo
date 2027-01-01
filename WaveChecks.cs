@@ -219,7 +219,7 @@ sealed partial class Colony
             int[] frames=field.CurrentWave.Kind switch
             {
                 WaveKind.Wolves=>[45,92,223,244,276,309],
-                WaveKind.Maw=>[13,33,50,106,188,229],
+                WaveKind.Maw=>[18,80,114,153,227,284],
                 WaveKind.Moth=>[35,54,102,143,193,280],
                 WaveKind.Charger=>[13,26,93,194,223,239],
                 WaveKind.Scales=>[17,60,82,93,108,152],
@@ -231,12 +231,12 @@ sealed partial class Colony
                 WaveKind.Placidusax=>[39,61,122,152,183,211],
                 WaveKind.Radahn=>[45,102,126,164,187,204],
                 WaveKind.Metyr=>[55,120,149,163,278,322],
-                WaveKind.Firewheel=>[38,72,117,146,161,224],
+                WaveKind.Firewheel=>[34,104,120,155,173,225],
                 WaveKind.Moyuan=>[38,115,153,174,223,246],
                 WaveKind.Snowblade=>[44,55,105,164,216,278],
                 WaveKind.Yuding=>[32,72,109,117,157,310],
                 WaveKind.Lampmaster=>[47,88,132,146,224,287],
-                WaveKind.Clea=>[50,85,113,171,221,283],
+                WaveKind.Clea=>[46,92,113,161,221,283],
                 WaveKind.Simon=>[41,102,117,182,246,359],
                 WaveKind.Paintress=>[46,78,163,254,299,315],
                 WaveKind.Silk=>[23,58,91,121,185,252],

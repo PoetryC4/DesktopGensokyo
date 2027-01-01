@@ -213,21 +213,61 @@ internal static partial class WaveArt
             c.Line(d*foot,h-2,d*(foot+5),h-2,shell,2);
             c.Oval(d*foot,y+18,5,5,shell);
             c.Jewel(d*foot,y+17,4,clay,gold,sun);
-            for(int j=0;j<9;j++)
+        }
+
+        // The blonde rider and Radahn share a pivot, but not a silhouette.
+        // His hair falls as two continuous sheets behind the pauldrons.
+        int flax=echo?0xffedaf:0xffe3a3,cream=0xfff6d3,shade=echo?0xe9ac51:0xc3864e,
+            deep=echo?0xbb7a38:0x95553e,skin=echo?0xffffe6:0xffdfb1;
+        int hx=ox-5,hy=y-41,wind=swing?-14:pose==5?8:pose==6?-9:-5;
+        for(int d=-1;d<=1;d+=2)
+        {
+            int outer=ox+d*32,tail=outer+wind,h=y+(swing?5:pose==6?31:24);
+            c.Poly(shade,(hx,hy-7),(hx+d*9,hy-5),(ox+22*d,y-28),(outer,y-19),
+                (outer+6*d,y-6),(tail+5*d,h-6),(tail,h-12),(tail-6*d,h),
+                (tail-8*d,h-7),(tail-17*d,h+2),(ox+d*15,y-14),(ox,y-16));
+            c.Poly(flax,(hx,hy-6),(hx+d*8,hy-5),(outer-3*d,y-20),(outer+5*d,y-5),
+                (tail+4*d,h-10),(tail-2*d,h-17),(tail-5*d,h-4),(tail-11*d,h-16),(ox,y-17));
+            c.Curve(cream,6,1,(hx+d*6,hy-3),(outer+15*d,y-15),(tail+1*d,h-4));
+            c.Curve(sun,6,1,(hx,hy-3),(outer+8*d,y-16),(tail-9*d,h));
+            c.Curve(shade,2,1,(hx,hy-4),(outer+6*d,y-12),(tail-9*d,h-1));
+            c.Curve(cream,3,1,(hx,hy-2),(outer+6*d,y-19),(tail-17*d,h+3));
+            c.Curve(flax,2,1,(outer-4*d,y-20),(outer+18*d,y-7),(tail+10*d,h-16));
+            c.Curve(cream,1,1,(hx+5*d,hy-7),(outer+5*d,y-24),(outer+7*d,y-13));
+            c.Curve(shade,2,1,(hx+7*d,hy-5),(outer+9*d,y-13),(tail+3*d,h-12));
+            c.Curve(gold,3,1,(hx+7*d,hy-5),(outer+11*d,y-13),(tail+6*d,h-12));
+            c.Curve(flax,2,1,(outer+2*d,y-11),(outer+17*d,y+8),(tail+9*d,h-6));
+            c.Curve(shade,1,1,(hx+5*d,hy-4),(outer+1*d,y-16),(tail-14*d,h-6));
+        }
+        c.Poly(cream,(hx-3,hy+5),(hx+4,hy+4),(hx+5,hy+9),(ox+12,y-26),(ox+14,y-17),(ox-15,y-17),(ox-12,y-27),(hx-3,hy+9));
+        c.Stroke(shade,1,(hx-3,hy+6),(hx-3,hy+9),(ox-10,y-26));
+        c.Oval(hx,hy,11,11,deep);
+        c.Oval(hx,hy-1,10,10,flax);
+        c.Oval(hx+1,hy+2,7,8,deep);
+        c.Oval(hx+1,hy+2,6,7,skin);
+        c.Poly(cream,(hx,hy-9),(hx+7,hy-7),(hx+10,hy+1),(hx+4,hy-2),(hx+1,hy-4),
+            (hx-4,hy+1),(hx-7,hy+3),(hx-7,hy-6));
+        c.Curve(cream,4,1,(hx+1,hy-8),(hx-12,hy-6),(hx-8,hy+9));
+        c.Curve(sun,3,1,(hx+1,hy-7),(hx+10,hy-4),(hx+8,hy+9));
+        c.Curve(shade,1,1,(hx+1,hy-6),(hx-2,hy-1),(hx-7,hy+1));
+        c.Stroke(0x76402f,1,(hx-4,hy+1),(hx-3,hy+2),(hx-1,hy+2));
+        c.Stroke(0x76402f,1,(hx+3,hy+2),(hx+5,hy+2),(hx+6,hy+1));
+        c.Line(hx,hy+6,hx+2,hy+6,shade);
+        for(int d=-1;d<=1;d+=2)
+        {
+            c.Stroke(shade,2,(hx+8*d,hy-6),(hx+3*d,hy-5),(hx,hy-3));
+            c.Line(hx+d*7,hy-7,hx+d,hy-5,cream);
+            c.Line(hx+6*d,hy-7,hx+8*d,hy-11,gold);
+            for(int j=0;j<6;j++)
             {
-                int xx=17+j*3,yy=(swing?-2:11)+j%4*5;
-                c.Curve(j%2==0?0xdfab69:gold,6,1,(-6,y-23),(d*(18+j*4),y-23+j%3*5),(d*xx-5,y+yy));
-                c.Curve(j%2==0?sun:0xffdc91,3,1,(-6,y-24),(d*(18+j*4),y-25+j%3*5),(d*xx-5,y+yy));
+                int x=hx+d*(8+j%2+j),k=hy+2+j*3;
+                c.Oval(x,k,2,2,shade);c.Line(x-d,k-1,x+d,k+1,cream,2);
             }
         }
-        // The smaller rider's head and two luminous arms are distinct from
-        // Radahn's plumed helm and heavy articulated shoulders.
-        c.Oval(ox-4,y-29,7,9,gold);
-        c.Oval(ox-5,y-28,5,6,sun);
-        c.Line(ox-8,y-27,ox-6,y-26,clay);
-        c.Curve(sun,4,2,(ox-7,y-25),(ox-25,y-29),(ox-20,y-43));
-        for(int j=0;j<4;j++)c.Line(ox-21+j,y-42,ox-24+j*2,y-48+j%2,sun);
-        c.Curve(sun,3,2,(ox-2,y-23),(ox+18,y-29),(ox+23,y-15));
+        c.Jewel(hx,hy-5,2,deep,gold,cream);
+        c.Stroke(shade,1,(hx-6,hy-7),(hx-2,hy-9),(hx+4,hy-10),(hx+7,hy-8));
+        c.Curve(deep,1,1,(hx-6,hy-7),(hx-10,hy-5),(hx-10,hy+6));
+        c.Curve(deep,1,1,(hx+7,hy-7),(hx+10,hy-4),(hx+10,hy+5));
         c.Oval(ox,y-4,17,18,edge);
         c.Oval(ox,y-6,15,15,clay);
         for(int d=-1;d<=1;d+=2)
@@ -259,6 +299,19 @@ internal static partial class WaveArt
         }
         c.Jewel(ox,y-20,3,gold,sun,sun);
         c.Line(ox,y-17,ox,y-11,gold);
+        // Arms disappear under the mane and re-emerge over each shoulder.
+        // The two small hands lie on the gorget, well clear of his face.
+        foreach(int d in new[]{-1,1})
+        {
+            int a=ox+d*14,b=ox+d*11,m=ox+d*3,z=y+(d<0?-6:-4);
+            c.Stroke(edge,5,(a,y-21),(a,y-14),(b,y-10),(m,z));
+            c.Stroke(skin,4,(a,y-22),(a,y-14),(b,y-10),(m,z));
+            c.Stroke(cream,2,(a,y-22),(a,y-15),(b,y-11),(m,z-1));
+            c.Line(b,y-12,b-d*2,y-9,shade);
+            c.Line(m,z,ox-d,z+1,skin,2);
+            c.Line(m,z-1,ox,z,cream);
+            c.P(m-d,z+2,skin);
+        }
         for(int d=-1;d<=1;d+=2)
         {
             int handX=pose==1?16:pose==6?18:pose==5?20:27;
