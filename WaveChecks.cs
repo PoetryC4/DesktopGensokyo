@@ -237,7 +237,7 @@ sealed partial class Colony
                 WaveKind.Yuding=>[32,72,109,117,157,310],
                 WaveKind.Lampmaster=>[47,88,132,146,224,287],
                 WaveKind.Clea=>[46,92,113,161,221,283],
-                WaveKind.Simon=>[41,102,117,182,246,359],
+                WaveKind.Simon=>[54,102,113,119,124,356],
                 WaveKind.Paintress=>[46,78,163,254,299,315],
                 WaveKind.Silk=>[23,58,91,121,185,252],
                 WaveKind.Dia=>[39,88,119,171,202,292],

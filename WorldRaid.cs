@@ -5,7 +5,7 @@ using static Shot;
 // A line always has a finite start and end in the simulation. Material
 // selects how that hitbox is painted, without creating an extra hazard.
 internal enum Stroke { Flame, Solar, Thunder, Claw, Flash, Chain, Frost, Dragon, Brush, Silk, Song, Tide, Spear, Comet, Jade, Gravity }
-internal enum Emblem { Wing, Orb, Brand, Eclipse, Ripples, Portal, Ember, Aura, Snow, Lamp, Dial, Column, Ribbon, Pool, Spark, Cleave, Crystal, Gem, Wave, Drop, Ring, Root, Veil, Pocket, Abyss }
+internal enum Emblem { Wing, Orb, Brand, Eclipse, Ripples, Portal, Ember, Aura, Snow, Lamp, Dial, Column, Ribbon, Pool, Spark, Cleave, Crystal, Gem, Wave, Drop, Ring, Root, Veil, Pocket, Abyss, Greatsword }
 internal readonly record struct StageMark(Emblem Shape,Vector2 P,Vector2 Q,float Size,int Tint,int Step,float Angle);
 
 internal sealed partial class PlayField

@@ -526,7 +526,9 @@ internal static partial class WaveArt
         {
             if(mob.Night is {} pose)
             {
+                if(mob.Kind==MobKind.Simon)DrawSimonBlades(g,f,held:false);
                 if(mob.Kind!=MobKind.Nightlord)DrawNight(g,f,mob.Kind,mob.Pos,pose,false);
+                if(mob.Kind==MobKind.Simon)DrawSimonBlades(g,f,held:true);
                 continue;
             }
             bool book=mob.Kind is MobKind.RedBook or MobKind.GreenBook or MobKind.Glyph;

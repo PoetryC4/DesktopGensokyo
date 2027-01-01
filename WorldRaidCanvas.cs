@@ -237,9 +237,14 @@ internal sealed partial class PlayField
         if(t==331)BrokenCrown(p,7,10,.38f,19,Scale,4,.019f,34);
     }
 
-    // Each entry is one pillar, one colour and one sword stroke. Left-to-right
-    // order in the long combo is WGY / WGRY / WGY / WGR / WR / W.
-    static readonly int[][] swordGroups=[[5,6,4],[5,6,7,4],[5,6,4],[5,6,7],[5,7],[5]];
+    // Long combo at 33:36–33:47. Delays count beats after the white lead.
+    static readonly (int Color,int Delay)[][] swordGroups=[
+        [(5,0),(6,5),(4,14)], [(5,0),(6,4),(7,10),(4,14)],
+        [(5,0),(6,5),(4,14)], [(5,0),(6,5),(7,9)], [(5,0),(7,9)], [(5,0)]
+    ];
+    internal const int SimonReach=126, SimonGripX=16, SimonGripY=-10;
+    internal const int SimonRestX=26, SimonRestY=6;
+    const float SimonSize=1.26f, SwordAngle=PI/18;
     static readonly int[] swordEntries=[35,94,166,224,282,332];
 
     Vector2 SwordStep(int group)
@@ -269,115 +274,113 @@ internal sealed partial class PlayField
         }
         var order=swordGroups[group];
         var start=SwordStep(group);
-        var next=SwordStep(Math.Min(group+1,5));
+        bool last=group==swordGroups.Length-1;
         int age=t-swordEntries[group];
-        bool last=group==5;
-        int setup=last?23:14,interval=12;
-        int tail=setup+(order.Length-1)*interval+6;
-        int phase=last?0:swordEntries[group+1]-swordEntries[group];
-        var p=last?LerpBeat(start,At(.55f,.69f),age,setup,6):LerpBeat(start,next,age,tail,phase-tail);
-        int pose=last?6:group%2==0?0:1;
-        bool left=group is 1 or 4;
-        int pending=0;
+        int setup=last?23:14, elapsed=age-setup;
+        int tail=setup+order[^1].Delay+8;
+        bool left=group is 1 or 2 or 4 or 5;
+        var p=last?LerpBeat(start,At(.55f,.69f),age,setup,6)
+            :LerpBeat(start,SwordStep(group+1),age,tail,swordEntries[group+1]-swordEntries[group]-tail);
+        if(age>=tail)
+        {
+            if(!last)FieldMark(Emblem.Ribbon,start,10,5,t,to:p);
+            NightActor(0,MobKind.Simon,p,last?4:1,left,size:SimonSize);
+            if(last && elapsed<14)Callout="终式 · 落星";
+            return;
+        }
+
+        // One wind-up per group. The white sword stays in Simon's hand.
+        // Every other colour repeats the locked motion independently of him.
+        int stance=elapsed switch { <0=>8, <4=>9, _=>10 };
+        NightActor(0,MobKind.Simon,p,stance,left,size:SimonSize);
+        float unit=NightUnit(MobKind.Simon,new(stance,left,false,SimonSize,0));
+        var hand=p+new Vector2(left?-SimonGripX:SimonGripX,SimonGripY)*unit;
+        if(age==0)
+        {
+            if(group is 0 or 3)AimAt(group,3140+group,At(.50f,.59f));
+            else
+            {
+                recipients[group]=-1;
+                pins[group]=group switch
+                {
+                    1=>At(.22f,.48f),2=>At(.42f,.19f),4=>At(.42f,.85f),_=>At(.55f,.92f)
+                };
+            }
+            // Quantise only the bearing, once. The swing and all echoes now
+            // share the very same four native pixel poses and angular velocity.
+            float aim=last?Down:AngleOf(pins[group]-hand);
+            pins[group]=Polar(Round(aim/SwordAngle)*SwordAngle,1);
+        }
+        float direction=AngleOf(pins[group]);
+        float sweep=(group switch {0 or 2 or 4=>-1, _=>1})*4*SwordAngle;
+        float initial=direction-1.5f*sweep;
+        if(elapsed<0)
+        {
+            float gap=Min(92*scale,width*.088f);
+            for(int j=0;j<order.Length;j++)
+            {
+                float x=start.X+(j-(order.Length-1)*.5f+(order.Length%2==1?.46f:0))*gap;
+                var foot=new Vector2(x,Max(height*.42f,start.Y+height*.12f));
+                FieldMark(Emblem.Crystal,foot,12,order[j].Color,age,elapsed,new(x,0));
+            }
+            Callout=$"长连击 · 第 {group+1} 式 · {order.Length} 柱";
+        }
+        int hit=0;
         for(int j=0;j<order.Length;j++)
         {
-            int k=age-setup-j*interval;
-            int ink=order[j];
-            if(k<0)
+            var (ink,delay)=order[j];
+            int k=elapsed-delay;
+            if(k>=0)hit=j;
+            bool main=j==0;
+            // The long gold/red delay holds the copy poised at the starting
+            // edge. Give the previous blade time to leave that spot first.
+            int lead=main?setup:delay-order[j-1].Delay-2;
+            if(k< -lead || !main && k>=4)continue;
+            float axis=initial+sweep*(k<0?0:k<4?k:3.75f);
+            // He lowers his wrist after the lead. The copies stay at the
+            // original pivot, visibly detached from the resting hand.
+            var grip=k<4?hand:p+new Vector2(left?-SimonRestX:SimonRestX,SimonRestY)*unit;
+            var tip=grip+Polar(axis,SimonReach*unit);
+            StageMarks.Add(new(Emblem.Greatsword,grip,tip,unit,Palette[ink],k,sweep));
+
+            if(k>=4)continue;
+            // The solver forecasts this rotating, finite segment. Never
+            // extend a hit along the entire screen, or through the hilt.
+            Beam(hand,initial+sweep*k,sweep,9.5f*unit,k+lead,lead,4,
+                target:recipients[group],length:SimonReach*unit,ink:ink,emitter:1400+group*4+j,instant:true);
+            Materials.Add(Stroke.Flash);
+            if(k<0)continue;
+            if(k==0)Impact(tip,Palette[ink],last?146:74);
+            // Glass splinters fly from the passing edge, in its own colour.
+            int sign=sweep<0?-1:1;
+            for(int m=1;m<=4;m++)
             {
-                pending++;
-                float gap=Min(92*scale,width*.088f);
-                // Keep the middle count readable even with the raised sword.
-                float x=start.X+(j-(order.Length-1)*.5f+(order.Length%2==1?.46f:0))*gap;
-                float y=Max(height*.42f,start.Y+height*.12f);
-                var foot=new Vector2(x,y);
-                var zenith=new Vector2(x,0);
-                FieldMark(Emblem.Crystal,foot,12,ink,age,k,zenith);
+                var o=Vector2.Lerp(hand,tip,(m+1)/5f);
+                float a=axis+sign*(.72f+.085f*m);
+                Fire(o,a,12+m*2,Needle,ink,spin:.012f*sign,bloom:2,lifetime:32);
             }
-            if(k is < -10 or >9)continue;
-            int slot=group*4+j;
-            if(k==-10)
+            if(k==2)
             {
-                var q=AimAt(slot,3140+slot,At(.50f,.59f));
-                // The point is fixed at the glint. No tracking after that.
-                var u=Dir(q-start);
-                if(group==1)u=Dir(new Vector2(-1,(j-1.5f)*.23f));
-                if(group==2)u=Dir(new Vector2((j-1)*.62f,-1));
-                if(group==4)u=Dir(new Vector2(-.34f-j*.55f,1));
-                if(last)u=Vector2.UnitY;
-                pins[slot]=start+u*(last?height*.84f:Min(width*.64f,height*.88f));
-                if(group is 1 or 2 or 4 or 5)recipients[slot]=-1;
-            }
-            var edge=pins[slot];
-            var blade=edge-start;
-            float angle=AngleOf(blade);
-            var sign=(j+group)%2==0?1:-1;
-            if(k>=-6)
-            {
-                left=blade.X<0;
-                // Match the cel to the actual locked cut, including aimed
-                // diagonals and the two descending blows before the finale.
-                float slope=blade.Y/Max(1,Abs(blade.X));
-                pose=k<0?(group>=4?6:1):k>=5?(last && k<=7?4:0):
-                    slope switch{< -1.5f=>3,< -.35f=>5,< .35f=>2,< 1.65f=>4,_=>7};
-            }
-            Trace(Stroke.Flash,1400+slot,start,edge,last?32:group==4?19:14,k+10,10,last?12:7,ink,recipients[slot]);
-            if(k<0)
-            {
-                FieldMark(Emblem.Spark,start+Dir(blade)*70*scale,17+(k+10)*4,ink,t);
-                continue;
-            }
-            if(k==0)
-            {
-                Impact(start,Palette[ink],last?169:92);
-                for(int m=1;m<=11;m++)
-                {
-                    if((m+j)%4==0)continue;
-                    var o=start+blade*(m/12f);
-                    if(o.X<0 || o.X>=width || o.Y<0 || o.Y>=height)continue;
-                    for(int side=-1;side<=1;side+=2)
-                        Fire(o,angle+side*Down,12+m%3*2,Needle,ink,spin:.012f*sign,bloom:2,lifetime:32);
-                }
-            }
-            if(k<=6)
-            {
-                float turn=angle+sign*.076f*(k-5);
-                var end=start+Polar(turn,blade.Length()*.94f);
-                FieldMark(Emblem.Cleave,start,161+k*12,ink,t,turn-1.12f);
-                FieldMark(Emblem.Ribbon,start,13-k*1.5f,ink,t,to:end);
-            }
-            if(k==3)
-            {
-                Crest(start,angle,1.24f,last?23:11,19,Knife,ink,.013f*sign,31,1);
-                // The released colour peels away from the middle of the
-                // edge. Vary the fan with the stroke, keeping one cut per cue.
-                float turn=group switch{1=>.026f,2=>-.012f,3=>.017f,_=>.01f};
-                var hinge=Framed(start+blade*.50f,.045f,.08f,.94f);
+                Crest(tip,direction,1.24f,last?23:11,19,Knife,ink,.013f*sign,31,1);
                 int count=TightField?7:12;
                 for(int side=-1;side<=1;side+=2)
                 for(int m=1;m<=count;m++)
                 {
                     if(m%6==0)continue;
                     float phi=(m-.5f)*PI/count;
-                    Fire(hinge,angle+side*phi,15+m%3*2,m%3==0?Knife:Scale,ink,
-                        spin:turn*side*sign,bloom:2,lifetime:41);
+                    Fire(tip,direction+side*phi,15+m%3*2,m%3==0?Knife:Scale,ink,
+                        spin:.013f*side*sign,bloom:2,lifetime:41);
                 }
             }
-            if(last && k==6)
-            {
-                Impact(p,0xffffff,230);
-                BrokenCrown(p,8,14,.147f,20,Scale,5,.011f,38,.32f);
-                BrokenCrown(p,8,9,.147f,13,Needle,4,-.016f,36,.38f);
-            }
         }
-        if(pending>0)Callout=$"长连击 · 第 {group+1} 式 · 余 {pending} 斩";
-        else if(last && age<setup+14)Callout="终式 · 落星";
-        if(!last && age>=tail)
+        if(elapsed>=0)
+            Callout=last?"终式 · 落星":$"长连击 · 第 {group+1} 式 · {(hit==0?"起刀":"幻影追斩")} {hit+1}/{order.Length}";
+        if(last && elapsed==6)
         {
-            FieldMark(Emblem.Ribbon,start,10,5,t,to:p);
-            pose=group>=4?6:1;
+            Impact(p,0xffffff,230);
+            BrokenCrown(p,8,14,.147f,20,Scale,5,.011f,38,.32f);
+            BrokenCrown(p,8,9,.147f,13,Needle,4,-.016f,36,.38f);
         }
-        NightActor(0,MobKind.Simon,p,pose,left,size:1.26f,hit:last && age-setup is >=0 and <=6?25:0);
     }
 
     // Every brushstroke left by the close-range sequence is remembered.

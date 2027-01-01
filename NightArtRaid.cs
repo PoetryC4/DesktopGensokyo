@@ -78,7 +78,7 @@ internal static partial class WaveArt
             var prev=points[^1];
             foreach(var p in points){ Line(prev.X,prev.Y,p.X,p.Y,rgb);prev=p; }
         }
-        public Bitmap Bake(bool left,bool flash)
+        public Bitmap Bake(bool left,bool flash,int opacity=255)
         {
             var b=new Bitmap(N,N,PixelFormat.Format32bppPArgb);
             for(int i=1;i<N-1;i++)
@@ -92,7 +92,7 @@ internal static partial class WaveArt
                 }
                 else if(flash && rgb!=Ink)
                     rgb=((rgb&0xfefefe)>>1)+0x7f6f63;
-                b.SetPixel(left?N-1-i:i,j,Rgb(rgb));
+                b.SetPixel(left?N-1-i:i,j,Rgb(rgb,opacity));
             }
             return b;
         }
@@ -132,7 +132,7 @@ internal static partial class WaveArt
             giants[key]=image=c.Bake(pose.Left,flash);
         }
         float s=f.NightUnit(kind,pose);
-        int x=(int)Round(at.X),y=(int)Round(at.Y),w=(int)Round(image.Width*s);
+        int x=(int)Round(at.X),y=(int)Round(at.Y);
         if(pose.Charging)
         {
             int tint=NightTint(kind);
@@ -151,6 +151,12 @@ internal static partial class WaveArt
                 g.FillRectangle(mote,u-z/2,v-z/2,z,z);
             }
         }
+        StampNight(g,image,x,y,s);
+    }
+
+    static void StampNight(Graphics g,Bitmap image,int x,int y,float s)
+    {
+        int w=(int)Round(image.Width*s);
         var mode=g.InterpolationMode;
         var offset=g.PixelOffsetMode;
         g.InterpolationMode=InterpolationMode.NearestNeighbor;

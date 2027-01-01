@@ -241,18 +241,48 @@ static partial class EncounterChecks
         var sword=Solo(Simon,Team);
         int[] begins=[35,94,166,224,282,332];
         int[][] expected=[[5,6,4],[5,6,7,4],[5,6,4],[5,6,7],[5,7],[5]];
+        int[][] offsets=[[0,5,14],[0,4,10,14],[0,5,14],[0,5,9],[0,9],[0]];
         for(int group=0;group<expected.Length;group++)
         {
             var order=expected[group];
             int launch=begins[group]+(group==5?23:14);
-            for(int j=0;j<order.Length;j++)
+            var cues=At(sword,launch-1).StageMarks.Where(m=>m.Shape==Emblem.Crystal);
+            Check(cues.Select(m=>m.Tint).SequenceEqual(order.Select(i=>sword.Palette[i])));
+            Check(Live(sword,Stroke.Flash)==0);
+            // Only white moves Simon's arm. The other blades replay the same
+            // four-beat sweep while he holds his follow-through.
+            var swing=new PlayBeam[4];
+            (Vector2 Pos,int Pose,bool Left,Vector2 Grip,Vector2 Tip)? rest=null;
+            int j=0;
+            int end=group+1<begins.Length?begins[group+1]:sword.CurrentWave.Beats;
+            for(int tick=launch;tick<end;tick++)
             {
-                int tick=launch+j*12;
-                var cue=At(sword,tick-1).StageMarks.Where(m=>m.Shape==Emblem.Crystal).ToArray();
-                Check(cue.Select(m=>m.Tint).SequenceEqual(order.Skip(j).Select(index=>sword.Palette[index])));
-                Check(Live(sword,Stroke.Flash)==0 && Live(At(sword,tick),Stroke.Flash)==1);
-                Check(sword.Beams.Single(x=>x.WidthAt(0)>0).Ink==cue[0].Tint);
-                Check(sword.StageMarks.Count(m=>m.Shape==Emblem.Crystal)==cue.Length-1);
+                At(sword,tick);
+                Check(sword.StageMarks.All(m=>m.Shape!=Emblem.Crystal));
+                if(j+1<order.Length && tick==launch+offsets[group][j+1])j++;
+                int k=tick-launch-offsets[group][j];
+                bool cutting=k<4;
+                Check(Live(sword,Stroke.Flash)==(cutting?1:0));
+                if(!cutting)continue;
+                var actor=sword.Mobs.Single();
+                var pose=actor.Night!.Value;
+                var blade=sword.Beams.Single(b=>b.WidthAt(0)>0);
+                var swords=sword.StageMarks.Where(m=>m.Shape==Emblem.Greatsword);
+                var visible=swords.Single(m=>m.Tint==blade.Ink);
+                Check(actor.Kind==MobKind.Simon && blade.Ink==sword.Palette[order[j]]);
+                Check(MathF.Abs(blade.Length-126*sword.NightUnit(actor.Kind,pose))<.01f);
+                Check(Near(visible.P,blade.Origin) && Near(visible.Q,Tip(blade)));
+                if(j==0)
+                {
+                    if(k>0)Check(!Near(Tip(swing[k-1]),Tip(blade)));
+                    swing[k]=blade;
+                    continue;
+                }
+                var white=swords.Single(m=>m.Tint==sword.Palette[5]);
+                Check(MathF.Abs(Vector2.Distance(white.P,white.Q)-blade.Length)<.01f);
+                rest??=(actor.Pos,pose.Pose,pose.Left,white.P,white.Q);
+                Check(rest.Value==(actor.Pos,pose.Pose,pose.Left,white.P,white.Q));
+                Check(blade.TargetId==swing[k].TargetId && Near(blade.Origin,swing[k].Origin) && Near(Tip(blade),Tip(swing[k])));
             }
         }
         var brush=Solo(Paintress,Team);

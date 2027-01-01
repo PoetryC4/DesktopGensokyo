@@ -127,7 +127,7 @@ internal static partial class WaveArt
                     break;
                 case Emblem.Crystal:
                     // Count markers, visually distinct from actual cuts.
-                    // They extinguish one at a time before the blade sweeps.
+                    // The whole chord goes dark as the white sword swings.
                     var vertical=Vector2.UnitY;
                     float opacity=Min(1,.28f+.31f*u);
                     float b=m.Angle>=-3?1.5f:1;

@@ -213,11 +213,11 @@ internal static partial class WaveArt
     static void PaintSimon(NightCel c,int pose)
     {
         const int ink=0x121524,black=0x212333,iron=0x4c5364,steel=0x8e9da9,
-            white=0xf6ffff,glint=0xc3f5ff,pale=0xb7c0cd,teal=0x36b8d3;
-        int lean=pose is 2 or 5?8:pose==6?-4:2;
-        int drop=pose is 3 or 6?-5:pose==7?8:0;
+            white=0xf6ffff,pale=0xb7c0cd,teal=0x36b8d3;
+        int lean=pose is 2 or 5 or 9?8:pose is 6 or 8?-4:2;
+        int drop=pose is 3 or 6 or 8?-5:pose is 7 or 10?6:0;
         // Heavy black shoulder wrap with loose charcoal cloth strips.
-        int trail=pose==2?-12:pose==7?12:0;
+        int trail=pose is 2 or 9?-12:pose is 7 or 10?12:0;
         for(int j=0;j<6;j++)
         {
             int end=-23-5*j;
@@ -251,12 +251,31 @@ internal static partial class WaveArt
         c.Curve(black,6,1,(lean-7,y0-5),(-24,y0-17),(-20,y0+6));
         (int x,int y,int tilt)=pose switch
         {
+            10=>(PlayField.SimonRestX,PlayField.SimonRestY,0),
+            >=8=>(PlayField.SimonGripX,PlayField.SimonGripY,0),
             1=>(15,-17,-31),2=>(17,-2,-2),3=>(16,-10,-75),4=>(16,-5,44),
             5=>(14,-6,-43),6=>(12,-20,-15),7=>(17,6,83),_=>(14,-14,17)
         };
         c.Stroke(black,8,(lean+6,-11+drop),(lean+12,-7+drop),(x,y));
         c.Line(lean+12,-8+drop,x,y,pale,5);
         c.Line(lean+11,-10+drop,x,y-2,white);
+        if(pose>=8)return; // Held and phantom blades are stamped together during the combo.
+        PaintGreatsword(c,x,y,tilt,0);
+    }
+
+    // Only the palette changes between steel and the three spectral copies.
+    static void PaintGreatsword(NightCel c,int x,int y,int tilt,int color)
+    {
+        int ink=0x121524,black=0x212333,iron=0x4c5364,steel=0x8e9da9,
+            white=0xf6ffff,glint=0xc3f5ff,pale=0xb7c0cd,teal=0x36b8d3,glass=0xdce4fd;
+        if(color!=0)
+        {
+            // Green, carmine and amber rims keep the colour visible even
+            // against the luminous white tip of the weapon in his hand.
+            int hard=color switch {0xc5ffcc=>0x22de91,0xff73a2=>0xf53563,_=>0xff9e19};
+            int dark=hard switch{0x22de91=>0x156b62,0xf53563=>0x922354,_=>0xab501f};
+            (ink,black,iron,steel,pale,teal,glint,glass)=(dark,hard,hard,dark,color,white,hard,color);
+        }
         // Fixed pixel poses. The glassy blade is nearly two body lengths,
         // with cracks and flecks of ink dissolving into the luminous tip.
         float a=tilt*PI/180,dx=Cos(a),dy=Sin(a);
@@ -264,9 +283,9 @@ internal static partial class WaveArt
         c.Stroke(ink,5,Q(-20),Q(11));
         c.Stroke(steel,2,Q(-19,-1),Q(10,-1));
         c.Poly(pale,Q(-24),Q(-18,-3),Q(-15),Q(-18,3));
-        c.Poly(white,Q(8,-10),Q(106,-9),Q(126),Q(106,10),Q(8,11));
+        c.Poly(white,Q(8,-10),Q(106,-9),Q(PlayField.SimonReach),Q(106,10),Q(8,11));
         c.Poly(glint,Q(10,-9),Q(101,-8),Q(117,-3),Q(79,-5),Q(11,2));
-        c.Poly(0xdce4fd,Q(9,9),Q(106,8),Q(125),Q(60,1),Q(14,-5));
+        c.Poly(glass,Q(9,9),Q(106,8),Q(125),Q(60,1),Q(14,-5));
         c.Poly(white,Q(11,0),Q(61,-3),Q(122),Q(64,2));
         c.Poly(pale,Q(8,-9),Q(50,-8),Q(32,-6),Q(19,-1));
         c.Poly(steel,Q(9,9),Q(11,-4),Q(40,2),Q(20,4));
@@ -278,7 +297,7 @@ internal static partial class WaveArt
             int u=15+j*5,v=(j*11%15)-7;
             c.Poly(j<3?iron:j<7?steel:white,Q(u,v),Q(u+2,v-2),Q(u+4,v+1));
         }
-        c.Stroke(white,2,Q(11,10),Q(106,9),Q(126));
+        c.Stroke(white,2,Q(11,10),Q(106,9),Q(PlayField.SimonReach));
         c.Stroke(black,5,Q(4,-14),Q(9,-10),Q(9,10),Q(4,14));
         c.Stroke(pale,2,Q(4,-15),Q(10,-10),Q(10,10),Q(4,15));
         c.Poly(iron,Q(7,-6),Q(24),Q(7,6));

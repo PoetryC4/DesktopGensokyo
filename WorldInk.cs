@@ -44,6 +44,8 @@ internal static partial class WaveArt
         if(f.CurrentWave.Kind==WaveKind.Yuding)DrawYuding(g,f);
         using var ink=new WorldInk(g,f);
         foreach(var m in f.StageMarks)if(m.Shape!=Emblem.Column)ink.DrawMark(m);
+        // For Simon the rendered cel itself is the active swept segment.
+        if(f.CurrentWave.Kind==WaveKind.Simon)return;
         for(int i=0;i<f.Beams.Count;i++)
             if(f.CurrentWave.Kind!=WaveKind.Placidusax || f.Materials[i]!=Stroke.Solar)
                 ink.DrawRay(f.Beams[i],f.Materials[i]);
@@ -261,21 +263,6 @@ internal static partial class WaveArt
             }
             if(edge)
             {
-                if(style==Stroke.Flash && f.CurrentWave.Kind==WaveKind.Simon)
-                {
-                    // Streaks originate in the blade on this beat. Keep the
-                    // coloured ghost edge weaker than the cutting centre.
-                    for(int i=0;i<24;i++)
-                    {
-                        float h=(i+.5f)/24;
-                        var edgePt=a+v*len*h-normal*r*.6f;
-                        float flick=1+Sin(13.63f*i+t*.92f)*.76f;
-                        var tail=edgePt-normal*(r*flick*(1+h*.43f))+v*h*10*s;
-                        StrokeLine(edgePt,tail,c,131,r*.27f);
-                        if((i+t)%4==0)
-                            StrokeLine(tail,tail+v*7*s-normal*3*s,Milk,165,s*2);
-                    }
-                }
                 // Narrow edge on one side, broad comb of streaks on the other.
                 StrokeLine(a+normal*r*.42f,end+normal*r*.42f,Milk,254,r*.63f);
                 for(int j=1;j<=4;j++)
@@ -305,6 +292,9 @@ internal static partial class WaveArt
             int col=m.Tint,u=m.Step;
             switch(m.Shape)
             {
+                case Emblem.Greatsword:
+                    SwordTrail(m);
+                    break;
                 case Emblem.Wing:
                     if(r<=0)break;
                     for(int k=-1;k<=1;k+=2)
